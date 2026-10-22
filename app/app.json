@@ -7,8 +7,15 @@
     "icon": "./assets/images/icon.png",
     "scheme": "srs",
     "userInterfaceStyle": "light",
+    "description": "암기법을 카드마다 붙인 영단어 SRS 학습앱",
+    "ios": {
+      "bundleIdentifier": "app.srs.memorypalace",
+      "buildNumber": "1",
+      "supportsTablet": true
+    },
     "android": {
       "package": "app.srs.memorypalace",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#F5F3EE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

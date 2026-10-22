@@ -13,7 +13,9 @@
     "test:db": "..\\node_modules\\.bin\\tsx --test src/db/db.nodetest.ts src/backup/backup.nodetest.ts",
     "export:web": "expo export -p web",
     "serve:dist": "node scripts/serve-dist.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:preview:android": "eas build --platform android --profile preview",
+    "build:prod": "eas build --platform all --profile production"
   },
   "dependencies": {
     "expo": "~58.0.17",
