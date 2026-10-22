@@ -14,9 +14,10 @@ import {
 } from '../../subjects/english/templates';
 import { colors, fonts, radii } from '../../theme';
 import {
-  afterRating, eligibleCards, initialQueue, responseMs, startOfLocalDayIso, toDbUserCard, uuidV4, writesLog,
-  type StudyItem,
+  afterRating, eligibleCards, initialQueue, orderCardsByDiagnosis, responseMs, startOfLocalDayIso, toDbUserCard, uuidV4,
+  writesLog, type StudyItem,
 } from './session';
+import { classifyFromRow } from '../diagnosis/plan';
 import { SwipeCard, type SwipeCardHandle } from './SwipeCard';
 
 interface Loaded { dbs: AppDbs; userCards: Map<string, UserCard>; techniques: Map<string, string> }
@@ -60,7 +61,12 @@ export function StudyScreen() {
       installE2eDebug(dbs.user);
       const cr = contentRepo(dbs.content);
       const ur = userRepo(dbs.user);
-      const cards = eligibleCards(cr.listCardsBySubject('en'), ur.listUserCards());
+      const diag = ur.latestDiagnosis();
+      const subjectCards = cr.listCardsBySubject('en');
+      const ordered = diag
+        ? orderCardsByDiagnosis(subjectCards, classifyFromRow(cr.listNotesBySubject('en'), diag).targets.map((t) => t.noteId))
+        : subjectCards;
+      const cards = eligibleCards(ordered, ur.listUserCards());
       const now = new Date();
       const ids = buildSession({ cards, now, newIntroducedToday: ur.countNewIntroducedSince(startOfLocalDayIso(now)) });
       const techniques = new Map(cr.listTechniques().map((t) => [t.id, t.name_ko]));

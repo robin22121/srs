@@ -9,6 +9,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "sim:diag": "..\\node_modules\\.bin\\tsx src/engine/diagnosis.sim.ts",
     "test:db": "..\\node_modules\\.bin\\tsx --test src/db/db.nodetest.ts",
     "export:web": "expo export -p web",
     "serve:dist": "node scripts/serve-dist.mjs",

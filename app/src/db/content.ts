@@ -19,6 +19,11 @@ export function contentRepo(db: Driver) {
         : db.all<Deck>("SELECT * FROM deck ORDER BY sort"),
     listNotesByDeck: (deckId: string) =>
       db.all<Note>("SELECT * FROM note WHERE deck_id = ? ORDER BY sort_key, id", [deckId]),
+    /** 과목 전체 note(덱 순 → note 순). */
+    listNotesBySubject: (subjectId: string) =>
+      db.all<Note>(
+        `SELECT n.* FROM note n JOIN deck d ON d.id = n.deck_id
+         WHERE n.subject_id = ? ORDER BY d.sort, n.sort_key, n.id`, [subjectId]),
     getNote: (id: string) => db.get<Note>("SELECT * FROM note WHERE id = ?", [id]),
     listCardsByNote: (noteId: string) =>
       db.all<Card>("SELECT * FROM card WHERE note_id = ? ORDER BY id", [noteId]),

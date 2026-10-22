@@ -57,6 +57,16 @@ export function toDbUserCard(c: UserCard, nowIso: string): DbUserCard {
   return { ...c, updated_at: c.updated_at ?? nowIso };
 }
 
+/**
+ * 진단 결과로 카드 순서 바꾸기(W7): 학습 대상 note(P 내림차순) → 나머지(원래 순서). 안정 정렬.
+ * eligibleCards 가 이 순서를 지키므로 새 카드 도입 순서 = 진단 P 순.
+ */
+export function orderCardsByDiagnosis<C extends { note_id: string }>(cards: readonly C[], targetNoteIds: readonly string[]): C[] {
+  const rank = new Map(targetNoteIds.map((id, i) => [id, i]));
+  const r = (c: C) => rank.get(c.note_id) ?? targetNoteIds.length;
+  return cards.map((c, i) => ({ c, i })).sort((a, b) => r(a.c) - r(b.c) || a.i - b.i).map(({ c }) => c);
+}
+
 /** review_log id 용 UUID v4 (기기 로컬 식별용, 암호학적 강도 불필요). */
 export function uuidV4(rand: () => number = Math.random): string {
   const h = '0123456789abcdef';

@@ -10,5 +10,6 @@ export function installE2eDebug(user: Driver) {
   (window as unknown as { __srsDebug: unknown }).__srsDebug = {
     reviewLog: () => repo.listAllReviewLog(),
     userCards: () => repo.listUserCards(),
+    diagnoses: () => repo.listDiagnoses(),
   };
 }

@@ -11,6 +11,7 @@ export interface ReviewLog {
   hints_used: 0 | 1 | 2; response_ms: number | null; elapsed_days: number | null;
   source: "study" | "diagnosis" | "boss"; reviewed_at: string;
 }
+export interface DiagnosisRow { id: string; taken_at: string; level_chosen: string | null; theta: number | null; items_json: string }
 
 // user.db 리포지토리. review_log 는 추가·조회만 있다(수정/삭제 API 없음, DB 트리거로도 막음).
 export function userRepo(db: Driver) {
@@ -38,6 +39,12 @@ export function userRepo(db: Driver) {
       db.get<{ n: number }>(
         `SELECT COUNT(*) AS n FROM (SELECT card_id FROM review_log WHERE source = 'study'
            GROUP BY card_id HAVING MIN(reviewed_at) >= ?)`, [sinceIso])!.n,
+    insertDiagnosis: (d: DiagnosisRow) =>
+      db.run("INSERT INTO diagnosis (id,taken_at,level_chosen,theta,items_json) VALUES (?,?,?,?,?)",
+        [d.id, d.taken_at, d.level_chosen, d.theta, d.items_json]),
+    /** 가장 최근 진단(taken_at 기준). 없으면 undefined. */
+    latestDiagnosis: () => db.get<DiagnosisRow>("SELECT * FROM diagnosis ORDER BY taken_at DESC, id DESC LIMIT 1"),
+    listDiagnoses: () => db.all<DiagnosisRow>("SELECT * FROM diagnosis ORDER BY taken_at, id"),
     getSetting: (key: string) => db.get<{ value: string }>("SELECT value FROM setting WHERE key = ?", [key])?.value,
     setSetting: (key: string, value: string) =>
       db.run("INSERT INTO setting (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [key, value]),

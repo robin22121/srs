@@ -1,5 +1,5 @@
-import { Placeholder } from '../src/screens/Placeholder';
+import { DiagnosisScreen } from '../src/screens/diagnosis/DiagnosisScreen';
 
 export default function Screen() {
-  return <Placeholder title="진단" />;
+  return <DiagnosisScreen />;
 }

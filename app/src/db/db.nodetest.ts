@@ -47,6 +47,13 @@ test("user.db: 빈 DB -> v1 마이그레이션 -> CRUD", () => {
   u.setSetting("daily_new", "10");
   u.setSetting("daily_new", "12");
   assert.equal(u.getSetting("daily_new"), "12");
+
+  // 진단: 저장 → 최근 것 조회
+  assert.equal(u.latestDiagnosis(), undefined);
+  u.insertDiagnosis({ id: "d1", taken_at: "2026-10-22T01:00:00Z", level_chosen: "en:s1", theta: -0.4, items_json: "[]" });
+  u.insertDiagnosis({ id: "d2", taken_at: "2026-10-23T01:00:00Z", level_chosen: "en:s2", theta: 0.7, items_json: "[]" });
+  assert.equal(u.latestDiagnosis()?.id, "d2");
+  assert.equal(u.listDiagnoses().length, 2);
 });
 
 test("content.db: 읽기 전용으로 열기, 덱별 카드 수 = manifest", () => {
