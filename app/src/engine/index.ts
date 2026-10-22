@@ -1,0 +1,1 @@
+export { clampNewCards } from './clampNewCards';
