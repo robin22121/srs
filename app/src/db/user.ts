@@ -1,0 +1,38 @@
+import type { Driver } from "./driver";
+
+export type CardState = "new" | "learning" | "review" | "easy_pool" | "suspended";
+export interface UserCard {
+  card_id: string; state: CardState; chosen_hook_id: string | null;
+  stability: number; difficulty: number; due: string | null; reps: number; lapses: number;
+  last_review: string | null; box: number; updated_at: string;
+}
+export interface ReviewLog {
+  id: string; card_id: string; hook_id: string | null; layer: string; rating: 1 | 2 | 3 | 4;
+  hints_used: 0 | 1 | 2; response_ms: number | null; elapsed_days: number | null;
+  source: "study" | "diagnosis" | "boss"; reviewed_at: string;
+}
+
+// user.db 리포지토리. review_log 는 추가·조회만 있다(수정/삭제 API 없음, DB 트리거로도 막음).
+export function userRepo(db: Driver) {
+  return {
+    getUserCard: (cardId: string) => db.get<UserCard>("SELECT * FROM user_card WHERE card_id = ?", [cardId]),
+    upsertUserCard: (c: UserCard) =>
+      db.run(
+        `INSERT INTO user_card (card_id,state,chosen_hook_id,stability,difficulty,due,reps,lapses,last_review,box,updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(card_id) DO UPDATE SET state=excluded.state, chosen_hook_id=excluded.chosen_hook_id,
+           stability=excluded.stability, difficulty=excluded.difficulty, due=excluded.due, reps=excluded.reps,
+           lapses=excluded.lapses, last_review=excluded.last_review, box=excluded.box, updated_at=excluded.updated_at`,
+        [c.card_id, c.state, c.chosen_hook_id, c.stability, c.difficulty, c.due, c.reps, c.lapses, c.last_review, c.box, c.updated_at]),
+    appendReviewLog: (r: ReviewLog) =>
+      db.run(
+        `INSERT INTO review_log (id,card_id,hook_id,layer,rating,hints_used,response_ms,elapsed_days,source,reviewed_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        [r.id, r.card_id, r.hook_id, r.layer, r.rating, r.hints_used, r.response_ms, r.elapsed_days, r.source, r.reviewed_at]),
+    listReviewLog: (cardId: string) =>
+      db.all<ReviewLog>("SELECT * FROM review_log WHERE card_id = ? ORDER BY reviewed_at, id", [cardId]),
+    getSetting: (key: string) => db.get<{ value: string }>("SELECT value FROM setting WHERE key = ?", [key])?.value,
+    setSetting: (key: string, value: string) =>
+      db.run("INSERT INTO setting (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [key, value]),
+  };
+}

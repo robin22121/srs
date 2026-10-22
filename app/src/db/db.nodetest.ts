@@ -1,0 +1,73 @@
+/// <reference types="node" />
+// node --test (tsx) 로 실행: node:sqlite 로 같은 SQL 을 검증한다. jest 는 node:sqlite 를 못 불러 분리.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { nodeDriver, migrateUserDb, getUserVersion, userRepo, contentRepo, type UserCard, type ReviewLog } from "./index";
+
+const root = resolve(__dirname, "../../..");
+
+test("user.db: 빈 DB -> v1 마이그레이션 -> CRUD", () => {
+  const d = nodeDriver(new DatabaseSync(":memory:"));
+  assert.equal(getUserVersion(d), 0);
+  assert.equal(migrateUserDb(d), 1);
+  assert.equal(migrateUserDb(d), 1); // 멱등
+  assert.equal(getUserVersion(d), 1);
+  const u = userRepo(d);
+
+  const card: UserCard = { card_id: "en:w:jeans:meaning_recall", state: "new", chosen_hook_id: null, stability: 0,
+    difficulty: 0, due: null, reps: 0, lapses: 0, last_review: null, box: 1, updated_at: "2026-10-22T00:00:00Z" };
+  assert.equal(u.getUserCard(card.card_id), undefined);
+  u.upsertUserCard(card);
+  assert.deepEqual({ ...u.getUserCard(card.card_id) }, card);
+  const next = { ...card, state: "learning" as const, chosen_hook_id: "en:w:jeans#h1", stability: 2.5, reps: 1 };
+  u.upsertUserCard(next);
+  assert.deepEqual({ ...u.getUserCard(card.card_id) }, next);
+
+  const log: ReviewLog = { id: "11111111-1111-4111-8111-111111111111", card_id: card.card_id, hook_id: "en:w:jeans#h1",
+    layer: "meaning", rating: 3, hints_used: 0, response_ms: 2100, elapsed_days: 0, source: "study", reviewed_at: "2026-10-22T00:01:00Z" };
+  u.appendReviewLog(log);
+  assert.deepEqual(u.listReviewLog(card.card_id).map((r) => ({ ...r })), [log]);
+  assert.throws(() => d.run("UPDATE review_log SET rating = 1"), /append-only/);
+  assert.throws(() => d.run("DELETE FROM review_log"), /append-only/);
+  assert.throws(() => u.appendReviewLog({ ...log, id: "x", rating: 9 as 4 }));
+
+  assert.equal(u.getSetting("daily_new"), undefined);
+  u.setSetting("daily_new", "10");
+  u.setSetting("daily_new", "12");
+  assert.equal(u.getSetting("daily_new"), "12");
+});
+
+test("content.db: 읽기 전용으로 열기, 덱별 카드 수 = manifest", () => {
+  const out = mkdtempSync(join(tmpdir(), "srs-content-"));
+  execFileSync("npm run content:build -- --out " + JSON.stringify(out), { cwd: root, shell: true, stdio: "pipe" });
+  const manifest = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8"));
+  const raw = new DatabaseSync(join(out, "content.db"), { readOnly: true });
+  const c = contentRepo(nodeDriver(raw));
+
+  const decks = c.listDecks("en");
+  assert.ok(decks.length > 0);
+  let cards = 0, notes = 0;
+  for (const dk of decks) {
+    const ns = c.listNotesByDeck(dk.id);
+    const viaNotes = ns.reduce((s, n) => s + c.listCardsByNote(n.id).length, 0);
+    assert.equal(c.listCardsByDeck(dk.id).length, viaNotes);
+    assert.equal(c.countCardsByDeck(dk.id), viaNotes);
+    cards += viaNotes;
+    notes += ns.length;
+  }
+  assert.equal(cards, manifest.counts.cards);
+  assert.equal(notes, manifest.counts.notes);
+  assert.equal(c.listDiagItems().length, manifest.counts.diag_items);
+  assert.ok(c.listTechniques().length > 0);
+
+  const n = decks.map((d) => c.listNotesByDeck(d.id)).find((x) => x.length)![0];
+  const hooks = c.listActiveHooksByNote(n.id);
+  assert.ok(hooks.length >= 2 && hooks.every((h) => h.status === "active"));
+  assert.ok(c.getDiagItem(n.id));
+  assert.throws(() => raw.exec("DELETE FROM note"), /readonly/i);
+});
