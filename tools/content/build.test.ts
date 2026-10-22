@@ -1,0 +1,34 @@
+// W2 완료 확인: 두 번 빌드 → sha256 동일, note·card 행 수 = 기대값, image_prompt 제외
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { buildBundle } from "./build.ts";
+
+const P1 = "content/english/p1/cards.jsonl";
+const tmp = () => mkdtempSync(join(tmpdir(), "srs-build-"));
+
+test("같은 입력 두 번 빌드 → sha256 동일", () => {
+  const a = buildBundle(tmp()), b = buildBundle(tmp());
+  assert.equal(a.manifest.db.sha256, b.manifest.db.sha256);
+});
+
+test("행 수 = 카드 수·템플릿 수, image_prompt 없음", () => {
+  const cards = readFileSync(P1, "utf8").split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+  const { dbPath, manifest } = buildBundle(tmp());
+  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const n = (sql: string) => (db.prepare(sql).get() as any).n as number;
+  assert.equal(n("SELECT count(*) n FROM note"), cards.length);
+  assert.equal(n("SELECT count(*) n FROM card"), cards.length * 2 + cards.filter((c) => c.nuance).length);
+  assert.equal(n("SELECT count(*) n FROM hook"), cards.reduce((s, c) => s + c.hooks.length, 0));
+  assert.equal(n("SELECT count(*) n FROM diag_item"), cards.length);
+  assert.equal(n("SELECT count(*) n FROM note WHERE fields_json LIKE '%image_prompt%'"), 0);
+  assert.equal(manifest.counts.cards, n("SELECT count(*) n FROM card"));
+  for (const r of db.prepare("SELECT choices_json j FROM diag_item").all() as any[]) {
+    const j = JSON.parse(r.j);
+    assert.equal(j.choices.length, 4);
+    assert.equal(new Set(j.choices).size, 4);
+  }
+});
