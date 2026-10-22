@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+<polygon points="0,0 320,0 320,140 0,150" fill="#DCEAF2"/>
+<polygon points="0,0 160,0 0,90" fill="#E8F1F7"/>
+<polygon points="0,150 320,140 320,240 0,240" fill="#E3B97C"/>
+<polygon points="0,150 140,145 60,240 0,240" fill="#D8AB6A"/>
+<polygon points="200,142 320,140 320,240 250,240" fill="#EDC78F"/>
+<polygon points="95,195 130,182 140,205" fill="#F6A623"/>
+<polygon points="130,182 175,178 140,205" fill="#F8B84E"/>
+<polygon points="175,178 215,186 185,208" fill="#F39C12"/>
+<polygon points="140,205 175,178 185,208" fill="#F7AE3A"/>
+<polygon points="95,195 140,205 120,215" fill="#EE9410"/>
+<polygon points="140,205 185,208 160,220" fill="#F39C12"/>
+<polygon points="185,208 215,186 225,203" fill="#F6A623"/>
+<polygon points="150,190 154,178 158,190" fill="#F39C12"/>
+<polygon points="175,184 179,172 183,184" fill="#F8B84E"/>
+<polygon points="198,182 201,172 205,182" fill="#F39C12"/>
+<polygon points="118,118 190,108 206,122 134,132" fill="#F9E27A"/>
+<polygon points="134,132 206,122 204,160 132,168" fill="#F2CF3E"/>
+<polygon points="134,132 170,127 150,168 132,168" fill="#EFC832"/>
+<polygon points="118,118 134,132 132,168 116,152" fill="#E3BC2A"/>
+<polygon points="133,160 205,152 204,160 132,168" fill="#F3A43A"/>
+<polygon points="145,140 152,139 151,146 144,147" fill="#D9A91E"/>
+<polygon points="165,137 172,136 171,143 164,144" fill="#D9A91E"/>
+<polygon points="185,134 192,133 191,140 184,141" fill="#D9A91E"/>
+<polygon points="155,150 162,149 161,155 154,156" fill="#D9A91E"/>
+<polygon points="180,147 187,146 186,152 179,153" fill="#D9A91E"/>
+<polygon points="150,112 190,106 196,90 160,92" fill="#F2C29B"/>
+<polygon points="160,92 168,70 176,72 172,93" fill="#E8AE83"/>
+<polygon points="172,93 178,68 186,70 184,91" fill="#F2C29B"/>
+<polygon points="184,91 190,72 197,75 196,90" fill="#E8AE83"/>
+<polygon points="150,112 140,98 148,92 158,100" fill="#DCA077"/>
+<polygon points="160,92 196,90 205,55 170,52" fill="#5B8DEF"/>
+<polygon points="170,52 205,55 200,40 175,38" fill="#4A7BDB"/>
+<polygon points="112,178 118,168 124,178" fill="#F6A623"/>
+<polygon points="220,176 226,166 232,176" fill="#F6A623"/>
+</svg>

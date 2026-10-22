@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+<polygon points="0,0 320,0 320,240 0,240" fill="#F3E3C3"/>
+<polygon points="0,0 120,0 0,110" fill="#F7EBD3"/>
+<polygon points="320,240 200,240 320,120" fill="#EBD6AE"/>
+<polygon points="245,125 220,185 213,178 235,125" fill="#D9893B"/>
+<polygon points="220,185 160,210 160,200 213,178" fill="#C9772E"/>
+<polygon points="160,210 100,185 107,178 160,200" fill="#D9893B"/>
+<polygon points="100,185 75,125 85,125 107,178" fill="#C9772E"/>
+<polygon points="75,125 100,65 107,72 85,125" fill="#D9893B"/>
+<polygon points="100,65 160,40 160,50 107,72" fill="#C9772E"/>
+<polygon points="220,65 245,125 235,125 213,72" fill="#C9772E"/>
+<polygon points="160,125 235,125 213,178" fill="#F7C948"/>
+<polygon points="160,125 213,178 160,200" fill="#F4BB33"/>
+<polygon points="160,125 160,200 107,178" fill="#F7C948"/>
+<polygon points="160,125 107,178 85,125" fill="#F4BB33"/>
+<polygon points="160,125 85,125 107,72" fill="#F7C948"/>
+<polygon points="160,125 107,72 160,50" fill="#F4BB33"/>
+<polygon points="160,125 213,72 235,125" fill="#F4BB33"/>
+<polygon points="160,125 160,50 213,72" fill="#E8D5AC"/>
+<polygon points="178,107 178,32 231,54" fill="#F7C948"/>
+<polygon points="178,32 231,54 238,47 178,22" fill="#D9893B"/>
+<polygon points="160,125 178,107 181,111 163,129" fill="#F9D86A"/>
+<polygon points="130,102 138,110 130,118 122,110" fill="#D9483B"/>
+<polygon points="185,142 193,150 185,158 177,150" fill="#D9483B"/>
+<polygon points="140,158 148,166 140,174 132,166" fill="#D9483B"/>
+<polygon points="110,132 118,140 110,148 102,140" fill="#D9483B"/>
+<polygon points="205,112 213,120 205,128 197,120" fill="#D9483B"/>
+<polygon points="196,62 204,70 196,78 188,70" fill="#D9483B"/>
+<polygon points="320,0 320,40 255,60 245,35" fill="#6C9BF2"/>
+<polygon points="245,35 255,60 232,62 228,40" fill="#F2C29B"/>
+<polygon points="228,40 232,62 220,58 218,44" fill="#E8AE83"/>
+<polygon points="0,120 0,150 55,140 50,118" fill="#F28B66"/>
+<polygon points="50,118 55,140 80,136 76,120" fill="#E8AE83"/>
+<polygon points="76,120 80,136 90,132 88,122" fill="#DCA077"/>
+<polygon points="130,240 170,240 165,212 140,212" fill="#7BC67E"/>
+<polygon points="140,212 165,212 162,196 143,196" fill="#F2C29B"/>
+<polygon points="60,0 95,0 110,45 85,52" fill="#B07CE0"/>
+<polygon points="85,52 110,45 118,64 96,70" fill="#DCA077"/>
+</svg>

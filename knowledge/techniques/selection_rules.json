@@ -1,0 +1,15 @@
+{
+  "version": "0.1-draft",
+  "note": "기획안 5.1절 '대상 유형 → 기법 선택 규칙'. 에이전트는 primary를 먼저 시도하고, 품질 검수에서 떨어지거나 학습 로그상 유지율이 낮으면 secondary로 다시 만든다. finisher는 고리를 다듬는 데 항상 함께 쓴다.",
+  "rules": [
+    {"target_type": "word_root_visible", "primary": "root_affix", "secondary": "visualization", "support": ["chunking"], "finisher": "visualization"},
+    {"target_type": "word_root_hidden", "primary": "keyword_sound", "secondary": "visualization", "support": [], "finisher": "visualization"},
+    {"target_type": "synonym_group", "primary": "contrast_pair", "secondary": "elaboration", "support": ["root_affix"], "finisher": null},
+    {"target_type": "year_number", "primary": "korean_number_sound", "secondary": "consonant_number", "support": [], "finisher": "visualization"},
+    {"target_type": "ordered_list_long", "primary": "memory_palace", "secondary": "peg", "support": ["link_story"], "finisher": "visualization"},
+    {"target_type": "short_list", "primary": "acronym", "secondary": "link_story", "support": ["rhythm_song", "chunking"], "finisher": null},
+    {"target_type": "process", "primary": "link_story", "secondary": "elaboration", "support": [], "finisher": "visualization"},
+    {"target_type": "formula", "primary": "elaboration", "secondary": "rhythm_song", "support": ["chunking"], "finisher": "visualization"}
+  ],
+  "lapse_policy": "같은 카드가 '모르겠어요'로 2번 이상 1번 상자로 돌아오면, 지금 고리와 다른 기법으로 새 고리 후보를 만든다."
+}

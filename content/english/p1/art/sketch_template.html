@@ -1,0 +1,41 @@
+<title>로우폴리 고리 그림 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=IBM+Plex+Sans+KR:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+/* 시안 3장을 큰 그림 + 옆 설명으로 나란히, 좁으면 위아래 */
+:root {
+  --bg: #eef1f4; --panel: #ffffff; --ink: #18212c; --muted: #5b6776; --rule: #d6dce3; --accent: #2c4fb8;
+  --font-word: "Literata", Georgia, serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #11161c; --panel: #1a2129; --ink: #e6ebf1; --muted: #9aa6b4; --rule: #2c3540; --accent: #8aa6ff; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #11161c; --panel: #1a2129; --ink: #e6ebf1; --muted: #9aa6b4; --rule: #2c3540; --accent: #8aa6ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+main { max-width: 900px; margin: 0 auto; padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+h1 { font-size: 20px; margin: 0; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); max-width: 65ch; }
+.sk { margin: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; align-items: start; }
+.art svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+figcaption { display: grid; gap: 8px; min-width: 0; }
+.w { font-family: var(--font-word); font-size: 26px; font-weight: 600; line-height: 1.2; }
+.hook { margin: 0; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 8px; }
+.sum { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.sum p { margin: 0 0 6px; }
+.sum p:last-child { margin: 0; }
+@media (max-width: 640px) { .sk { grid-template-columns: 1fr; } }
+</style>
+<main>
+  <h1>로우폴리 고리 그림 시안 3장</h1>
+  <p class="lead">카드의 첫 고리 장면을 Claude가 SVG로 직접 그린 시안입니다. 면 34~39개의 단순 로우폴리이고, 한 장에 약 800~900토큰이 들었습니다. 구독 안에서 그려 추가 비용은 없습니다.</p>
+  <!--FIGS-->
+  <section class="sum">
+    <p><b>판단할 점.</b> 단순한 동작 장면(조각 집기, 스펀지)은 이 정도 면 수로도 읽힙니다. 동물·인물처럼 형태가 복잡한 대상(바닷가재)은 면을 늘리거나 장면을 바꿔야 알아볼 수 있습니다.</p>
+    <p><b>토큰.</b> 장당 약 800~900토큰은 카드 글(약 400토큰)의 2배쯤입니다. 처음 어림한 2,000~6,000토큰보다 적습니다.</p>
+  </section>
+</main>

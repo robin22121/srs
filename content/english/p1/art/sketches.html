@@ -1,0 +1,154 @@
+<title>로우폴리 고리 그림 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=IBM+Plex+Sans+KR:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+/* 시안 3장을 큰 그림 + 옆 설명으로 나란히, 좁으면 위아래 */
+:root {
+  --bg: #eef1f4; --panel: #ffffff; --ink: #18212c; --muted: #5b6776; --rule: #d6dce3; --accent: #2c4fb8;
+  --font-word: "Literata", Georgia, serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #11161c; --panel: #1a2129; --ink: #e6ebf1; --muted: #9aa6b4; --rule: #2c3540; --accent: #8aa6ff; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #11161c; --panel: #1a2129; --ink: #e6ebf1; --muted: #9aa6b4; --rule: #2c3540; --accent: #8aa6ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+main { max-width: 900px; margin: 0 auto; padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+h1 { font-size: 20px; margin: 0; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); max-width: 65ch; }
+.sk { margin: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; align-items: start; }
+.art svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+figcaption { display: grid; gap: 8px; min-width: 0; }
+.w { font-family: var(--font-word); font-size: 26px; font-weight: 600; line-height: 1.2; }
+.hook { margin: 0; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 8px; }
+.sum { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.sum p { margin: 0 0 6px; }
+.sum p:last-child { margin: 0; }
+@media (max-width: 640px) { .sk { grid-template-columns: 1fr; } }
+</style>
+<main>
+  <h1>로우폴리 고리 그림 시안 3장</h1>
+  <p class="lead">카드의 첫 고리 장면을 Claude가 SVG로 직접 그린 시안입니다. 면 34~39개의 단순 로우폴리이고, 한 장에 약 800~900토큰이 들었습니다. 구독 안에서 그려 추가 비용은 없습니다.</p>
+  <figure class="sk"><div class="art"><svg role="img" aria-label="participate 고리 그림" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+<polygon points="0,0 320,0 320,240 0,240" fill="#F3E3C3"/>
+<polygon points="0,0 120,0 0,110" fill="#F7EBD3"/>
+<polygon points="320,240 200,240 320,120" fill="#EBD6AE"/>
+<polygon points="245,125 220,185 213,178 235,125" fill="#D9893B"/>
+<polygon points="220,185 160,210 160,200 213,178" fill="#C9772E"/>
+<polygon points="160,210 100,185 107,178 160,200" fill="#D9893B"/>
+<polygon points="100,185 75,125 85,125 107,178" fill="#C9772E"/>
+<polygon points="75,125 100,65 107,72 85,125" fill="#D9893B"/>
+<polygon points="100,65 160,40 160,50 107,72" fill="#C9772E"/>
+<polygon points="220,65 245,125 235,125 213,72" fill="#C9772E"/>
+<polygon points="160,125 235,125 213,178" fill="#F7C948"/>
+<polygon points="160,125 213,178 160,200" fill="#F4BB33"/>
+<polygon points="160,125 160,200 107,178" fill="#F7C948"/>
+<polygon points="160,125 107,178 85,125" fill="#F4BB33"/>
+<polygon points="160,125 85,125 107,72" fill="#F7C948"/>
+<polygon points="160,125 107,72 160,50" fill="#F4BB33"/>
+<polygon points="160,125 213,72 235,125" fill="#F4BB33"/>
+<polygon points="160,125 160,50 213,72" fill="#E8D5AC"/>
+<polygon points="178,107 178,32 231,54" fill="#F7C948"/>
+<polygon points="178,32 231,54 238,47 178,22" fill="#D9893B"/>
+<polygon points="160,125 178,107 181,111 163,129" fill="#F9D86A"/>
+<polygon points="130,102 138,110 130,118 122,110" fill="#D9483B"/>
+<polygon points="185,142 193,150 185,158 177,150" fill="#D9483B"/>
+<polygon points="140,158 148,166 140,174 132,166" fill="#D9483B"/>
+<polygon points="110,132 118,140 110,148 102,140" fill="#D9483B"/>
+<polygon points="205,112 213,120 205,128 197,120" fill="#D9483B"/>
+<polygon points="196,62 204,70 196,78 188,70" fill="#D9483B"/>
+<polygon points="320,0 320,40 255,60 245,35" fill="#6C9BF2"/>
+<polygon points="245,35 255,60 232,62 228,40" fill="#F2C29B"/>
+<polygon points="228,40 232,62 220,58 218,44" fill="#E8AE83"/>
+<polygon points="0,120 0,150 55,140 50,118" fill="#F28B66"/>
+<polygon points="50,118 55,140 80,136 76,120" fill="#E8AE83"/>
+<polygon points="76,120 80,136 90,132 88,122" fill="#DCA077"/>
+<polygon points="130,240 170,240 165,212 140,212" fill="#7BC67E"/>
+<polygon points="140,212 165,212 162,196 143,196" fill="#F2C29B"/>
+<polygon points="60,0 95,0 110,45 85,52" fill="#B07CE0"/>
+<polygon points="85,52 110,45 118,64 96,70" fill="#DCA077"/>
+</svg></div><figcaption><div class="w">participate</div><p class="hook">parti(부분) + cip(잡다) + ate → 한 부분을 잡아 맡다 → 함께 일에 끼어들다 → 참여하다</p><dl><dt>면</dt><dd>37개</dd><dt>토큰</dt><dd>약 848</dd></dl><p class="note">읽기 쉬움: 한 판을 여럿이 나눠 잡는 동작이 바로 보임</p></figcaption></figure><figure class="sk"><div class="art"><svg role="img" aria-label="absorb 고리 그림" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+<polygon points="0,0 320,0 320,140 0,150" fill="#DCEAF2"/>
+<polygon points="0,0 160,0 0,90" fill="#E8F1F7"/>
+<polygon points="0,150 320,140 320,240 0,240" fill="#E3B97C"/>
+<polygon points="0,150 140,145 60,240 0,240" fill="#D8AB6A"/>
+<polygon points="200,142 320,140 320,240 250,240" fill="#EDC78F"/>
+<polygon points="95,195 130,182 140,205" fill="#F6A623"/>
+<polygon points="130,182 175,178 140,205" fill="#F8B84E"/>
+<polygon points="175,178 215,186 185,208" fill="#F39C12"/>
+<polygon points="140,205 175,178 185,208" fill="#F7AE3A"/>
+<polygon points="95,195 140,205 120,215" fill="#EE9410"/>
+<polygon points="140,205 185,208 160,220" fill="#F39C12"/>
+<polygon points="185,208 215,186 225,203" fill="#F6A623"/>
+<polygon points="150,190 154,178 158,190" fill="#F39C12"/>
+<polygon points="175,184 179,172 183,184" fill="#F8B84E"/>
+<polygon points="198,182 201,172 205,182" fill="#F39C12"/>
+<polygon points="118,118 190,108 206,122 134,132" fill="#F9E27A"/>
+<polygon points="134,132 206,122 204,160 132,168" fill="#F2CF3E"/>
+<polygon points="134,132 170,127 150,168 132,168" fill="#EFC832"/>
+<polygon points="118,118 134,132 132,168 116,152" fill="#E3BC2A"/>
+<polygon points="133,160 205,152 204,160 132,168" fill="#F3A43A"/>
+<polygon points="145,140 152,139 151,146 144,147" fill="#D9A91E"/>
+<polygon points="165,137 172,136 171,143 164,144" fill="#D9A91E"/>
+<polygon points="185,134 192,133 191,140 184,141" fill="#D9A91E"/>
+<polygon points="155,150 162,149 161,155 154,156" fill="#D9A91E"/>
+<polygon points="180,147 187,146 186,152 179,153" fill="#D9A91E"/>
+<polygon points="150,112 190,106 196,90 160,92" fill="#F2C29B"/>
+<polygon points="160,92 168,70 176,72 172,93" fill="#E8AE83"/>
+<polygon points="172,93 178,68 186,70 184,91" fill="#F2C29B"/>
+<polygon points="184,91 190,72 197,75 196,90" fill="#E8AE83"/>
+<polygon points="150,112 140,98 148,92 158,100" fill="#DCA077"/>
+<polygon points="160,92 196,90 205,55 170,52" fill="#5B8DEF"/>
+<polygon points="170,52 205,55 200,40 175,38" fill="#4A7BDB"/>
+<polygon points="112,178 118,168 124,178" fill="#F6A623"/>
+<polygon points="220,176 226,166 232,176" fill="#F6A623"/>
+</svg></div><figcaption><div class="w">absorb</div><p class="hook">ab(~에서) + sorb(빨아들이다) → 밖의 것을 빨아들이다 → 흡수하다</p><dl><dt>면</dt><dd>34개</dd><dt>토큰</dt><dd>약 783</dd></dl><p class="note">알아볼 만함: 스펀지·손·주스 웅덩이</p></figcaption></figure><figure class="sk"><div class="art"><svg role="img" aria-label="rob 고리 그림" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+<polygon points="0,0 320,0 320,150 0,150" fill="#CFE6F5"/>
+<polygon points="0,0 180,0 0,100" fill="#DDEEF8"/>
+<polygon points="30,22 56,30 50,54 24,48" fill="#FFD25E"/>
+<polygon points="0,150 320,150 320,240 0,240" fill="#3E8ED0"/>
+<polygon points="0,150 110,150 40,240 0,240" fill="#3584C4"/>
+<polygon points="200,150 320,150 320,240 260,240" fill="#4A9ADB"/>
+<polygon points="60,182 80,172 100,184" fill="#6FB3E8"/>
+<polygon points="220,196 240,186 262,198" fill="#6FB3E8"/>
+<polygon points="120,218 140,208 160,220" fill="#6FB3E8"/>
+<polygon points="10,140 140,140 125,170 25,170" fill="#B9673A"/>
+<polygon points="10,140 75,140 25,170" fill="#A85A30"/>
+<polygon points="10,140 140,140 136,134 14,134" fill="#D88A55"/>
+<polygon points="35,116 70,116 70,134 35,134" fill="#C98B4B"/>
+<polygon points="35,116 70,116 66,110 39,110" fill="#DDA466"/>
+<polygon points="88,100 100,96 104,108 92,112" fill="#F2C29B"/>
+<polygon points="86,100 104,94 100,88 88,90" fill="#F6C343"/>
+<polygon points="90,112 106,108 110,134 86,134" fill="#4A7BDB"/>
+<polygon points="106,112 122,94 127,98 110,118" fill="#4A7BDB"/>
+<polygon points="150,140 122,138 150,135" fill="#FFFFFF"/>
+<polygon points="152,152 126,152 152,148" fill="#FFFFFF"/>
+<polygon points="168,120 203,112 213,130 178,138" fill="#E2442F"/>
+<polygon points="168,120 203,112 188,104" fill="#EF5A3F"/>
+<polygon points="178,138 213,130 208,146 181,151" fill="#D63B28"/>
+<polygon points="181,151 208,146 201,159 185,161" fill="#E2442F"/>
+<polygon points="185,161 201,159 208,174 178,174" fill="#C9331F"/>
+<polygon points="200,110 208,104 228,84 222,80" fill="#D63B28"/>
+<polygon points="222,80 228,84 252,70 240,62" fill="#E2442F"/>
+<polygon points="228,84 252,70 248,83" fill="#C9331F"/>
+<polygon points="242,66 272,56 284,66 270,76" fill="#9FC5D8"/>
+<polygon points="242,66 272,56 264,64" fill="#B7D6E5"/>
+<polygon points="284,66 297,56 295,76" fill="#8AB3C9"/>
+<polygon points="250,64 253,62 255,65 252,67" fill="#2B3A4A"/>
+<polygon points="171,118 163,110 153,100 158,96" fill="#D63B28"/>
+<polygon points="153,100 158,96 143,88 139,96" fill="#E2442F"/>
+<polygon points="193,108 195,96 198,96 197,108" fill="#C9331F"/>
+<polygon points="193,94 199,92 201,98 195,100" fill="#2B3A4A"/>
+<polygon points="183,138 175,150 178,151 186,139" fill="#C9331F"/>
+<polygon points="193,136 189,152 192,152 196,136" fill="#C9331F"/>
+<polygon points="203,133 203,149 206,149 206,133" fill="#C9331F"/>
+</svg></div><figcaption><div class="w">rob</div><p class="hook">'랍'스터 ≈ rob(랍) → 랍스터 강도가 집게로 어부의 배를 털어 생선을 몽땅 들고 간다</p><dl><dt>면</dt><dd>39개</dd><dt>토큰</dt><dd>약 893</dd></dl><p class="note">약함: 바닷가재가 빨간 덩어리로 보이고, 훔친 생선이 작음</p></figcaption></figure>
+  <section class="sum">
+    <p><b>판단할 점.</b> 단순한 동작 장면(조각 집기, 스펀지)은 이 정도 면 수로도 읽힙니다. 동물·인물처럼 형태가 복잡한 대상(바닷가재)은 면을 늘리거나 장면을 바꿔야 알아볼 수 있습니다.</p>
+    <p><b>토큰.</b> 장당 약 800~900토큰은 카드 글(약 400토큰)의 2배쯤입니다. 처음 어림한 2,000~6,000토큰보다 적습니다.</p>
+  </section>
+</main>

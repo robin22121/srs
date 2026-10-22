@@ -1,0 +1,249 @@
+<title>암기 궁전 카드 검수</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 단어장 색인 카드 한 장을 넘기며 판정하는 도구: 위에 진행 띠, 가운데 카드, 아래 판정 막대 */
+:root {
+  --bg: #eef1f4;
+  --card: #ffffff;
+  --ink: #18212c;
+  --muted: #5b6776;
+  --rule: #d6dce3;
+  --accent: #2c4fb8;
+  --accent-soft: #e5ebfa;
+  --ok: #23774a;
+  --ok-soft: #e1f2e8;
+  --fix: #a85d00;
+  --fix-soft: #fbeedc;
+  --font-word: "Literata", "Georgia", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161c; --card: #1a2129; --ink: #e6ebf1; --muted: #9aa6b4; --rule: #2c3540;
+    --accent: #8aa6ff; --accent-soft: #233056; --ok: #6fd19b; --ok-soft: #173426; --fix: #f0ad5a; --fix-soft: #3a2a14;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161c; --card: #1a2129; --ink: #e6ebf1; --muted: #9aa6b4; --rule: #2c3540;
+  --accent: #8aa6ff; --accent-soft: #233056; --ok: #6fd19b; --ok-soft: #173426; --fix: #f0ad5a; --fix-soft: #3a2a14;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 16px 120px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 16px; }
+header { display: grid; gap: 10px; }
+h1 { font-size: 17px; font-weight: 600; margin: 0; text-wrap: balance; }
+.lead { color: var(--muted); font-size: 13.5px; margin: 0; }
+.progress { display: flex; align-items: center; gap: 12px; font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.bar { flex: 1 1 160px; height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; display: flex; }
+.bar i { display: block; height: 100%; }
+.bar .b-ok { background: var(--ok); }
+.bar .b-fix { background: var(--fix); }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--muted); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.strip { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.strip button { flex: 0 0 auto; font-family: var(--font-mono); font-size: 11.5px; padding: 3px 7px; border-radius: 4px; border: 1px solid var(--rule); background: var(--card); color: var(--muted); cursor: pointer; }
+.strip button.is-ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.strip button.is-fix { background: var(--fix-soft); color: var(--fix); border-color: transparent; }
+.strip button.is-cur { outline: 2px solid var(--accent); outline-offset: 1px; color: var(--ink); }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 20px; display: grid; gap: 18px; min-width: 0; }
+.head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.word { font-family: var(--font-word); font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
+.pos { font-size: 13px; color: var(--muted); border: 1px solid var(--rule); border-radius: 4px; padding: 0 6px; }
+.meta { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.meanings { font-size: 18px; font-weight: 500; }
+section { display: grid; gap: 8px; min-width: 0; }
+.label { font-size: 11.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.06em; }
+.hook { border-left: 3px solid var(--rule); padding: 4px 0 4px 12px; display: grid; gap: 4px; }
+.hook.first { border-left-color: var(--accent); }
+.hook .tech { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+.hook .tech b { font-weight: 500; color: var(--accent); }
+.hook .img { font-size: 13.5px; color: var(--muted); }
+.tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 3px; margin-left: 6px; }
+.tag.fact { background: var(--ok-soft); color: var(--ok); }
+.tag.mnemonic { background: var(--fix-soft); color: var(--fix); }
+.hints { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14.5px; }
+.hints dt { font-family: var(--font-mono); font-size: 12px; color: var(--muted); padding-top: 2px; }
+.hints dd { margin: 0; }
+.ex { display: grid; gap: 2px; }
+.ex .en { font-family: var(--font-word); font-size: 16px; }
+.ex .ko { font-size: 13.5px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips span { font-family: var(--font-word); font-size: 14px; border: 1px solid var(--rule); border-radius: 4px; padding: 1px 8px; }
+.verdict { position: sticky; bottom: 0; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; display: grid; gap: 10px; box-shadow: 0 -6px 18px -12px rgba(0,0,0,.35); margin-bottom: env(safe-area-inset-bottom, 0px); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row .grow { flex: 1 1 auto; }
+.btn { font: inherit; font-size: 14.5px; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.btn:focus-visible, .filters button:focus-visible, .strip button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.ok[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: var(--card); }
+.btn.fix[aria-pressed="true"] { background: var(--fix); border-color: var(--fix); color: var(--card); }
+.btn.nav { padding: 9px 12px; color: var(--muted); font-weight: 500; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+textarea { font: inherit; font-size: 14px; width: 100%; min-height: 54px; resize: vertical; border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: var(--bg); color: var(--ink); }
+.status { font-size: 12.5px; color: var(--muted); min-height: 1.2em; }
+.notice { font-size: 13px; padding: 10px 12px; border-radius: 8px; background: var(--fix-soft); color: var(--fix); }
+kbd { font-family: var(--font-mono); font-size: 11px; border: 1px solid var(--rule); border-radius: 3px; padding: 0 4px; }
+@media (max-width: 480px) { .word { font-size: 28px; } .meta { margin-left: 0; width: 100%; } .card { padding: 16px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>고1 필수 100단어 — 암기 고리 카드 검수</h1>
+    <p class="lead">카드마다 <b>승인</b> 또는 <b>고침 필요</b>를 누르고, 고칠 점은 메모에 적어 주세요. 기준: 어원이 사실인가, 키워드가 발음과 뜻을 둘 다 담는가, 장면이 구체적이고 안전한가, 예문이 자연스러운가. <kbd>←</kbd><kbd>→</kbd> 이동 · <kbd>A</kbd> 승인 · <kbd>F</kbd> 고침 필요</p>
+    <div class="progress"><span id="count">0 / 0 판정</span><div class="bar" aria-hidden="true"><i class="b-ok" id="barOk"></i><i class="b-fix" id="barFix"></i></div><span id="split"></span></div>
+    <div class="filters" role="group" aria-label="보기">
+      <button type="button" data-f="all" aria-pressed="true">전체</button>
+      <button type="button" data-f="todo" aria-pressed="false">미판정</button>
+      <button type="button" data-f="ok" aria-pressed="false">승인</button>
+      <button type="button" data-f="fix" aria-pressed="false">고침 필요</button>
+    </div>
+    <div class="strip" id="strip" aria-label="단어 목록"></div>
+    <div class="notice" id="notice" hidden></div>
+  </header>
+
+  <article class="card" id="card" aria-live="polite"></article>
+
+  <div class="verdict">
+    <div class="row">
+      <button type="button" class="btn nav" id="prev" aria-label="이전 카드">←</button>
+      <button type="button" class="btn ok" id="ok" aria-pressed="false">승인</button>
+      <button type="button" class="btn fix" id="fix" aria-pressed="false">고침 필요</button>
+      <span class="grow"></span>
+      <button type="button" class="btn nav" id="next" aria-label="다음 카드">→</button>
+    </div>
+    <label for="memo" class="label">메모 (고칠 점, 더 나은 고리 아이디어)</label>
+    <textarea id="memo" placeholder="예: 키워드 발음이 너무 멀다 / 이 장면이 더 기억에 남을 듯"></textarea>
+    <div class="row"><span class="status grow" id="status">불러오는 중…</span><button type="button" class="btn nav" id="saveMemo">메모 저장</button></div>
+  </div>
+</div>
+
+<script>
+const CARDS = /*CARDS_JSON*/[];
+const TECH = {root_affix:"어근·접사", keyword_sound:"키워드 연상", visualization:"장면", contrast_pair:"대조", elaboration:"정교화"};
+const slug = w => w.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const $ = id => document.getElementById(id);
+let idx = 0, filter = "all", reviews = {}, db = null, writable = false, saving = false;
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function verdictOf(c) { return reviews[slug(c.word)]?.verdict || null; }
+function visible() {
+  return CARDS.map((c, i) => i).filter(i => {
+    const v = verdictOf(CARDS[i]);
+    return filter === "all" || (filter === "todo" && !v) || filter === v;
+  });
+}
+
+function renderCard() {
+  const c = CARDS[idx];
+  const hooks = c.hooks.map((h, i) => `
+    <div class="hook${i === 0 ? " first" : ""}">
+      <div class="tech"><b>고리 ${i + 1}</b> · ${esc(TECH[h.technique] || h.technique)}${h.etymology === "fact" ? '<span class="tag fact">어원 사실</span>' : h.etymology === "mnemonic" ? '<span class="tag mnemonic">연상용</span>' : ""}</div>
+      <div>${esc(h.text)}</div>
+      <div class="img">그림: ${esc(h.image_prompt)}</div>
+    </div>`).join("");
+  const ex = c.examples.map(e => `<div class="ex"><div class="en">${esc(e.en)}</div><div class="ko">${esc(e.ko)}</div></div>`).join("");
+  $("card").innerHTML = `
+    <div class="head"><span class="word">${esc(c.word)}</span><span class="pos">${esc(c.pos)}</span><span class="meta">${idx + 1} / ${CARDS.length} · ${"★".repeat(c.stars || 1)}</span></div>
+    <div class="meanings">${c.meanings.map(esc).join(", ")}</div>
+    <section><div class="label">암기 고리</div>${hooks}</section>
+    <section><div class="label">힌트</div><dl class="hints"><dt>힌트 1</dt><dd>${esc(c.hint1)}</dd><dt>힌트 2</dt><dd>${esc(c.hint2)}</dd></dl></section>
+    <section><div class="label">예문</div>${ex}</section>
+    <section><div class="label">연어</div><div class="chips">${c.collocations.map(x => `<span>${esc(x)}</span>`).join("")}</div></section>
+    ${c.nuance ? `<section><div class="label">유의어 뉘앙스</div><div>${esc(c.nuance.text)}</div></section>` : ""}
+    ${c.derived && c.derived.length ? `<section><div class="label">파생어</div><div>${c.derived.map(esc).join(" · ")}</div></section>` : ""}`;
+  const r = reviews[slug(c.word)] || {};
+  $("ok").setAttribute("aria-pressed", r.verdict === "ok");
+  $("fix").setAttribute("aria-pressed", r.verdict === "fix");
+  if (document.activeElement !== $("memo")) $("memo").value = r.memo || "";
+}
+
+function renderChrome() {
+  const vals = CARDS.map(verdictOf);
+  const ok = vals.filter(v => v === "ok").length, fix = vals.filter(v => v === "fix").length, n = CARDS.length;
+  $("count").textContent = `${ok + fix} / ${n} 판정`;
+  $("split").textContent = `승인 ${ok} · 고침 ${fix}`;
+  $("barOk").style.width = `${ok / n * 100}%`;
+  $("barFix").style.width = `${fix / n * 100}%`;
+  const vis = new Set(visible());
+  $("strip").innerHTML = CARDS.map((c, i) => vis.has(i) ? `<button type="button" data-i="${i}" class="${vals[i] === "ok" ? "is-ok" : vals[i] === "fix" ? "is-fix" : ""}${i === idx ? " is-cur" : ""}">${esc(c.word)}</button>` : "").join("");
+  for (const id of ["ok", "fix", "saveMemo", "memo"]) $(id).disabled = !writable;
+}
+function render() { renderCard(); renderChrome(); }
+
+function go(step) {
+  const vis = visible();
+  if (!vis.length) return;
+  let pos = vis.indexOf(idx);
+  pos = pos === -1 ? 0 : Math.min(vis.length - 1, Math.max(0, pos + step));
+  idx = vis[pos];
+  render();
+  document.querySelector(".strip .is-cur")?.scrollIntoView({block: "nearest", inline: "center"});
+}
+
+async function save(verdict) {
+  if (!db || !writable || saving) return;
+  const c = CARDS[idx], key = slug(c.word);
+  const prev = reviews[key] || {};
+  const body = {word: c.word, verdict: verdict ?? prev.verdict ?? null, memo: $("memo").value.trim(), updatedAt: new Date().toISOString()};
+  saving = true; $("status").textContent = "저장 중…";
+  try {
+    await db.collection("reviews").doc(key).set(body);
+    reviews[key] = body;
+    $("status").textContent = verdict ? `${c.word}: ${verdict === "ok" ? "승인" : "고침 필요"} 저장됨` : `${c.word}: 메모 저장됨`;
+    render();
+    if (verdict) setTimeout(() => go(1), 250);
+  } catch (e) {
+    $("status").textContent = e && e.code === "invalid_argument" ? "이 화면에서는 판정을 저장할 수 없습니다(보기 권한)." : "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.";
+    if (e && e.code === "invalid_argument") { writable = false; renderChrome(); }
+  } finally { saving = false; }
+}
+
+$("ok").onclick = () => save("ok");
+$("fix").onclick = () => save("fix");
+$("saveMemo").onclick = () => save(null);
+$("prev").onclick = () => go(-1);
+$("next").onclick = () => go(1);
+$("strip").onclick = e => { const b = e.target.closest("button[data-i]"); if (b) { idx = +b.dataset.i; render(); } };
+document.querySelector(".filters").onclick = e => {
+  const b = e.target.closest("button[data-f]"); if (!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll(".filters button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  const vis = visible(); if (vis.length && !vis.includes(idx)) idx = vis[0];
+  render();
+};
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA") return;
+  if (e.key === "ArrowLeft") go(-1);
+  else if (e.key === "ArrowRight") go(1);
+  else if (e.key === "a" || e.key === "A") save("ok");
+  else if (e.key === "f" || e.key === "F") save("fix");
+});
+
+render();
+
+(async () => {
+  db = window.claude ? await window.claude.use("db") : null;
+  if (!db) {
+    $("notice").hidden = false;
+    $("notice").textContent = "이 화면에서는 판정을 저장할 수 없습니다. claude.ai에 로그인한 상태로 열어 주세요. 카드는 읽을 수 있습니다.";
+    $("status").textContent = "읽기 전용";
+    return;
+  }
+  const user = await window.claude.use("user");
+  const can = user ? await user.can("data.write") : null;
+  writable = can !== false;
+  db.collection("reviews").onSnapshot(snap => {
+    reviews = {};
+    snap.docs.forEach(d => { reviews[d.id] = d.data(); });
+    if ($("status").textContent === "불러오는 중…") $("status").textContent = writable ? "판정은 바로 저장됩니다." : "읽기 전용 (판정 권한 없음)";
+    render();
+  }, () => { $("status").textContent = "판정 목록을 불러오지 못했습니다. 새로 고침해 주세요."; });
+})();
+</script>

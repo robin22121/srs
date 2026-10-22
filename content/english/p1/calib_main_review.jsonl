@@ -1,0 +1,40 @@
+{"word": "participate", "label": "X", "verdict": "pass", "note": ""}
+{"word": "participate", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "phenomenon", "label": "X", "verdict": "pass", "note": ""}
+{"word": "phenomenon", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "cultivate", "label": "X", "verdict": "pass", "note": ""}
+{"word": "cultivate", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "criterion", "label": "X", "verdict": "pass", "note": ""}
+{"word": "criterion", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "constitute", "label": "X", "verdict": "pass", "note": ""}
+{"word": "constitute", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "yield", "label": "X", "verdict": "pass", "note": ""}
+{"word": "yield", "label": "Y", "verdict": "pass", "note": "통과(경계): 일 들여 발음 유사도 약함, X의 일 더가 낫다"}
+{"word": "stimulate", "label": "X", "verdict": "pass", "note": ""}
+{"word": "stimulate", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "habitat", "label": "X", "verdict": "pass", "note": ""}
+{"word": "habitat", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "phrase", "label": "X", "verdict": "pass", "note": ""}
+{"word": "phrase", "label": "Y", "verdict": "fail", "note": "keyword: 프레이(pray)+즈 억지 연상, 뜻과 연결 약함"}
+{"word": "steady", "label": "X", "verdict": "pass", "note": ""}
+{"word": "steady", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "mystery", "label": "X", "verdict": "pass", "note": ""}
+{"word": "mystery", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "privacy", "label": "X", "verdict": "pass", "note": "뜻 비밀은 핵심 뜻 아님(경미)"}
+{"word": "privacy", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "wool", "label": "X", "verdict": "pass", "note": ""}
+{"word": "wool", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "whisper", "label": "X", "verdict": "pass", "note": ""}
+{"word": "whisper", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "charm", "label": "X", "verdict": "pass", "note": ""}
+{"word": "charm", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "remark", "label": "X", "verdict": "pass", "note": ""}
+{"word": "remark", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "bitter", "label": "X", "verdict": "pass", "note": ""}
+{"word": "bitter", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "pole", "label": "X", "verdict": "pass", "note": "두 뜻 어원이 다름(palus/polos) — fact로 묶지 않아 통과"}
+{"word": "pole", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "chairman", "label": "X", "verdict": "pass", "note": ""}
+{"word": "chairman", "label": "Y", "verdict": "pass", "note": ""}
+{"word": "living room", "label": "X", "verdict": "pass", "note": ""}
+{"word": "living room", "label": "Y", "verdict": "pass", "note": ""}

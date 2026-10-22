@@ -1,0 +1,24 @@
+# 내부 전용 저작권 자료 (CLAUDE.md 데이터·저작권)
+knowledge/books/
+knowledge/chunks/
+knowledge/review/
+data/raw/csat/
+
+# 생성물
+app/assets/content/content.db
+app/assets/content/manifest.json
+
+# Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+Thumbs.db
+.DS_Store

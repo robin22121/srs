@@ -1,0 +1,11 @@
+run,stage,model,words,subagent_tokens,note
+calib_sonnet,generate,sonnet,20,64618,W2a 보정 묶음 생성
+calib_opus,generate,opus,20,74792,W2a 보정 묶음 생성
+calib_review,auto_review,opus,40,93113,W3 보정 묶음 자동 검수(40장=20단어x2모델)
+main_b1,generate,opus,20,69526,W2b 본 묶음 1
+main_b2,generate,opus,20,69366,W2b 본 묶음 2
+main_b4,generate,opus,20,69547,W2b 본 묶음 4
+main_b3,generate,opus,20,75964,W2b 본 묶음 3
+main_review,auto_review,opus,80,129212,W3 본 묶음 자동 검수(Wiktionary 61건 대조)
+regen_r1,regenerate,opus,7,58527,W3 재생성 1회(rob·cliff 전체, critic·salary·acquire·tin·purple 부분 수정)
+rereview_r2,auto_review,opus,3,58001,W3 재생성 3장 재검수(round 2)
