@@ -83,3 +83,18 @@ test('보스전: 약한 카드 3장 → HP 3 → 한 장 몰랐다 → 승리, �
   await expect(page.getByTestId('boss-done')).toBeVisible({ timeout: 30_000 });
   expect(await dbg<unknown[]>(page, 'bossBattles')).toHaveLength(1);
 });
+
+test('장소 u1: 숲 스크린샷 390/1024', async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const w of [390, 1024]) {
+    await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
+    await page.goto('/place?e2e=1');
+    await expect(page.locator('[data-testid^="palace-item-"]').first()).toBeVisible({ timeout: 30_000 });
+    const ids = (await page.locator('[data-testid^="palace-item-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('palace-item-', '')))).slice(0, 30);
+    for (const [i, id] of ids.entries()) if (i % 5 !== 0) await dbg(page, 'seedUserCard', `${id}:meaning_recall`, { box: (i % 4) + 1, state: 'review' });
+    await page.reload();
+    await expect(page.locator('[data-testid^="palace-item-"]').first()).toBeVisible({ timeout: 30_000 });
+    expect(await page.locator('[data-testid^="palace-item-"]').count()).toBeLessThanOrEqual(40);
+    await page.screenshot({ path: `test-results/palace-u1-${w}.png` });
+  }
+});

@@ -13,6 +13,7 @@ import type { PalaceItem, PalaceRenderer } from './PalaceRenderer';
 import { noteBox, STAGE_KO, stageLabel, type Box } from './stage';
 
 interface NoteInfo { item: PalaceItem; meaning: string; pos: string; hook: string | null }
+const GROVE = 40; // 한 번에 보이는 나무(구역 안 숲 하나)
 interface Zone { deck: Deck; notes: NoteInfo[] }
 
 function load(dbs: AppDbs): Zone[] {
@@ -40,6 +41,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
   const [zones, setZones] = useState<Zone[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [zoneIdx, setZoneIdx] = useState(0);
+  const [grove, setGrove] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
 
@@ -58,6 +60,8 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
     zone?.notes.forEach((n) => c[n.item.box - 1]++);
     return c;
   }, [zone]);
+  const groveCount = Math.ceil((zone?.notes.length ?? 0) / GROVE);
+  const groveNotes = zone?.notes.slice(grove * GROVE, (grove + 1) * GROVE) ?? [];
   const dueCount = zone?.notes.filter((n) => n.item.due).length ?? 0;
   const sel = zone?.notes.find((n) => n.item.noteId === picked) ?? null;
 
@@ -75,7 +79,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
         <Link href="/boss" style={s.bossLink} testID="boss-link">이번 주 보스전 ›</Link>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.zones}>
           {zones.map((z, i) => (
-            <Pressable key={z.deck.id} testID={`zone-${z.deck.id}`} onPress={() => { setZoneIdx(i); setPicked(null); setRevealed(false); }}
+            <Pressable key={z.deck.id} testID={`zone-${z.deck.id}`} onPress={() => { setZoneIdx(i); setGrove(0); setPicked(null); setRevealed(false); }}
               style={[s.zone, i === zoneIdx && s.zoneOn]}>
               <Text style={[s.zoneText, i === zoneIdx && s.zoneTextOn]}>{z.deck.name}</Text>
             </Pressable>
@@ -84,9 +88,19 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
         <Text testID="palace-summary" style={s.summary}>
           {STAGE_KO.map((k, i) => `${k} ${counts[i]}`).join(' · ')}
         </Text>
+        {groveCount > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.zones}>
+            {Array.from({ length: groveCount }, (_, g) => (
+              <Pressable key={g} testID={`grove-${g}`} onPress={() => { setGrove(g); setPicked(null); setRevealed(false); }}
+                style={[s.zone, g === grove && s.zoneOn]}>
+                <Text style={[s.zoneText, g === grove && s.zoneTextOn]}>{`${g * GROVE + 1}–${Math.min((g + 1) * GROVE, zone.notes.length)}`}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
         <View style={s.stage}>
           <Renderer
-            items={zone.notes.map((n) => n.item)}
+            items={groveNotes.map((n) => n.item)}
             selectedId={picked}
             onPick={(id) => { setPicked(id); setRevealed(false); }}
             width={Math.min(width, width >= 768 ? 920 : 520) - 24}
