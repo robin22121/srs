@@ -1,0 +1,177 @@
+// 설정: 하루 새 카드 한도, 백업 내보내기/가져오기, 콘텐츠 버전 정보.
+import Constants from 'expo-constants';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import manifest from '../../../assets/content/manifest.json';
+import { exportBackup, importBackup, parseBackup, summarize, type BackupSummary } from '../../backup/backup';
+import { backupFileName, canCopy, copyBackup, pickBackupText, saveBackup } from '../../backup/io';
+import { installE2eDebug } from '../../db/debug';
+import { getAppDbs, type AppDbs } from '../../db/open';
+import { userRepo } from '../../db/user';
+import { DEFAULT_NEW_PER_DAY } from '../../engine';
+import { getNewPerDay, NEW_PER_DAY_KEY, NEW_PER_DAY_MAX } from '../../home/today';
+import { colors, fonts, radii } from '../../theme';
+
+const STEP = 5;
+const fmt = (b: BackupSummary) => `카드 ${b.cards}장 · 학습 기록 ${b.logs}건 · 진단 ${b.diagnoses}회`;
+
+interface Pending { text: string; info: BackupSummary }
+
+export function SettingsScreen() {
+  const { width } = useWindowDimensions();
+  const [dbs, setDbs] = useState<AppDbs | null>(null);
+  const [perDay, setPerDay] = useState(DEFAULT_NEW_PER_DAY);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    getAppDbs().then((d) => {
+      installE2eDebug(d.user, d.content);
+      if (!alive) return;
+      setDbs(d);
+      setPerDay(getNewPerDay(userRepo(d.user)));
+    }).catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
+    return () => { alive = false; };
+  }, []);
+
+  const report = (ok: boolean, text: string) => setMsg({ ok, text });
+  const fail = (e: unknown) => report(false, e instanceof Error ? e.message : String(e));
+
+  const changePerDay = (delta: number) => {
+    if (!dbs) return;
+    const next = Math.min(NEW_PER_DAY_MAX, Math.max(0, perDay + delta));
+    userRepo(dbs.user).setSetting(NEW_PER_DAY_KEY, String(next));
+    setPerDay(next);
+  };
+
+  const backupText = () => JSON.stringify(exportBackup(dbs!.user, manifest.bundle_version));
+
+  const doExport = async () => {
+    try {
+      const text = backupText();
+      const info = summarize(JSON.parse(text));
+      await saveBackup(text, backupFileName());
+      report(true, `내보냈어요: ${fmt(info)}`);
+    } catch (e) { fail(e); }
+  };
+
+  const doCopy = async () => {
+    try { await copyBackup(backupText()); report(true, '백업 내용을 클립보드에 복사했어요'); } catch (e) { fail(e); }
+  };
+
+  const doPick = async () => {
+    try {
+      const text = await pickBackupText();
+      if (text === null) return;
+      setPending({ text, info: summarize(parseBackup(text)) });
+      setMsg(null);
+    } catch (e) { setPending(null); fail(e); }
+  };
+
+  const doImport = () => {
+    if (!dbs || !pending) return;
+    try {
+      const info = importBackup(dbs.user, pending.text);
+      setPerDay(getNewPerDay(userRepo(dbs.user)));
+      setPending(null);
+      report(true, `가져왔어요: ${fmt(info)}`);
+    } catch (e) { setPending(null); fail(e); }
+  };
+
+  if (error) return <View style={s.root}><Text style={s.err}>열기 실패: {error}</Text></View>;
+  if (!dbs) return <View style={[s.root, s.center]}><ActivityIndicator color={colors.accent} /></View>;
+
+  const appVersion = Constants.expoConfig?.version ?? '-';
+
+  return (
+    <ScrollView style={s.root} contentContainerStyle={[s.scroll, width >= 768 && s.scrollWide]}>
+      <View style={s.card}>
+        <Text style={s.h}>하루 새 카드</Text>
+        <Text style={s.sub}>하루에 새로 배울 카드 수의 한도예요. 복습은 한도와 상관없이 나와요.</Text>
+        <View style={s.stepper}>
+          <Pressable testID="perday-minus" accessibilityRole="button" accessibilityLabel="줄이기" onPress={() => changePerDay(-STEP)} style={s.stepBtn}>
+            <Text style={s.stepText}>−</Text>
+          </Pressable>
+          <Text testID="perday-value" style={s.value}>{perDay}장</Text>
+          <Pressable testID="perday-plus" accessibilityRole="button" accessibilityLabel="늘리기" onPress={() => changePerDay(STEP)} style={s.stepBtn}>
+            <Text style={s.stepText}>+</Text>
+          </Pressable>
+        </View>
+        <Text style={s.hint}>기본 {DEFAULT_NEW_PER_DAY}장 · {STEP}장씩 바뀌어요</Text>
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.h}>백업</Text>
+        <Text style={s.sub}>학습 기록과 카드 상태를 파일 하나로 저장해요. 다른 기기로 옮기거나 되돌릴 때 써요.</Text>
+        <View style={s.btnRow}>
+          <Pressable testID="backup-export" accessibilityRole="button" onPress={doExport} style={[s.btn, s.primary]}>
+            <Text style={[s.btnText, { color: colors.btnInk }]}>내보내기</Text>
+          </Pressable>
+          {canCopy ? (
+            <Pressable testID="backup-copy" accessibilityRole="button" onPress={doCopy} style={[s.btn, s.plain]}>
+              <Text style={s.btnText}>복사</Text>
+            </Pressable>
+          ) : null}
+          <Pressable testID="backup-import" accessibilityRole="button" onPress={doPick} style={[s.btn, s.plain]}>
+            <Text style={s.btnText}>가져오기</Text>
+          </Pressable>
+        </View>
+        {pending ? (
+          <View style={s.confirm} testID="import-confirm">
+            <Text style={s.confirmTitle}>이 백업으로 바꿀까요?</Text>
+            <Text style={s.sub}>{fmt(pending.info)}</Text>
+            <Text style={s.sub}>저장 시각 {pending.info.exportedAt.slice(0, 16).replace('T', ' ')} (UTC)</Text>
+            <Text style={s.warn}>지금 기기의 학습 기록과 카드 상태는 이 백업으로 교체돼요.</Text>
+            <View style={s.btnRow}>
+              <Pressable testID="import-apply" accessibilityRole="button" onPress={doImport} style={[s.btn, s.warm]}>
+                <Text style={[s.btnText, { color: colors.warmInk }]}>바꾸기</Text>
+              </Pressable>
+              <Pressable testID="import-cancel" accessibilityRole="button" onPress={() => setPending(null)} style={[s.btn, s.plain]}>
+                <Text style={s.btnText}>취소</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+        {msg ? <Text testID="backup-msg" style={[s.msg, !msg.ok && { color: colors.warmInk }]}>{msg.text}</Text> : null}
+      </View>
+
+      <View style={s.card}>
+        <Text style={s.h}>버전 정보</Text>
+        <Text testID="version-info" style={s.sub}>
+          콘텐츠 {manifest.bundle_version} · 카드 {manifest.counts.cards}장 · 단어 {manifest.counts.notes}개{'\n'}
+          만든 날 {manifest.built_at.slice(0, 10)} · 앱 {appVersion}
+        </Text>
+      </View>
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  err: { color: colors.warmInk, fontSize: fonts.body, padding: 24 },
+  scroll: { padding: 20, paddingBottom: 40, gap: 16 },
+  scrollWide: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingTop: 28 },
+  card: {
+    backgroundColor: colors.surf, borderRadius: radii.button, padding: 20, gap: 10, boxShadow: `0 4px 12px ${colors.shadow}`,
+  },
+  h: { fontSize: 18, fontWeight: '800', color: colors.ink },
+  sub: { fontSize: fonts.sub, color: colors.mute, lineHeight: 20 },
+  hint: { fontSize: 12, color: colors.mute },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
+  stepBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontSize: 24, fontWeight: '800', color: colors.ink },
+  value: { fontSize: 24, fontWeight: '800', color: colors.ink, minWidth: 72, textAlign: 'center' },
+  btnRow: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', marginTop: 4 },
+  btn: { height: 48, paddingHorizontal: 20, borderRadius: radii.button, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3 },
+  primary: { backgroundColor: colors.btnTop, borderColor: colors.btnEdge },
+  plain: { backgroundColor: colors.chip, borderColor: colors.edge },
+  warm: { backgroundColor: colors.warmSoft, borderColor: colors.warmEdge },
+  btnText: { fontSize: 15, fontWeight: '800', color: colors.ink },
+  confirm: { backgroundColor: colors.warmSoft, borderRadius: radii.button, padding: 16, gap: 6, marginTop: 6 },
+  confirmTitle: { fontSize: 16, fontWeight: '800', color: colors.warmInk },
+  warn: { fontSize: fonts.sub, color: colors.warmInk, fontWeight: '700' },
+  msg: { fontSize: fonts.sub, fontWeight: '700', color: colors.accentInk, marginTop: 4 },
+});

@@ -7,17 +7,16 @@ import { contentRepo, type Hook } from '../../db/content';
 import { installE2eDebug } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
 import { userRepo, type ReviewLog } from '../../db/user';
-import { applyReview, buildSession, mapRating, MAX_HINTS, type Layer, type UserCard } from '../../engine';
+import { applyReview, mapRating, MAX_HINTS, type Layer, type UserCard } from '../../engine';
 import { BackFace, FrontFace, type CardModel } from '../../subjects/english/CardFaces';
 import {
   buildExampleCloze, buildNuanceChoice, defaultHookId, isCorrectChoice, type Template, type WordFields,
 } from '../../subjects/english/templates';
 import { colors, fonts, radii } from '../../theme';
 import {
-  afterRating, eligibleCards, initialQueue, orderCardsByDiagnosis, responseMs, startOfLocalDayIso, toDbUserCard, uuidV4,
-  writesLog, type StudyItem,
+  afterRating, initialQueue, responseMs, toDbUserCard, uuidV4, writesLog, type StudyItem,
 } from './session';
-import { classifyFromRow } from '../diagnosis/plan';
+import { buildTodayPlan } from '../../home/today';
 import { SwipeCard, type SwipeCardHandle } from './SwipeCard';
 
 interface Loaded { dbs: AppDbs; userCards: Map<string, UserCard>; techniques: Map<string, string> }
@@ -60,15 +59,7 @@ export function StudyScreen() {
       const dbs = await getAppDbs();
       installE2eDebug(dbs.user);
       const cr = contentRepo(dbs.content);
-      const ur = userRepo(dbs.user);
-      const diag = ur.latestDiagnosis();
-      const subjectCards = cr.listCardsBySubject('en');
-      const ordered = diag
-        ? orderCardsByDiagnosis(subjectCards, classifyFromRow(cr.listNotesBySubject('en'), diag).targets.map((t) => t.noteId))
-        : subjectCards;
-      const cards = eligibleCards(ordered, ur.listUserCards());
-      const now = new Date();
-      const ids = buildSession({ cards, now, newIntroducedToday: ur.countNewIntroducedSince(startOfLocalDayIso(now)) });
+      const { cards, ids } = buildTodayPlan(dbs, new Date());
       const techniques = new Map(cr.listTechniques().map((t) => [t.id, t.name_ko]));
       if (!alive) return;
       setLoaded({ dbs, userCards: new Map(cards.map((c) => [c.card_id, c])), techniques });
@@ -213,7 +204,7 @@ export function StudyScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
+  root: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
   center: { alignItems: 'center', justifyContent: 'center', gap: 14 },
   err: { color: colors.warmInk, fontSize: fonts.body, padding: 24 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },

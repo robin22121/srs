@@ -1,5 +1,5 @@
-import { Placeholder } from '../src/screens/Placeholder';
+import { SettingsScreen } from '../src/screens/settings/SettingsScreen';
 
 export default function Screen() {
-  return <Placeholder title="설정" />;
+  return <SettingsScreen />;
 }

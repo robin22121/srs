@@ -89,7 +89,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
             items={zone.notes.map((n) => n.item)}
             selectedId={picked}
             onPick={(id) => { setPicked(id); setRevealed(false); }}
-            width={Math.min(width, 520) - 24}
+            width={Math.min(width, width >= 768 ? 920 : 520) - 24}
           />
         </View>
       </ScrollView>

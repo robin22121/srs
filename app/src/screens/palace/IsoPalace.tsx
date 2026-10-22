@@ -56,7 +56,7 @@ function Plant({ box, u }: { box: Box; u: number }) {
 }
 
 export const IsoPalace: PalaceRenderer = ({ items, selectedId, onPick, width }) => {
-  const u = Math.max(40, Math.min(64, Math.floor((width - 8) / (COLS + 0.5)))); // 타일 폭
+  const u = Math.max(40, Math.min(width >= 640 ? 104 : 64, Math.floor((width - 8) / (COLS + 0.5)))); // 타일 폭
   const th = Math.round(u / 2); // 타일 높이
   const plantH = Math.round(u * 1.15);
   const rows = Math.ceil(items.length / COLS);
