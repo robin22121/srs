@@ -1,0 +1,10 @@
+{"word": "joke", "verdict": "pass", "note": ""}
+{"word": "super", "verdict": "pass", "note": ""}
+{"word": "cart", "verdict": "pass", "note": ""}
+{"word": "tale", "verdict": "fail", "note": "첫 고리가 tail(꼬리) 동음 — 철자 혼동 유발(prey/pray와 같은 문제)"}
+{"word": "chief", "verdict": "pass", "note": ""}
+{"word": "mud", "verdict": "pass", "note": ""}
+{"word": "nowadays", "verdict": "pass", "note": ""}
+{"word": "shine", "verdict": "pass", "note": ""}
+{"word": "opera", "verdict": "pass", "note": ""}
+{"word": "sponsor", "verdict": "pass", "note": ""}
