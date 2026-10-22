@@ -11,10 +11,12 @@
 ```
 $env:Path = "C:\Program Files\nodejs;" + $env:Path
 cd C:\Users\USER\w\srs
-npm install
+npm.cmd install
 cd app
-npm install
+npm.cmd install
 ```
+
+> PowerShell 실행 정책 때문에 `npm`·`npx`가 막히면 `npm.cmd`·`npx.cmd`로 친다(이 PC는 막혀 있음, 2026-10-23 확인).
 
 ## 실행
 
@@ -23,16 +25,16 @@ PC에서 PowerShell을 열고:
 ```
 $env:Path = "C:\Program Files\nodejs;" + $env:Path
 cd C:\Users\USER\w\srs
-npm run content:build
+npm.cmd run content:build
 cd app
-npx expo start
+npx.cmd expo start --lan
 ```
 
-- 화면에 QR 코드가 나온다.
+- 화면에 QR 코드가 나온다. QR이 안 보이면 Expo Go에서 "Enter URL manually"에 `exp://<PC 내부 IP>:8081`을 입력한다(이 PC: `exp://192.168.1.5:8081`, IP는 바뀔 수 있음).
   - Android: Expo Go 앱에서 "Scan QR code"로 찍는다.
   - iPhone: 기본 카메라로 QR을 찍고 뜨는 알림을 누른다.
 - Windows 방화벽이 Node.js 허용을 물으면 "개인 네트워크 허용"을 누른다.
-- 연결이 안 되면 `npx expo start --tunnel`(처음 실행 때 추가 도구 설치를 물어본다 — 승인 필요).
+- 연결이 안 되면 `npx.cmd expo start --tunnel`(처음 실행 때 추가 도구 설치를 물어본다 — 승인 필요).
 
 ## 확인할 것 (체크하고 결과를 알려 주세요)
 
