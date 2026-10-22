@@ -35,6 +35,13 @@ test("user.db: 빈 DB -> v1 마이그레이션 -> CRUD", () => {
   assert.throws(() => d.run("UPDATE review_log SET rating = 1"), /append-only/);
   assert.throws(() => d.run("DELETE FROM review_log"), /append-only/);
   assert.throws(() => u.appendReviewLog({ ...log, id: "x", rating: 9 as 4 }));
+  assert.equal(u.listUserCards().length, 1);
+  assert.equal(u.listAllReviewLog().length, 1);
+  // 오늘 처음 기록된 카드 수: 이전 기록이 있는 카드는 세지 않는다
+  u.appendReviewLog({ ...log, id: "b", card_id: "en:w:zero:meaning_recall", reviewed_at: "2026-10-23T09:00:00Z" });
+  u.appendReviewLog({ ...log, id: "c", reviewed_at: "2026-10-23T09:01:00Z" });
+  assert.equal(u.countNewIntroducedSince("2026-10-23T00:00:00Z"), 1);
+  assert.equal(u.countNewIntroducedSince("2026-10-21T00:00:00Z"), 2);
 
   assert.equal(u.getSetting("daily_new"), undefined);
   u.setSetting("daily_new", "10");
@@ -64,6 +71,7 @@ test("content.db: 읽기 전용으로 열기, 덱별 카드 수 = manifest", () 
   assert.equal(notes, manifest.counts.notes);
   assert.equal(c.listDiagItems().length, manifest.counts.diag_items);
   assert.ok(c.listTechniques().length > 0);
+  assert.equal(c.listCardsBySubject("en").length, manifest.counts.cards);
 
   const n = decks.map((d) => c.listNotesByDeck(d.id)).find((x) => x.length)![0];
   const hooks = c.listActiveHooksByNote(n.id);

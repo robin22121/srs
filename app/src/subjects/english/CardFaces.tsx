@@ -1,0 +1,170 @@
+// 영어 템플릿 3종의 앞·뒷면 렌더러. 데이터는 templates.ts 의 순수 함수가 만든다.
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { Hook } from '../../db/content';
+import { colors, radii } from '../../theme';
+import { BLANK, clozeBlank, isCorrectChoice, type ClozePrompt, type NuanceChoice, type Template, type WordFields } from './templates';
+
+export interface HookView extends Hook { techniqueName: string }
+
+export interface CardModel {
+  cardId: string;
+  template: Template;
+  layer: 'meaning' | 'example' | 'nuance';
+  fields: WordFields;
+  hooks: HookView[];
+  cloze: ClozePrompt | null;
+  nuance: NuanceChoice | null;
+}
+
+const PROMPT: Record<Template, string> = {
+  meaning_recall: '뜻을 떠올려 보세요',
+  example_cloze: '빈칸에 들어갈 단어는?',
+  nuance_choice: '문장에 맞는 단어를 고르세요',
+};
+
+/** 빈칸 문장을 조각으로: 빈칸 자리에 fill(있으면 굵게) 또는 밑줄 칸. */
+function BlankSentence({ text, fills, style }: { text: string; fills?: string[]; style?: object }) {
+  const parts = text.split(BLANK);
+  return (
+    <Text style={[s.sentence, style]}>
+      {parts.map((p, i) => (
+        <Text key={i}>
+          {p}
+          {i < parts.length - 1 ? (
+            fills ? <Text style={s.fill}>{fills[i] ?? BLANK}</Text> : <Text style={s.blank}>{'   '}</Text>
+          ) : null}
+        </Text>
+      ))}
+    </Text>
+  );
+}
+
+export function FrontFace({
+  m, hints, picked, onPick,
+}: { m: CardModel; hints: number; picked: string | null; onPick: (c: string) => void }) {
+  const f = m.fields;
+  return (
+    <View style={s.frontBody}>
+      <Text style={s.prompt}>{PROMPT[m.template]}</Text>
+      {m.template === 'meaning_recall' ? (
+        <View style={s.center}>
+          <Text testID="card-word" style={s.word}>{f.word}</Text>
+          <Text style={s.pos}>{f.pos}</Text>
+        </View>
+      ) : null}
+      {m.template === 'example_cloze' && m.cloze ? (
+        <View style={s.center}>
+          <BlankSentence text={m.cloze.text} />
+          <Text style={s.ko}>{m.cloze.ko}</Text>
+        </View>
+      ) : null}
+      {m.template === 'nuance_choice' && m.nuance ? (
+        <View style={s.center}>
+          <BlankSentence text={m.nuance.text} />
+          <Text style={s.ko}>{m.nuance.ko}</Text>
+          <View style={s.choices}>
+            {m.nuance.choices.map((c) => {
+              const chosen = picked === c;
+              const ok = picked !== null && isCorrectChoice(m.nuance!, c);
+              return (
+                <Pressable
+                  key={c} testID="choice-option" accessibilityRole="button" disabled={picked !== null}
+                  onPress={() => onPick(c)}
+                  style={[s.choice, ok && s.choiceOk, chosen && !ok && s.choiceBad]}
+                >
+                  <Text style={s.choiceText}>{c}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+      <View style={s.hints}>
+        {hints >= 1 ? <Text testID="hint1" style={s.hint1}>힌트 1 · {f.hint1}</Text> : null}
+        {hints >= 2 ? <Text testID="hint2" style={s.hint2}>“{f.hint2}”</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+export function BackFace({
+  m, picked, hookId, onHook,
+}: { m: CardModel; picked: string | null; hookId: string | null; onHook: (id: string) => void }) {
+  const f = m.fields;
+  const ex = m.template === 'nuance_choice' ? (f.examples[1] ?? f.examples[0]) : f.examples[0];
+  const exCloze = clozeBlank(ex.en, f.word);
+  const right = m.nuance && picked !== null ? isCorrectChoice(m.nuance, picked) : null;
+  return (
+    <ScrollView style={s.backScroll} contentContainerStyle={s.backBody}>
+      {right !== null ? (
+        <Text testID="choice-result" style={[s.result, right ? s.resultOk : s.resultBad]}>
+          {right ? '맞았어요' : `아쉬워요 — 정답은 ${f.word}`}
+        </Text>
+      ) : null}
+      <Text style={s.backHead}>{f.word}</Text>
+      <View style={s.meanRow}>
+        <Text style={s.posChip}>{f.pos}</Text>
+        <Text testID="card-meaning" style={s.mean}>{f.meanings.join(', ')}</Text>
+      </View>
+      <View style={s.example}>
+        <BlankSentence text={exCloze.text} fills={exCloze.answers} style={s.exText} />
+        <Text style={s.exKo}>{ex.ko}</Text>
+      </View>
+      {m.template === 'nuance_choice' && f.nuance ? <Text style={s.nuance}>{f.nuance.text}</Text> : null}
+      <Text style={s.hookK}>암기 고리 · 마음에 드는 고리를 고르세요</Text>
+      {m.hooks.map((h) => {
+        const on = h.id === hookId;
+        return (
+          <Pressable
+            key={h.id} testID="hook-option" accessibilityRole="radio" accessibilityState={{ checked: on }}
+            onPress={() => onHook(h.id)} style={[s.hook, on && s.hookOn]}
+          >
+            <Text style={s.hookTech}>{h.techniqueName}{on ? ' · 내 고리' : ''}</Text>
+            <Text style={s.hookText}>{h.text}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  frontBody: { flex: 1, paddingTop: 8 },
+  prompt: { fontSize: 13, fontWeight: '700', color: colors.mute, textAlign: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  word: { fontSize: 44, fontWeight: '800', color: colors.ink, letterSpacing: -0.8, textAlign: 'center' },
+  pos: { fontSize: 14, fontWeight: '700', color: colors.mute },
+  sentence: { fontSize: 21, fontWeight: '700', color: colors.ink, lineHeight: 30, textAlign: 'center' },
+  blank: { textDecorationLine: 'underline', color: colors.accentInk },
+  fill: { fontWeight: '800', color: colors.accentInk },
+  ko: { fontSize: 14, color: colors.mute, textAlign: 'center' },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 6 },
+  choice: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: radii.pill, backgroundColor: colors.chip },
+  choiceOk: { backgroundColor: colors.accentSoft },
+  choiceBad: { backgroundColor: colors.warmSoft },
+  choiceText: { fontSize: 16, fontWeight: '800', color: colors.ink },
+  hints: { minHeight: 64, alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
+  hint1: { fontSize: 15, fontWeight: '700', color: colors.accentInk, textAlign: 'center' },
+  hint2: { fontSize: 18, fontWeight: '700', color: colors.ink, textAlign: 'center' },
+  backScroll: { flex: 1 },
+  backBody: { paddingBottom: 8, gap: 10 },
+  result: { alignSelf: 'flex-start', fontSize: 13, fontWeight: '800', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 10, overflow: 'hidden' },
+  resultOk: { backgroundColor: colors.accentSoft, color: colors.accentInk },
+  resultBad: { backgroundColor: colors.warmSoft, color: colors.warmInk },
+  backHead: { fontSize: 15, fontWeight: '700', color: colors.mute },
+  meanRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  posChip: {
+    fontSize: 13, fontWeight: '800', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, overflow: 'hidden',
+    backgroundColor: colors.accentSoft, color: colors.accentInk, marginTop: 3,
+  },
+  mean: { flex: 1, fontSize: 23, fontWeight: '800', color: colors.ink, letterSpacing: -0.4, lineHeight: 30 },
+  example: { gap: 4 },
+  exText: { fontSize: 16, lineHeight: 23, textAlign: 'left', fontWeight: '600' },
+  exKo: { fontSize: 13, color: colors.mute },
+  nuance: { fontSize: 13, lineHeight: 19, color: colors.ink, backgroundColor: colors.chip, padding: 10, borderRadius: 12, overflow: 'hidden' },
+  hookK: { fontSize: 12, fontWeight: '800', color: colors.accentInk, marginTop: 2 },
+  hook: { padding: 12, borderRadius: 16, backgroundColor: colors.chip, borderWidth: 2, borderColor: 'transparent', gap: 3 },
+  hookOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  hookTech: { fontSize: 12, fontWeight: '800', color: colors.mute },
+  hookText: { fontSize: 15, fontWeight: '700', color: colors.ink, lineHeight: 21 },
+});

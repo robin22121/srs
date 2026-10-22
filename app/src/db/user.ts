@@ -31,6 +31,13 @@ export function userRepo(db: Driver) {
         [r.id, r.card_id, r.hook_id, r.layer, r.rating, r.hints_used, r.response_ms, r.elapsed_days, r.source, r.reviewed_at]),
     listReviewLog: (cardId: string) =>
       db.all<ReviewLog>("SELECT * FROM review_log WHERE card_id = ? ORDER BY reviewed_at, id", [cardId]),
+    listAllReviewLog: () => db.all<ReviewLog>("SELECT * FROM review_log ORDER BY reviewed_at, id"),
+    listUserCards: () => db.all<UserCard>("SELECT * FROM user_card"),
+    /** since(ISO) 이후 처음 학습 기록이 생긴 카드 수 = 오늘 도입한 새 카드 수. */
+    countNewIntroducedSince: (sinceIso: string) =>
+      db.get<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM (SELECT card_id FROM review_log WHERE source = 'study'
+           GROUP BY card_id HAVING MIN(reviewed_at) >= ?)`, [sinceIso])!.n,
     getSetting: (key: string) => db.get<{ value: string }>("SELECT value FROM setting WHERE key = ?", [key])?.value,
     setSetting: (key: string, value: string) =>
       db.run("INSERT INTO setting (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [key, value]),

@@ -1,0 +1,117 @@
+// 영어 템플릿 3종의 순수 로직(렌더러가 쓰는 데이터 만들기). UI·DB 의존 없음 → Jest 대상.
+import { formsOf } from '../../content/schema';
+
+export type Template = 'meaning_recall' | 'example_cloze' | 'nuance_choice';
+
+/** note.fields_json (빌드 산출, image_prompt 없음). */
+export interface WordFields {
+  word: string;
+  pos: string;
+  meanings: string[];
+  hint1: string;
+  hint2: string;
+  examples: { en: string; ko: string }[];
+  collocations: string[];
+  nuance: { synonyms: string[]; text: string } | null;
+  derived: string[];
+}
+
+export const BLANK = '_____';
+
+const TOKEN = /[A-Za-z]+(?:['’][A-Za-z]+)*/g;
+
+/**
+ * 예문에서 표제어(활용형 포함, 여러 단어면 구 전체)를 빈칸으로 바꾼다.
+ * 규칙은 schema.countHeadword 와 같다: 앞 단어들은 그대로, 마지막 단어만 규칙 활용 허용. 대소문자 무시.
+ * answers = 빈칸에 들어갔던 원문 조각(등장 순).
+ */
+export function clozeBlank(sentence: string, word: string): { text: string; answers: string[] } {
+  const toks = [...sentence.matchAll(TOKEN)].map((m) => ({
+    s: m.index!, e: m.index! + m[0].length, w: m[0].toLowerCase().replaceAll('’', "'"),
+  }));
+  const parts = word.toLowerCase().match(TOKEN) ?? [];
+  if (parts.length === 0) return { text: sentence, answers: [] };
+  const head = parts.slice(0, -1);
+  const last = formsOf(parts.at(-1)!);
+  const n = parts.length;
+  const spans: [number, number][] = [];
+  for (let i = 0; i + n <= toks.length; i++) {
+    if (head.every((h, j) => toks[i + j].w === h) && last.has(toks[i + n - 1].w)) {
+      spans.push([toks[i].s, toks[i + n - 1].e]);
+      i += n - 1;
+    }
+  }
+  let text = '';
+  let at = 0;
+  const answers: string[] = [];
+  for (const [s, e] of spans) {
+    text += sentence.slice(at, s) + BLANK;
+    answers.push(sentence.slice(s, e));
+    at = e;
+  }
+  return { text: text + sentence.slice(at), answers };
+}
+
+/** 문자열 → 32비트 시드 (FNV-1a). */
+export function hashSeed(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/** 시드 고정 셔플(mulberry32 + Fisher–Yates). 같은 시드 → 같은 순서. */
+export function seededShuffle<T>(items: readonly T[], seed: number): T[] {
+  let a = seed >>> 0;
+  const rand = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+export interface ClozePrompt { text: string; ko: string; answers: string[] }
+
+/** example_cloze: 첫 예문의 표제어를 빈칸으로. */
+export function buildExampleCloze(f: WordFields): ClozePrompt {
+  const ex = f.examples[0];
+  return { ...clozeBlank(ex.en, f.word), ko: ex.ko };
+}
+
+export interface NuanceChoice { text: string; ko: string; choices: string[]; correct: string; note: string }
+
+/**
+ * nuance_choice: 문장(둘째 예문, 없으면 첫째)의 표제어를 비우고 nuance 유의어 중 맞는 단어를 고르게 한다.
+ * 보기 = 유의어(중복 제거, 표제어 반드시 포함), seed 로 고정 셔플. nuance 없으면 null.
+ */
+export function buildNuanceChoice(f: WordFields, seed: string): NuanceChoice | null {
+  if (!f.nuance) return null;
+  const ex = f.examples[1] ?? f.examples[0];
+  const { text } = clozeBlank(ex.en, f.word);
+  const key = (s: string) => s.trim().toLowerCase();
+  const seen = new Set<string>();
+  const pool: string[] = [];
+  for (const s of [f.word, ...f.nuance.synonyms]) {
+    if (!seen.has(key(s))) { seen.add(key(s)); pool.push(s.trim()); }
+  }
+  return { text, ko: ex.ko, choices: seededShuffle(pool, hashSeed(seed)), correct: f.word, note: f.nuance.text };
+}
+
+export const isCorrectChoice = (c: NuanceChoice, picked: string) =>
+  picked.trim().toLowerCase() === c.correct.trim().toLowerCase();
+
+/** 고르는 고리 기본값: 저장된 선택이 아직 active 면 그것, 아니면 첫 고리. */
+export function defaultHookId(hookIds: readonly string[], chosen: string | null): string | null {
+  if (chosen && hookIds.includes(chosen)) return chosen;
+  return hookIds[0] ?? null;
+}

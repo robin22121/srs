@@ -1,0 +1,71 @@
+// 학습 화면의 순수 로직: 학습 대상 카드 고르기, 회차 대기열(끝에 '몰랐다' 연습), 응답 시간.
+import type { Card } from '../../db/content';
+import type { UserCard as DbUserCard } from '../../db/user';
+import { newUserCard, type UserCard } from '../../engine';
+
+/**
+ * 학습 대상 카드(user_card 상태 포함). 순서 = 입력 cards 순서(덱 → note → 카드).
+ * - 층 열림: note 의 meaning 카드 상자(없으면 1) ≥ card.unlock_box 인 카드만. (nuance 카드는 nuance 있는 note 에만 빌드됨)
+ * - 이미 user_card 가 있는 카드는 열림과 무관하게 포함, suspended 는 제외.
+ */
+export function eligibleCards(cards: readonly Card[], userCards: readonly DbUserCard[]): UserCard[] {
+  const byId = new Map(userCards.map((u) => [u.card_id, u]));
+  const out: UserCard[] = [];
+  for (const c of cards) {
+    const u = byId.get(c.id);
+    if (u) {
+      if (u.state !== 'suspended') out.push(u);
+      continue;
+    }
+    const noteBox = byId.get(`${c.note_id}:meaning_recall`)?.box ?? 1;
+    if (c.unlock_box <= noteBox) out.push(newUserCard(c.id));
+  }
+  return out;
+}
+
+export interface StudyItem { cardId: string; practice: boolean }
+
+export const initialQueue = (ids: readonly string[]): StudyItem[] => ids.map((cardId) => ({ cardId, practice: false }));
+
+/**
+ * 평가 뒤 대기열. 본 회차에서 '몰랐다'면 회차 끝에 연습으로 한 번 더(W5 결정: 기록 안 함).
+ * 연습 카드는 결과와 무관하게 다시 넣지 않는다.
+ */
+export function afterRating(queue: readonly StudyItem[], idx: number, knew: boolean): StudyItem[] {
+  const item = queue[idx];
+  if (!item || item.practice || knew) return [...queue];
+  return [...queue, { cardId: item.cardId, practice: true }];
+}
+
+/** review_log 를 쓰는 항목인가(연습은 쓰지 않는다). */
+export const writesLog = (item: StudyItem) => !item.practice;
+
+/** 응답 시간: 카드가 보인 때부터 처음 답을 드러낸 때(뒤집기·보기 선택·평가 중 먼저)까지. */
+export function responseMs(shownAt: number, revealedAt: number | null, ratedAt: number): number {
+  return Math.max(0, Math.round((revealedAt ?? ratedAt) - shownAt));
+}
+
+/** 로컬 자정(오늘 시작) ISO — 오늘 도입한 새 카드 수 집계용. */
+export function startOfLocalDayIso(now: Date): string {
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  return d.toISOString();
+}
+
+/** engine UserCard → user.db 행(updated_at 필수). */
+export function toDbUserCard(c: UserCard, nowIso: string): DbUserCard {
+  return { ...c, updated_at: c.updated_at ?? nowIso };
+}
+
+/** review_log id 용 UUID v4 (기기 로컬 식별용, 암호학적 강도 불필요). */
+export function uuidV4(rand: () => number = Math.random): string {
+  const h = '0123456789abcdef';
+  let s = '';
+  for (let i = 0; i < 36; i++) {
+    if (i === 8 || i === 13 || i === 18 || i === 23) s += '-';
+    else if (i === 14) s += '4';
+    else if (i === 19) s += h[(Math.floor(rand() * 16) & 0x3) | 0x8];
+    else s += h[Math.floor(rand() * 16)];
+  }
+  return s;
+}

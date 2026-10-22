@@ -26,6 +26,11 @@ export function contentRepo(db: Driver) {
       db.all<Card>(
         `SELECT c.* FROM card c JOIN note n ON n.id = c.note_id
          WHERE n.deck_id = ? ORDER BY n.sort_key, n.id, c.id`, [deckId]),
+    /** 과목 전체 카드(덱 순 → note 순). */
+    listCardsBySubject: (subjectId: string) =>
+      db.all<Card>(
+        `SELECT c.* FROM card c JOIN note n ON n.id = c.note_id JOIN deck d ON d.id = n.deck_id
+         WHERE n.subject_id = ? ORDER BY d.sort, n.sort_key, n.id, c.id`, [subjectId]),
     getCard: (id: string) => db.get<Card>("SELECT * FROM card WHERE id = ?", [id]),
     countCardsByDeck: (deckId: string) =>
       db.get<{ n: number }>(
