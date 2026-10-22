@@ -1,0 +1,10 @@
+{"word": "rat", "verdict": "fail", "note": "랫≈냇가 억지 키워드(첫소리 다름), 뜻 연결 약함"}
+{"word": "gun", "verdict": "pass", "note": ""}
+{"word": "strawberry", "verdict": "pass", "note": ""}
+{"word": "till", "verdict": "pass", "note": ""}
+{"word": "dive", "verdict": "pass", "note": ""}
+{"word": "smooth", "verdict": "pass", "note": ""}
+{"word": "castle", "verdict": "pass", "note": ""}
+{"word": "cigarette", "verdict": "pass", "note": ""}
+{"word": "highway", "verdict": "pass", "note": ""}
+{"word": "district", "verdict": "pass", "note": ""}

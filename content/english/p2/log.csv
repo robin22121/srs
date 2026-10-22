@@ -4,3 +4,4 @@ batch,words,generated,validate_errors,overlap,auto_fail,regen_rounds,main_sample
 003,100,100,0,0,8,1,10/10,0,581891
 004,100,100,0,0,0,1,10/10,0,570307
 005,100,100,0,0,2,1,9/10,0,554246
+006,100,100,0,0,0,1,9/10,0,579503
