@@ -86,3 +86,20 @@ test("content.db: 읽기 전용으로 열기, 덱별 카드 수 = manifest", () 
   assert.ok(c.getDiagItem(n.id));
   assert.throws(() => raw.exec("DELETE FROM note"), /readonly/i);
 });
+
+test("user.db: boss_battle 한 주 한 행 + boss 로그 구간 조회", () => {
+  const d = nodeDriver(new DatabaseSync(":memory:"));
+  migrateUserDb(d);
+  const u = userRepo(d);
+  u.insertBossBattle({ week_id: "2026-W43", card_ids_json: '["a"]', hp: 1, result: null, completed_at: null });
+  assert.throws(() => u.insertBossBattle({ week_id: "2026-W43", card_ids_json: "[]", hp: 0, result: null, completed_at: null }));
+  u.updateBossBattle("2026-W43", 0, "win", "2026-10-25T10:00:00Z");
+  assert.equal(u.getBossBattle("2026-W43")!.result, "win");
+  assert.equal(u.listBossBattles().length, 1);
+  const log = (id: string, source: "study" | "boss", at: string): ReviewLog => ({ id, card_id: "a", hook_id: null, layer: "meaning",
+    rating: 3, hints_used: 0, response_ms: 1, elapsed_days: 0, source, reviewed_at: at });
+  u.appendReviewLog(log("1", "boss", "2026-10-22T00:00:00Z"));
+  u.appendReviewLog(log("2", "study", "2026-10-22T00:00:00Z"));
+  u.appendReviewLog(log("3", "boss", "2026-10-30T00:00:00Z"));
+  assert.deepEqual(u.listBossLogsBetween("2026-10-19T00:00:00Z", "2026-10-26T00:00:00Z").map((r) => r.id), ["1"]);
+});

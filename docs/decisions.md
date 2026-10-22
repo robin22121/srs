@@ -42,6 +42,7 @@
 | Q1 | `csat_freq.csv`에 약어·로마자 조각(th, st, co, rd, kg …)과 `etc.`가 낮은 빈도로 남아 있다 | 닫힘 2026-10-22 — `word_stages.csv`에서 33개 제외(`data/vocab/review/excluded.csv`), 빈도표 자체에는 남김 |
 | Q2 | `word_stages.csv` 고2·고3 단독어에 단순 -ing형(buying, following, mating, burning 등)이 남아 있다. 접미사 규칙에 -ing이 없음 | 닫힘 2026-10-22 — -ing 접미사 규칙 추가(새 연결 59개 메인 확인, willing·accounting·engineering은 NO_LINK). 어간 3글자(buying, setting)는 어간 4글자 이상 규칙 때문에 단독어로 남음 |
 | Q3 | W7 진단: 10문항 뒤 실력 추정 ±0.5 이내가 모의 학생의 61.6%(종료 조건 90%). 1PL·10문항의 이론 상한(약 65%) 때문. 진단을 정밀 측정이 아닌 첫 출발점으로 쓸지, 문항 수·모델을 바꿀지 결정 필요 | 열림 — 사용자 결정 대기(전체구조 W7) |
+| u1 | 기억의 장소(W9 2.5D) 화면이 300칸 같은 무늬로 빽빽해 장소 느낌이 약하다 | 열림 — 디자인 손질(시안 web/ 숲 디오라마 참고) |
 
 ## 목표 밖 재지시
 

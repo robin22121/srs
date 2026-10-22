@@ -13,6 +13,8 @@ export interface ReviewLog {
 }
 export interface DiagnosisRow { id: string; taken_at: string; level_chosen: string | null; theta: number | null; items_json: string }
 
+export interface BossBattleDb { week_id: string; card_ids_json: string; hp: number; result: string | null; completed_at: string | null }
+
 // user.db 리포지토리. review_log 는 추가·조회만 있다(수정/삭제 API 없음, DB 트리거로도 막음).
 export function userRepo(db: Driver) {
   return {
@@ -45,6 +47,16 @@ export function userRepo(db: Driver) {
     /** 가장 최근 진단(taken_at 기준). 없으면 undefined. */
     latestDiagnosis: () => db.get<DiagnosisRow>("SELECT * FROM diagnosis ORDER BY taken_at DESC, id DESC LIMIT 1"),
     listDiagnoses: () => db.all<DiagnosisRow>("SELECT * FROM diagnosis ORDER BY taken_at, id"),
+    getBossBattle: (weekId: string) => db.get<BossBattleDb>("SELECT * FROM boss_battle WHERE week_id = ?", [weekId]),
+    insertBossBattle: (b: BossBattleDb) =>
+      db.run("INSERT INTO boss_battle (week_id,card_ids_json,hp,result,completed_at) VALUES (?,?,?,?,?)",
+        [b.week_id, b.card_ids_json, b.hp, b.result, b.completed_at]),
+    updateBossBattle: (weekId: string, hp: number, result: string | null, completedAt: string | null) =>
+      db.run("UPDATE boss_battle SET hp = ?, result = ?, completed_at = ? WHERE week_id = ?", [hp, result, completedAt, weekId]),
+    listBossBattles: () => db.all<BossBattleDb>("SELECT * FROM boss_battle ORDER BY week_id"),
+    /** [fromIso, toIso) 사이의 boss 로그(이어하기용). */
+    listBossLogsBetween: (fromIso: string, toIso: string) =>
+      db.all<ReviewLog>("SELECT * FROM review_log WHERE source = 'boss' AND reviewed_at >= ? AND reviewed_at < ? ORDER BY reviewed_at, id", [fromIso, toIso]),
     getSetting: (key: string) => db.get<{ value: string }>("SELECT value FROM setting WHERE key = ?", [key])?.value,
     setSetting: (key: string, value: string) =>
       db.run("INSERT INTO setting (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [key, value]),

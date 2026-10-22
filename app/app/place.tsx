@@ -1,5 +1,5 @@
-import { Placeholder } from '../src/screens/Placeholder';
+import { PalaceScreen } from '../src/screens/palace/PalaceScreen';
 
 export default function Screen() {
-  return <Placeholder title="기억의 장소" />;
+  return <PalaceScreen />;
 }

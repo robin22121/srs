@@ -22,7 +22,7 @@ import { SwipeCard, type SwipeCardHandle } from './SwipeCard';
 
 interface Loaded { dbs: AppDbs; userCards: Map<string, UserCard>; techniques: Map<string, string> }
 
-function loadModel(dbs: AppDbs, techniques: Map<string, string>, cardId: string): CardModel {
+export function loadModel(dbs: AppDbs, techniques: Map<string, string>, cardId: string): CardModel {
   const cr = contentRepo(dbs.content);
   const card = cr.getCard(cardId)!;
   const note = cr.getNote(card.note_id)!;
