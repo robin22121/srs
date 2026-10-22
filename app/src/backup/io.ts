@@ -2,8 +2,8 @@
 export const backupFileName = (now: Date = new Date()) => `srs-backup-${now.toISOString().slice(0, 10)}.json`;
 
 /** 파일로 내려받기(브라우저 다운로드). */
-export async function saveBackup(text: string, name: string): Promise<'downloaded'> {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+export async function saveBackup(text: string, name: string, mime = 'application/json'): Promise<'downloaded'> {
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;

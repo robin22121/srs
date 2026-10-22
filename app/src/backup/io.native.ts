@@ -5,13 +5,13 @@ import * as Sharing from 'expo-sharing';
 
 export const backupFileName = (now: Date = new Date()) => `srs-backup-${now.toISOString().slice(0, 10)}.json`;
 
-export async function saveBackup(text: string, name: string): Promise<'shared'> {
+export async function saveBackup(text: string, name: string, mime = 'application/json'): Promise<'shared'> {
   const file = new File(Paths.cache, name);
   if (file.exists) file.delete();
   file.create();
   await file.write(text);
   if (!(await Sharing.isAvailableAsync())) throw new Error('이 기기에서는 공유 시트를 쓸 수 없어요');
-  await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: '암기 궁전 백업 저장' });
+  await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: '암기 궁전 백업 저장' });
   return 'shared';
 }
 

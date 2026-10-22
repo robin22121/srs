@@ -19,6 +19,7 @@ export default function RootLayout() {
         <Stack.Screen name="boss" options={{ title: '주간 보스전' }} />
         <Stack.Screen name="diagnosis" options={{ title: '진단' }} />
         <Stack.Screen name="settings" options={{ title: '설정' }} />
+        <Stack.Screen name="dev" options={{ title: '개발자 메뉴' }} />
       </Stack>
     </GestureHandlerRootView>
   );

@@ -5,9 +5,8 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { buildBundle } from "./build.ts";
+import { buildBundle, inputFiles } from "./build.ts";
 
-const P1 = "content/english/p1/cards.jsonl";
 const tmp = () => mkdtempSync(join(tmpdir(), "srs-build-"));
 
 test("같은 입력 두 번 빌드 → sha256 동일", () => {
@@ -16,7 +15,7 @@ test("같은 입력 두 번 빌드 → sha256 동일", () => {
 });
 
 test("행 수 = 카드 수·템플릿 수, image_prompt 없음", () => {
-  const cards = readFileSync(P1, "utf8").split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+  const cards = inputFiles().flatMap((f) => readFileSync(f, "utf8").split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l)));
   const { dbPath, manifest } = buildBundle(tmp());
   const db = new DatabaseSync(dbPath, { readOnly: true });
   const n = (sql: string) => (db.prepare(sql).get() as any).n as number;

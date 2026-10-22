@@ -1,5 +1,6 @@
 // 설정: 하루 새 카드 한도, 백업 내보내기/가져오기, 콘텐츠 버전 정보.
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import manifest from '../../../assets/content/manifest.json';
@@ -19,6 +20,7 @@ interface Pending { text: string; info: BackupSummary }
 
 export function SettingsScreen() {
   const { width } = useWindowDimensions();
+  const router = useRouter();
   const [dbs, setDbs] = useState<AppDbs | null>(null);
   const [perDay, setPerDay] = useState(DEFAULT_NEW_PER_DAY);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -139,7 +141,7 @@ export function SettingsScreen() {
 
       <View style={s.card}>
         <Text style={s.h}>버전 정보</Text>
-        <Text testID="version-info" style={s.sub}>
+        <Text testID="version-info" style={s.sub} onLongPress={() => router.push('/dev')}>
           콘텐츠 {manifest.bundle_version} · 카드 {manifest.counts.cards}장 · 단어 {manifest.counts.notes}개{'\n'}
           만든 날 {manifest.built_at.slice(0, 10)} · 앱 {appVersion}
         </Text>
