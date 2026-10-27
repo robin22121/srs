@@ -50,3 +50,18 @@ test('뒷면: 오답 표시와 고리 고르기', async () => {
   await fireEvent.press(screen.getByText('고리2'));
   expect(onHook).toHaveBeenCalledWith('en:w:accomplish#h2');
 });
+
+const roots = [{ root: 'part', gloss: '부분', words: [{ word: 'partial', meaning: '부분적인' }, { word: 'particle', meaning: '입자' }] }];
+
+test('뒷면: roots 가 있으면 어근 고리 아래에 같은 어근 칩을 보여 준다', async () => {
+  const m = { ...model('meaning_recall'), fields: { ...f, roots } };
+  await render(<BackFace m={m} picked={null} hookId={null} onHook={() => {}} />);
+  expect(screen.getByTestId('roots-block')).toBeTruthy();
+  expect(screen.getByText('part(부분)')).toBeTruthy();
+  expect(screen.getByText('partial')).toBeTruthy();
+});
+
+test('뒷면: roots 가 없으면 아무것도 그리지 않는다', async () => {
+  await render(<BackFace m={model('meaning_recall')} picked={null} hookId={null} onHook={() => {}} />);
+  expect(screen.queryByTestId('roots-block')).toBeNull();
+});

@@ -87,6 +87,27 @@ export function FrontFace({
   );
 }
 
+/** 어근 고리 아래: 어근마다 "part(부분)" + 같은 어근 단어 칩. */
+function RootsBlock({ roots }: { roots: NonNullable<WordFields['roots']> }) {
+  return (
+    <View testID="roots-block" style={s.roots}>
+      <Text style={s.rootsK}>같은 어근</Text>
+      {roots.map((r) => (
+        <View key={r.root} style={s.rootRow}>
+          <Text style={s.rootHead}>{r.root}({r.gloss})</Text>
+          <View style={s.rootChips}>
+            {r.words.map((w) => (
+              <Text key={w.word} style={s.rootChip}>
+                <Text style={s.rootWord}>{w.word}</Text> {w.meaning}
+              </Text>
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function BackFace({
   m, picked, hookId, onHook,
 }: { m: CardModel; picked: string | null; hookId: string | null; onHook: (id: string) => void }) {
@@ -115,13 +136,16 @@ export function BackFace({
       {m.hooks.map((h) => {
         const on = h.id === hookId;
         return (
+          <View key={h.id} style={s.hookWrap}>
           <Pressable
-            key={h.id} testID="hook-option" accessibilityRole="radio" accessibilityState={{ checked: on }}
+            testID="hook-option" accessibilityRole="radio" accessibilityState={{ checked: on }}
             onPress={() => onHook(h.id)} style={[s.hook, on && s.hookOn]}
           >
             <Text style={s.hookTech}>{h.techniqueName}{on ? ' · 내 고리' : ''}</Text>
             <Text style={s.hookText}>{h.text}</Text>
           </Pressable>
+          {h.technique_id === 'root_affix' && f.roots?.length ? <RootsBlock roots={f.roots} /> : null}
+          </View>
         );
       })}
     </ScrollView>
@@ -163,6 +187,14 @@ const s = StyleSheet.create({
   exKo: { fontSize: 13, color: colors.mute },
   nuance: { fontSize: 13, lineHeight: 19, color: colors.ink, backgroundColor: colors.chip, padding: 10, borderRadius: 12, overflow: 'hidden' },
   hookK: { fontSize: 12, fontWeight: '800', color: colors.accentInk, marginTop: 2 },
+  hookWrap: { gap: 6 },
+  roots: { paddingHorizontal: 12, paddingVertical: 8, gap: 6, borderRadius: 12, backgroundColor: colors.surf2 },
+  rootsK: { fontSize: 11, fontWeight: '800', color: colors.mute },
+  rootRow: { gap: 4 },
+  rootHead: { fontSize: 14, fontWeight: '800', color: colors.accentInk },
+  rootChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  rootChip: { fontSize: 13, color: colors.mute, backgroundColor: colors.surf, paddingVertical: 3, paddingHorizontal: 9, borderRadius: radii.pill, overflow: 'hidden' },
+  rootWord: { fontWeight: '800', color: colors.ink },
   hook: { padding: 12, borderRadius: 16, backgroundColor: colors.chip, borderWidth: 2, borderColor: 'transparent', gap: 3 },
   hookOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   hookTech: { fontSize: 12, fontWeight: '800', color: colors.mute },

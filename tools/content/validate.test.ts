@@ -1,4 +1,4 @@
-// W1 완료 확인: P1 100/100, 고장 견본 10개 각각 의도한 규칙명으로 실패, csv 없는 단어·중복 id 검출
+// W1 완료 확인: P1 100/100, 고장 견본 12개 각각 의도한 규칙명으로 실패, csv 없는 단어·중복 id 검출
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -16,7 +16,7 @@ test("P1 100장 전부 통과", () => {
 });
 
 const fixtures = readdirSync(FIX).filter((f) => f.endsWith(".jsonl"));
-test("고장 견본은 10개", () => assert.equal(fixtures.length, 10));
+test("고장 견본은 12개", () => assert.equal(fixtures.length, 12));
 for (const f of fixtures) {
   test(`고장 견본 ${f}`, () => {
     const r = validateFiles([join(FIX, f)]);
@@ -27,6 +27,14 @@ for (const f of fixtures) {
 
 const firstCard = () => JSON.parse(readFileSync(P1, "utf8").split(/\r?\n/)[0]!);
 const tmp = () => mkdtempSync(join(tmpdir(), "srs-val-"));
+
+test("roots 선택 칸: 올바른 값은 통과", () => {
+  const c = firstCard();
+  c.roots = [{ root: "part", gloss: "부분", words: [{ word: "partial", meaning: "부분적인" }, { word: "particle", meaning: "입자" }] }];
+  const p = join(tmp(), "r.jsonl");
+  writeFileSync(p, JSON.stringify(c) + "\n");
+  assert.equal(validateFiles([p]).failures.length, 0);
+});
 
 test("csv 에 없는 단어 검출", () => {
   const c = firstCard();

@@ -78,6 +78,25 @@ export function makeCardSchema(techniqueIds: readonly string[]) {
     { error: "NUANCE|nuance 는 null 또는 {synonyms, text}" },
   ).strict();
 
+  const RootWord = z.object(
+    {
+      word: nonEmpty("ROOTS_SHAPE", "roots 단어 비어 있음"),
+      meaning: nonEmpty("ROOTS_SHAPE", "roots 단어 뜻 비어 있음"),
+    },
+    { error: "ROOTS_SHAPE|roots 단어는 {word, meaning} 객체" },
+  ).strict();
+
+  const Root = z.object(
+    {
+      root: nonEmpty("ROOTS_SHAPE", "root 비어 있음"),
+      gloss: nonEmpty("ROOTS_SHAPE", "root 뜻(gloss) 비어 있음"),
+      words: z.array(RootWord, { error: "ROOTS_SHAPE|root.words 는 배열" })
+        .min(2, { error: "ROOTS_SHAPE|root.words 는 2~4개" })
+        .max(4, { error: "ROOTS_SHAPE|root.words 는 2~4개" }),
+    },
+    { error: "ROOTS_SHAPE|roots 항목은 {root, gloss, words} 객체" },
+  ).strict();
+
   return z
     .object(
       {
@@ -100,6 +119,11 @@ export function makeCardSchema(techniqueIds: readonly string[]) {
         nuance: Nuance.nullable(),
         derived: z.array(nonEmpty("DERIVED", "derived 항목 비어 있음"), { error: "DERIVED|derived 는 문자열 목록" })
           .max(3, { error: "DERIVED|derived 는 3개 이하" }),
+        // 선택: 같은 어근 단어(어근 고리 카드용). 없어도 유효.
+        roots: z.array(Root, { error: "ROOTS_SHAPE|roots 는 배열" })
+          .min(1, { error: "ROOTS_SHAPE|roots 는 1~3개" })
+          .max(3, { error: "ROOTS_SHAPE|roots 는 1~3개" })
+          .optional(),
         // 허용되는 부가 키(검증·빌드는 무시, 번들에 안 넣음)
         review: z.unknown().optional(),
         model: z.string().optional(),
@@ -127,6 +151,11 @@ export function makeCardSchema(techniqueIds: readonly string[]) {
           if (m.trim() && c[k].includes(m.trim())) add([k], "HINT_LEAKS_MEANING", `${k} 에 뜻 '${m.trim()}' 그대로 들어 있음`);
         }
       }
+      // roots: 자기 표제어를 묶음에 넣지 않는다
+      const own = c.word.trim().toLowerCase();
+      c.roots?.forEach((r, i) => r.words.forEach((w, j) => {
+        if (w.word.trim().toLowerCase() === own) add(["roots", i, "words", j, "word"], "ROOTS_SELF", `roots 에 표제어 '${c.word}' 가 들어 있음`);
+      }));
       // 예문: 15단어 이하 + 표제어 정확히 1회
       c.examples.forEach((e, i) => {
         const n = e.en.split(/\s+/).filter(Boolean).length;

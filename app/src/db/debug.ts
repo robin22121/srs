@@ -5,6 +5,13 @@ import { contentRepo } from './content';
 import type { Driver } from './driver';
 import { userRepo, type UserCard } from './user';
 
+/** e2e 전용(?e2e=1): window.__srsFieldsPatch[noteId] 로 카드 칸을 덮어쓴다(예: roots 모양 확인). 그 밖에는 {}. */
+export function e2eFieldsPatch(noteId: string): Record<string, unknown> {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return {};
+  if (!/[?&]e2e=1(&|$)/.test(window.location.search)) return {};
+  return (window as unknown as { __srsFieldsPatch?: Record<string, Record<string, unknown>> }).__srsFieldsPatch?.[noteId] ?? {};
+}
+
 export function installE2eDebug(user: Driver, content?: Driver) {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
   if (!/[?&]e2e=1(&|$)/.test(window.location.search)) return;

@@ -109,6 +109,7 @@ export function buildBundle(outDir: string, files = inputFiles()) {
     const fields = {
       word: c.word, pos: c.pos, meanings: c.meanings, target_type: c.target_type, hint1: c.hint1, hint2: c.hint2,
       examples: c.examples, collocations: c.collocations, nuance: c.nuance, derived: c.derived,
+      ...(c.roots ? { roots: c.roots } : {}),
     };
     insNote.run(c.id, "en", `en:s${n.stage}`, "word", n.sortKey, n.stars, difficultyB(n.stage, n.stars),
       n.head === "" ? null : n.head, JSON.stringify(fields));

@@ -14,6 +14,8 @@ export interface WordFields {
   collocations: string[];
   nuance: { synonyms: string[]; text: string } | null;
   derived: string[];
+  /** 같은 어근 단어(선택). */
+  roots?: { root: string; gloss: string; words: { word: string; meaning: string }[] }[];
 }
 
 export const BLANK = '_____';

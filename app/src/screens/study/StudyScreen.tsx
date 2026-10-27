@@ -4,7 +4,7 @@ import { Link } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { contentRepo, type Hook } from '../../db/content';
-import { installE2eDebug } from '../../db/debug';
+import { e2eFieldsPatch, installE2eDebug } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
 import { userRepo, type ReviewLog } from '../../db/user';
 import { applyReview, mapRating, MAX_HINTS, type Layer, type UserCard } from '../../engine';
@@ -25,7 +25,7 @@ export function loadModel(dbs: AppDbs, techniques: Map<string, string>, cardId: 
   const cr = contentRepo(dbs.content);
   const card = cr.getCard(cardId)!;
   const note = cr.getNote(card.note_id)!;
-  const fields = JSON.parse(note.fields_json) as WordFields;
+  const fields = { ...(JSON.parse(note.fields_json) as WordFields), ...e2eFieldsPatch(note.id) };
   const template = card.template as Template;
   const hooks = cr.listActiveHooksByNote(note.id).map((h: Hook) => ({
     ...h, techniqueName: techniques.get(h.technique_id) ?? h.technique_id,

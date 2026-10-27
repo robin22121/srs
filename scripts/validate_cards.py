@@ -27,7 +27,7 @@ DEFAULT_WORDS = ROOT / "content" / "english" / "p1" / "words.csv"
 
 REQUIRED = ["word", "pos", "meanings", "target_type", "hooks", "hint1", "hint2",
             "examples", "collocations", "nuance", "derived"]
-OPTIONAL = ["review", "model", "batch"]
+OPTIONAL = ["review", "model", "batch", "roots"]
 TARGET_TYPES = {"word_root_visible", "word_root_hidden"}
 ETYMOLOGY = {"fact", "mnemonic", "none"}
 TOKEN = re.compile(r"[a-z]+(?:'[a-z]+)*")
@@ -59,6 +59,25 @@ def count_headword(word, text):
 
 def nonempty_str(v):
     return isinstance(v, str) and v.strip() != ""
+
+
+def check_roots(roots, word):
+    """선택 칸 roots: 1~3개 어근, 어근마다 단어 2~4개, 빈 값 없음, 표제어 불포함."""
+    if not isinstance(roots, list) or not 1 <= len(roots) <= 3:
+        return ["ROOTS_SHAPE: roots 는 1~3개 배열"]
+    errs = []
+    for r in roots:
+        ws = r.get("words") if isinstance(r, dict) else None
+        if not isinstance(r, dict) or set(r) != {"root", "gloss", "words"} \
+                or not nonempty_str(r["root"]) or not nonempty_str(r["gloss"]) \
+                or not isinstance(ws, list) or not 2 <= len(ws) <= 4 \
+                or not all(isinstance(w, dict) and set(w) == {"word", "meaning"}
+                           and nonempty_str(w["word"]) and nonempty_str(w["meaning"]) for w in ws):
+            errs.append("ROOTS_SHAPE: roots 항목은 {root, gloss, words(2~4개 {word, meaning})}, 빈 값 없음")
+            continue
+        if any(w["word"].strip().lower() == str(word).strip().lower() for w in ws):
+            errs.append(f"ROOTS_SELF: roots 에 표제어 '{word}' 가 들어 있음")
+    return errs
 
 
 def check_card(card, tech_ids):
@@ -151,6 +170,9 @@ def check_card(card, tech_ids):
     if "derived" in card and (not isinstance(d, list) or len(d) > 3
                               or not all(nonempty_str(x) for x in d)):
         errs.append("derived 는 문자열 목록 3개 이하")
+
+    if "roots" in card:
+        errs.extend(check_roots(card["roots"], word))
     return errs
 
 
