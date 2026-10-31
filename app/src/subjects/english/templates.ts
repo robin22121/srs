@@ -14,11 +14,22 @@ export interface WordFields {
   collocations: string[];
   nuance: { synonyms: string[]; text: string } | null;
   derived: string[];
+  /** 그림 자리 임시 문장(이미지화 고리의 image_prompt). 뜻이 비치면 null. */
+  scene: string | null;
+  /** 힌트 사다리(빌드가 조립, 순서 고정). 앱은 인덱스만 렌더. */
+  hints: { kind: 'blank' | 'synonyms' | 'antonyms'; text: string }[];
+  /** 반의어 0~2개. */
+  antonyms: string[];
   /** 같은 어근 단어(선택). */
   roots?: { root: string; gloss: string; words: { word: string; meaning: string }[] }[];
 }
 
 export const BLANK = '_____';
+
+/** 앞면 실마리 줄 라벨: 어근·접사 고리가 있는 카드만 "어원", 나머지는 "실마리". */
+export function clueLabel(hooks: readonly { technique_id: string }[]): '어원' | '실마리' {
+  return hooks.some((h) => h.technique_id === 'root_affix') ? '어원' : '실마리';
+}
 
 const TOKEN = /[A-Za-z]+(?:['’][A-Za-z]+)*/g;
 

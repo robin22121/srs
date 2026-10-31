@@ -47,6 +47,11 @@ export const noteIdOf = (word: string) => "en:w:" + word.trim().toLowerCase().re
 const nonEmpty = (rule: string, msg: string) =>
   z.string({ error: `${rule}|${msg}` }).refine((s) => s.trim() !== "", { error: `${rule}|${msg}` });
 
+// 글이 뜻(들)을 그대로 담고 있는지: 담고 있는 뜻 목록. 힌트·앞면 뜻 노출 검사 공용.
+export function leakedPhrases(text: string, phrases: readonly string[]): string[] {
+  return phrases.map((m) => m.trim()).filter((m) => m && text.includes(m));
+}
+
 export function makeCardSchema(techniqueIds: readonly string[]) {
   const tech = new Set(techniqueIds);
   const Hook = z.object(
@@ -119,6 +124,10 @@ export function makeCardSchema(techniqueIds: readonly string[]) {
         nuance: Nuance.nullable(),
         derived: z.array(nonEmpty("DERIVED", "derived 항목 비어 있음"), { error: "DERIVED|derived 는 문자열 목록" })
           .max(3, { error: "DERIVED|derived 는 3개 이하" }),
+        // 선택: 반의어 0~2개. 없으면 [].
+        antonyms: z.array(nonEmpty("ANTONYMS", "antonyms 항목 비어 있음"), { error: "ANTONYMS|antonyms 는 문자열 목록" })
+          .max(2, { error: "ANTONYMS|antonyms 는 2개 이하" })
+          .default([]),
         // 선택: 같은 어근 단어(어근 고리 카드용). 없어도 유효.
         roots: z.array(Root, { error: "ROOTS_SHAPE|roots 는 배열" })
           .min(1, { error: "ROOTS_SHAPE|roots 는 1~3개" })
@@ -147,9 +156,7 @@ export function makeCardSchema(techniqueIds: readonly string[]) {
       });
       // hint 가 뜻을 그대로 담으면 안 됨
       for (const k of ["hint1", "hint2"] as const) {
-        for (const m of c.meanings) {
-          if (m.trim() && c[k].includes(m.trim())) add([k], "HINT_LEAKS_MEANING", `${k} 에 뜻 '${m.trim()}' 그대로 들어 있음`);
-        }
+        for (const m of leakedPhrases(c[k], c.meanings)) add([k], "HINT_LEAKS_MEANING", `${k} 에 뜻 '${m}' 그대로 들어 있음`);
       }
       // roots: 자기 표제어를 묶음에 넣지 않는다
       const own = c.word.trim().toLowerCase();

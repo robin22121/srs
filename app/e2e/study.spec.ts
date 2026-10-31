@@ -12,7 +12,17 @@ const reviewLog = (page: Page) =>
 const expected = (knew: boolean, hints: number, ms: number) => (!knew ? 1 : hints > 0 ? 2 : ms < 3000 ? 4 : 3);
 
 // 카드 i 의 계획: 힌트 수, 알았다 여부
+const used: number[] = []; // 카드별 실제로 연 힌트 수
 const plan = Array.from({ length: 10 }, (_, i) => ({ hints: i % 3, knew: i % 4 !== 1 }));
+
+/** 특정 카드를 첫 장으로: 오늘 복습 대상으로 시드한 뒤 학습 화면을 다시 연다. */
+async function openWithCard(page: Page, cardId: string, word: string) {
+  await page.goto('/study?e2e=1');
+  await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
+  await page.evaluate((id) => (window as unknown as { __srsDebug: { seedUserCard: (i: string, p: object) => void } }).__srsDebug.seedUserCard(id, {}), cardId);
+  await page.goto('/study?e2e=1');
+  await expect(page.getByTestId('card-word')).toHaveText(word, { timeout: 30_000 });
+}
 
 async function progress(page: Page) {
   return (await page.getByTestId('study-progress').innerText()).trim();
@@ -38,6 +48,95 @@ test('웹 마우스 끌기: 왼쪽=몰랐다, 오른쪽=알았다', async ({ pag
   await expect.poll(async () => (await reviewLog(page)).map((r) => r.rating)).toEqual([1, 4]);
 });
 
+test('힌트 사다리: evolve 는 1단계 뒤 "정답 보기"', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // evolve: 힌트 단계 1 (blank)
+  await openWithCard(page, 'en:w:evolve:meaning_recall', 'evolve');
+  await expect(page.getByTestId('card-scene')).toBeVisible();
+  await expect(page.getByTestId('hint1')).toBeVisible();
+  await expect(page.getByTestId('hint2')).toHaveCount(0);
+  await expect(page.getByTestId('hint-btn')).toHaveText('힌트 보기');
+  await expect(page.getByTestId('reveal-btn')).toBeVisible();
+  await page.getByTestId('hint-btn').click();
+  await expect(page.getByTestId('hint2')).toBeVisible();
+  await expect(page.getByTestId('hint-btn')).toHaveText('정답 보기');
+  await expect(page.getByTestId('reveal-btn')).toHaveCount(0);
+  await page.getByTestId('hint-btn').click();
+  await expect(page.getByTestId('card-meaning')).toBeVisible();
+
+});
+
+test('힌트 사다리: unique 는 2단계 뒤 "정답 보기", 뒷면에 뉘앙스 박스', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openWithCard(page, 'en:w:unique:meaning_recall', 'unique');
+  await expect(page.getByTestId('hint-btn')).toHaveText('힌트 보기');
+  await page.getByTestId('hint-btn').click();
+  await expect(page.getByTestId('hint2')).toBeVisible();
+  await expect(page.getByTestId('hint3')).toHaveCount(0);
+  await expect(page.getByTestId('hint-btn')).toHaveText('힌트 하나 더');
+  await expect(page.getByTestId('reveal-btn')).toBeVisible();
+  await page.getByTestId('hint-btn').click();
+  await expect(page.getByTestId('hint3')).toBeVisible();
+  await expect(page.getByTestId('hint-btn')).toHaveText('정답 보기');
+  await expect(page.getByTestId('reveal-btn')).toHaveCount(0);
+  await page.getByTestId('hint-btn').click();
+  await expect(page.getByTestId('card-meaning')).toBeVisible();
+  await expect(page.getByTestId('nuance-box')).toBeVisible();
+});
+
+test('평가 기록: 힌트 사용=Hard, 힌트 없이 알아요=Good/Easy, 모르겠어요=Again', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openWithCard(page, 'en:w:evolve:meaning_recall', 'evolve');
+  await page.getByTestId('hint-btn').click();
+  await expect(page.getByTestId('hint2')).toBeVisible();
+  await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-progress')).toHaveText(/^2 \/ /);
+  await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-progress')).toHaveText(/^3 \/ /);
+  await page.getByTestId('rate-dunno').click();
+  await expect(page.getByTestId('study-progress')).toHaveText(/^4 \/ /);
+  await expect.poll(async () => (await reviewLog(page)).length).toBe(3);
+  const rows = await reviewLog(page);
+  expect(rows).toHaveLength(3);
+  rows.forEach((r) => expect([1, 2, 3, 4]).toContain(r.rating));
+  expect(rows[0]).toMatchObject({ rating: 2, hints_used: 1 });
+  expect([3, 4]).toContain(rows[1].rating);
+  expect(rows[1].hints_used).toBe(0);
+  expect(rows[2]).toMatchObject({ rating: 1, hints_used: 0 });
+});
+
+test('하단 화살표 탭으로 평가, 코치는 ?e2e=1 에서 안 보임', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/study?e2e=1');
+  await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('swipe-coach')).toHaveCount(0);
+  await expect(page.getByTestId('rate-dunno')).toContainText('← 모르겠어요');
+  await expect(page.getByTestId('rate-know')).toContainText('알아요 →');
+  await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-progress')).toHaveText(/^2 \/ /);
+  await expect.poll(async () => (await reviewLog(page)).length).toBe(1);
+  await expect(page.getByTestId('swipe-coach')).toHaveCount(0);
+});
+
+test('스와이프 코치: 처음 3회차만 보이고 첫 평가 뒤 사라진다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/study');
+  await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('swipe-coach')).toBeVisible();
+  await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-progress')).toHaveText(/^2 \/ /);
+  await expect(page.getByTestId('swipe-coach')).toHaveCount(0);
+  for (let entry = 2; entry <= 3; entry++) {
+    await page.reload();
+    await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('swipe-coach')).toBeVisible();
+  }
+  await page.reload(); // 4회차
+  await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('swipe-coach')).toHaveCount(0);
+});
+
+
 test('학습 10장 → review_log 10행, 몰랐다 카드는 끝에 연습(기록 안 함)', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -50,13 +149,22 @@ test('학습 10장 → review_log 10행, 몰랐다 카드는 끝에 연습(기�
 
   for (const [i, p] of plan.entries()) {
     await expect(page.getByTestId('study-progress')).toHaveText(`${i + 1} / ${total + plan.slice(0, i).filter((x) => !x.knew).length}`);
-    for (let h = 0; h < p.hints; h++) await page.getByTestId('hint-btn').click();
-    if (p.hints >= 1) await expect(page.getByTestId('hint1')).toBeVisible();
-    if (p.hints >= 2) await expect(page.getByTestId('hint2')).toBeVisible();
+    // 카드마다 힌트 단계 수가 다르다(hints[] 길이). 남은 단계가 없으면(버튼이 "정답 보기") 멈춘다.
+    await expect(page.getByTestId('hint1')).toBeVisible();
+    let opened = 0;
+    for (let h = 0; h < p.hints; h++) {
+      if ((await page.getByTestId('hint-btn').innerText()).trim() === '정답 보기') break;
+      await page.getByTestId('hint-btn').click();
+      opened++;
+    }
+    for (let h = 1; h <= opened; h++) await expect(page.getByTestId(`hint${h + 1}`)).toBeVisible();
+    used.push(opened);
     if (i === 2) await page.screenshot({ path: 'test-results/study-front-hints.png' });
     if (i === 4) {
       // 정답 보고 두 번째 고리 고르기 → chosen hook 이 기록된다
-      await page.getByTestId('reveal-btn').click();
+      // 남은 단계가 없으면 reveal-btn 이 없고 hint-btn 이 "정답 보기"다
+      if (await page.getByTestId('reveal-btn').count()) await page.getByTestId('reveal-btn').click();
+      else await page.getByTestId('hint-btn').click();
       await page.getByTestId('hook-option').nth(1).click();
       await page.screenshot({ path: 'test-results/study-back.png' });
     }
@@ -68,8 +176,8 @@ test('학습 10장 → review_log 10행, 몰랐다 카드는 끝에 연습(기�
   rows.forEach((r, i) => {
     const p = plan[i];
     expect(r.source).toBe('study');
-    expect(r.hints_used).toBe(p.hints);
-    expect(r.rating).toBe(expected(p.knew, p.hints, r.response_ms));
+    expect(r.hints_used).toBe(used[i]);
+    expect(r.rating).toBe(expected(p.knew, used[i], r.response_ms));
     expect(r.response_ms).toBeGreaterThanOrEqual(0);
   });
   expect(new Set(rows.map((r) => r.card_id)).size).toBe(10);

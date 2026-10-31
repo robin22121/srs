@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 // W10 완료 확인: 홈(오늘 할 양·연속 학습일)·설정(하루 새 카드)·백업 왕복·태블릿 캡처.
 
@@ -12,6 +13,8 @@ type Dbg = {
 };
 const dbg = <T,>(page: Page, fn: (d: Dbg) => T) =>
   page.evaluate(`(${fn.toString()})(window.__srsDebug)`) as Promise<T>;
+// 번들 해시는 재빌드마다 바뀌므로 manifest 에서 읽는다.
+const bundleVersion = (JSON.parse(readFileSync(join(__dirname, '../assets/content/manifest.json'), 'utf8')) as { bundle_version: string }).bundle_version;
 
 test('홈: 오늘 할 양·연속 학습일, 설정의 하루 새 카드가 홈에 반영', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -36,7 +39,7 @@ test('홈: 오늘 할 양·연속 학습일, 설정의 하루 새 카드가 홈�
   await page.getByTestId('perday-minus').click();
   await page.getByTestId('perday-minus').click();
   await expect(page.getByTestId('perday-value')).toHaveText('10장');
-  await expect(page.getByTestId('version-info')).toContainText('a8f51f940788');
+  await expect(page.getByTestId('version-info')).toContainText(bundleVersion);
   await page.goto('/?e2e=1');
   await expect(page.getByTestId('home-breakdown')).toHaveText('복습 5장 · 새 카드 10장', { timeout: 30_000 });
 });

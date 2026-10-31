@@ -1,9 +1,10 @@
-// 설정: 하루 새 카드 한도, 백업 내보내기/가져오기, 콘텐츠 버전 정보.
+// 설정: 하루 새 카드 한도, 예문 자동 재생, 백업 내보내기/가져오기, 콘텐츠 버전 정보.
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import manifest from '../../../assets/content/manifest.json';
+import { AUTO_SPEAK_EXAMPLE_KEY } from '../../audio/player';
 import { exportBackup, importBackup, parseBackup, summarize, type BackupSummary } from '../../backup/backup';
 import { backupFileName, canCopy, copyBackup, pickBackupText, saveBackup } from '../../backup/io';
 import { installE2eDebug } from '../../db/debug';
@@ -23,6 +24,7 @@ export function SettingsScreen() {
   const router = useRouter();
   const [dbs, setDbs] = useState<AppDbs | null>(null);
   const [perDay, setPerDay] = useState(DEFAULT_NEW_PER_DAY);
+  const [speakExample, setSpeakExample] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +36,7 @@ export function SettingsScreen() {
       if (!alive) return;
       setDbs(d);
       setPerDay(getNewPerDay(userRepo(d.user)));
+      setSpeakExample(userRepo(d.user).getSetting(AUTO_SPEAK_EXAMPLE_KEY) === '1');
     }).catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
   }, []);
@@ -46,6 +49,12 @@ export function SettingsScreen() {
     const next = Math.min(NEW_PER_DAY_MAX, Math.max(0, perDay + delta));
     userRepo(dbs.user).setSetting(NEW_PER_DAY_KEY, String(next));
     setPerDay(next);
+  };
+
+  const toggleSpeakExample = (on: boolean) => {
+    if (!dbs) return;
+    userRepo(dbs.user).setSetting(AUTO_SPEAK_EXAMPLE_KEY, on ? '1' : '0');
+    setSpeakExample(on);
   };
 
   const backupText = () => JSON.stringify(exportBackup(dbs!.user, manifest.bundle_version));
@@ -102,6 +111,15 @@ export function SettingsScreen() {
           </Pressable>
         </View>
         <Text style={s.hint}>기본 {DEFAULT_NEW_PER_DAY}장 · {STEP}장씩 바뀌어요</Text>
+      </View>
+
+      <View style={s.card}>
+        <View style={s.switchRow}>
+          <Text style={s.h}>예문 자동 재생</Text>
+          <Switch testID="auto-speak-example" accessibilityLabel="예문 자동 재생" value={speakExample} onValueChange={toggleSpeakExample}
+            trackColor={{ false: colors.chip, true: colors.accent }} />
+        </View>
+        <Text style={s.sub}>카드를 뒤집으면 첫 예문을 읽어 줘요. 꺼 두면 예문 옆 스피커를 눌러 들어요.</Text>
       </View>
 
       <View style={s.card}>
@@ -162,6 +180,7 @@ const s = StyleSheet.create({
   h: { fontSize: 18, fontWeight: '800', color: colors.ink },
   sub: { fontSize: fonts.sub, color: colors.mute, lineHeight: 20 },
   hint: { fontSize: 12, color: colors.mute },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
   stepBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 24, fontWeight: '800', color: colors.ink },

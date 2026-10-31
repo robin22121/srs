@@ -1,6 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { BackFace, FrontFace, type CardModel } from './CardFaces';
-import { buildExampleCloze, buildNuanceChoice, type WordFields } from './templates';
+import { buildExampleCloze, buildNuanceChoice, clueLabel, type WordFields } from './templates';
+
+const mockPlay = jest.fn((_src: number) => true);
+// accomplish 는 단어·예문1 음성만, 그 밖 노트는 음성 없음.
+jest.mock('../../audio/player', () => ({
+  audioFor: (noteId: string, kind: string) =>
+    noteId === 'en:w:accomplish' ? ({ word: 101, ex1: 102 } as Record<string, number>)[kind] : undefined,
+  play: (src: number) => mockPlay(src),
+}));
 
 const f: WordFields = {
   word: 'accomplish', pos: '동', meanings: ['성취하다', '해내다'], hint1: 'compl = 채우다', hint2: '끝까지 꽉 채워 ___',
@@ -9,13 +17,20 @@ const f: WordFields = {
     { en: 'You can accomplish a lot in one hour.', ko: '너는 한 시간 안에 많은 일을 해낼 수 있다.' },
   ],
   collocations: [], nuance: { synonyms: ['accomplish', 'achieve', 'complete'], text: 'accomplish 해냄 · achieve 이룸' }, derived: [],
+  scene: '작업대 위에서 사람들이 마지막 조각을 끼워 퍼즐을 완성하는 장면',
+  hints: [
+    { kind: 'blank', text: '끝까지 꽉 채워 ___' },
+    { kind: 'synonyms', text: 'achieve, complete' },
+    { kind: 'antonyms', text: 'fail' },
+  ],
+  antonyms: [],
 };
 const hooks = [
   { id: 'en:w:accomplish#h1', note_id: 'en:w:accomplish', technique_id: 'root_affix', text: '고리1', etymology: 'fact', status: 'active', techniqueName: '어근' },
   { id: 'en:w:accomplish#h2', note_id: 'en:w:accomplish', technique_id: 'visualization', text: '고리2', etymology: 'none', status: 'active', techniqueName: '시각화' },
 ];
 const model = (template: CardModel['template']): CardModel => ({
-  cardId: `en:w:accomplish:${template}`, template, layer: 'meaning', fields: f, hooks,
+  cardId: `en:w:accomplish:${template}`, noteId: 'en:w:accomplish', template, layer: 'meaning', fields: f, hooks,
   cloze: template === 'example_cloze' ? buildExampleCloze(f) : null,
   nuance: template === 'nuance_choice' ? buildNuanceChoice(f, 'seed') : null,
 });
@@ -26,12 +41,48 @@ test('example_cloze 앞면은 표제어를 숨긴다', async () => {
   expect(screen.getByText('우리는 마감 전에 목표를 성취했다.')).toBeTruthy();
 });
 
-test('힌트 사다리: hints 수만큼 보인다', async () => {
+test('앞면: scene 과 실마리(hint1)는 힌트 없이도 보인다, scene 이 null 이면 박스 생략', async () => {
   const { rerender } = await render(<FrontFace m={model('meaning_recall')} hints={0} picked={null} onPick={() => {}} />);
-  expect(screen.queryByTestId('hint1')).toBeNull();
-  await rerender(<FrontFace m={model('meaning_recall')} hints={2} picked={null} onPick={() => {}} />);
+  expect(screen.getByTestId('card-scene')).toBeTruthy();
+  expect(screen.getByText(/퍼즐을 완성하는 장면/)).toBeTruthy();
+  expect(screen.getByTestId('hint1')).toBeTruthy();
+  expect(screen.queryByTestId('hint2')).toBeNull();
+  const noScene = { ...model('meaning_recall'), fields: { ...f, scene: null } };
+  await rerender(<FrontFace m={noScene} hints={0} picked={null} onPick={() => {}} />);
+  expect(screen.queryByTestId('card-scene')).toBeNull();
+});
+
+test('힌트 사다리: 열린 개수만큼 hints[] 가 순서대로 보인다', async () => {
+  const { rerender } = await render(<FrontFace m={model('meaning_recall')} hints={1} picked={null} onPick={() => {}} />);
+  expect(screen.getByTestId('hint2')).toBeTruthy();
+  expect(screen.getByText('빈칸')).toBeTruthy();
+  expect(screen.queryByTestId('hint3')).toBeNull();
+  await rerender(<FrontFace m={model('meaning_recall')} hints={3} picked={null} onPick={() => {}} />);
+  expect(screen.getByTestId('hint3')).toBeTruthy();
+  expect(screen.getByTestId('hint4')).toBeTruthy();
+  expect(screen.getByText('유의어')).toBeTruthy();
+  expect(screen.getByText('반의어')).toBeTruthy();
+  expect(screen.getByText('achieve, complete')).toBeTruthy();
+});
+
+test('다른 템플릿도 같은 규칙: hint1 상시, 힌트는 hints[] 만', async () => {
+  await render(<FrontFace m={model('example_cloze')} hints={1} picked={null} onPick={() => {}} />);
   expect(screen.getByTestId('hint1')).toBeTruthy();
   expect(screen.getByTestId('hint2')).toBeTruthy();
+  expect(screen.queryByTestId('hint3')).toBeNull();
+  expect(screen.queryByTestId('card-scene')).toBeNull();
+});
+
+test('clueLabel: root_affix 고리가 있으면 어원, 없으면 실마리', () => {
+  expect(clueLabel([{ technique_id: 'visualization' }, { technique_id: 'root_affix' }])).toBe('어원');
+  expect(clueLabel([{ technique_id: 'visualization' }, { technique_id: 'keyword_sound' }])).toBe('실마리');
+  expect(clueLabel([])).toBe('실마리');
+});
+
+test('A 결함 방지: 앞면 렌더에 meanings 가 들어 있지 않다', async () => {
+  await render(<FrontFace m={model('meaning_recall')} hints={3} picked={null} onPick={() => {}} />);
+  const dump = JSON.stringify(screen.toJSON());
+  for (const mean of f.meanings) expect(dump).not.toContain(mean);
 });
 
 test('nuance_choice: 보기 3개, 고르면 onPick', async () => {
@@ -61,7 +112,40 @@ test('뒷면: roots 가 있으면 어근 고리 아래에 같은 어근 칩을 �
   expect(screen.getByText('partial')).toBeTruthy();
 });
 
+test('뒷면: nuance 는 템플릿과 무관하게 항상, antonyms 는 있을 때만', async () => {
+  const { rerender } = await render(<BackFace m={model('meaning_recall')} picked={null} hookId={null} onHook={() => {}} />);
+  expect(screen.getByTestId('nuance-box')).toBeTruthy();
+  expect(screen.queryByTestId('antonyms-block')).toBeNull();
+  const m = { ...model('meaning_recall'), fields: { ...f, nuance: null, antonyms: ['fail', 'quit'] } };
+  await rerender(<BackFace m={m} picked={null} hookId={null} onHook={() => {}} />);
+  expect(screen.queryByTestId('nuance-box')).toBeNull();
+  expect(screen.getByTestId('antonyms-block')).toBeTruthy();
+  expect(screen.getByText('반의어 · fail, quit')).toBeTruthy();
+  expect(screen.getByText('너는 한 시간 안에 많은 일을 해낼 수 있다.')).toBeTruthy();
+});
+
 test('뒷면: roots 가 없으면 아무것도 그리지 않는다', async () => {
   await render(<BackFace m={model('meaning_recall')} picked={null} hookId={null} onHook={() => {}} />);
   expect(screen.queryByTestId('roots-block')).toBeNull();
+});
+
+test('스피커 버튼: 음성 있는 클립만 보이고 누르면 재생', async () => {
+  await render(<FrontFace m={model('meaning_recall')} hints={0} picked={null} onPick={() => {}} />);
+  await fireEvent.press(screen.getByTestId('speak-word'));
+  expect(mockPlay).toHaveBeenCalledWith(101);
+  const { rerender } = await render(<BackFace m={model('meaning_recall')} picked={null} hookId={null} onHook={() => {}} />);
+  expect(screen.getByTestId('speak-ex1')).toBeTruthy();
+  expect(screen.queryByTestId('speak-ex2')).toBeNull();
+  await fireEvent.press(screen.getByTestId('speak-ex1'));
+  expect(mockPlay).toHaveBeenLastCalledWith(102);
+  const silent = { ...model('meaning_recall'), noteId: 'en:w:silent' };
+  await rerender(<BackFace m={silent} picked={null} hookId={null} onHook={() => {}} />);
+  expect(screen.queryByTestId('speak-ex1')).toBeNull();
+  await render(<FrontFace m={silent} hints={0} picked={null} onPick={() => {}} />);
+  expect(screen.queryByTestId('speak-word')).toBeNull();
+});
+
+test('스피커 버튼: 빈칸 카드 앞면에는 단어 버튼이 없다(정답이 들림)', async () => {
+  await render(<FrontFace m={model('example_cloze')} hints={0} picked={null} onPick={() => {}} />);
+  expect(screen.queryByTestId('speak-word')).toBeNull();
 });

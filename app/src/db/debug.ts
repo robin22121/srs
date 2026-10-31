@@ -12,6 +12,12 @@ export function e2eFieldsPatch(noteId: string): Record<string, unknown> {
   return (window as unknown as { __srsFieldsPatch?: Record<string, Record<string, unknown>> }).__srsFieldsPatch?.[noteId] ?? {};
 }
 
+/** 웹에서 주소에 ?e2e=1 이 있는가(테스트 전용 동작을 끄거나 켤 때). */
+export function isE2e(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  return /[?&]e2e=1(&|$)/.test(window.location.search);
+}
+
 export function installE2eDebug(user: Driver, content?: Driver) {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
   if (!/[?&]e2e=1(&|$)/.test(window.location.search)) return;

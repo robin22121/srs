@@ -1,8 +1,11 @@
 import { Stack } from 'expo-router';
+import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { initAudio } from '../src/audio/player';
 import { colors } from '../src/theme';
 
 export default function RootLayout() {
+  useEffect(() => { initAudio(); }, []);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Stack

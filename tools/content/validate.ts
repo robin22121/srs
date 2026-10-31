@@ -4,18 +4,20 @@
 import { pathToFileURL } from "node:url";
 import { makeCardSchema } from "../../app/src/content/schema.ts";
 import { loadStages, loadTechniques, readJsonl, stageKey } from "./lib.ts";
+import { assembleFront } from "./front.ts";
 
 const REQUIRED = ["id", "word", "pos", "meanings", "target_type", "hooks", "hint1", "hint2",
   "examples", "collocations", "nuance", "derived"];
 
 export interface Failure { file: string; line: number; word: string; rule: string; message: string }
 export interface FactHook { file: string; line: number; word: string; hookId: string; text: string }
-export interface Result { total: number; passed: number; failures: Failure[]; facts: FactHook[] }
+export interface Result { total: number; passed: number; failures: Failure[]; warnings: Failure[]; facts: FactHook[] }
 
 export function validateFiles(files: string[], opts: { stagesCsv?: string } = {}): Result {
   const schema = makeCardSchema(loadTechniques().map((t) => t.id));
   const stages = loadStages(opts.stagesCsv);
   const failures: Failure[] = [];
+  const warnings: Failure[] = [];
   const facts: FactHook[] = [];
   const seenId = new Map<string, string>(); // id → "file:line"
   let total = 0, passed = 0;
@@ -60,11 +62,17 @@ export function validateFiles(files: string[], opts: { stagesCsv?: string } = {}
       }
       if (failures.length === before) {
         passed++;
+        // 앞면 뜻 노출(D8)은 빌드가 scene 마스킹(실패 시 null)·단계 제외로 처리하므로 오류가 아니라 경고
+        const front = assembleFront(schema.parse(raw));
+        const warn = (rule: string, message: string) => warnings.push({ file, line, word, rule, message });
+        if (front.sceneLeak.length) warn("SCENE_LEAKS_MEANING", `scene 에 '${front.sceneLeak.join("', '")}' 들어 있음 → 빌드가 ${front.scene === null ? "scene 을 null 로 처리(가려도 남음)" : "___ 로 가림"}`);
+        for (const d of front.droppedHints) warn("HINTS_LEAK_MEANING", `hints ${d.kind} 에 '${d.leaks.join("', '")}' 들어 있음 → 빌드가 그 단계 제외`);
+        if (front.hint1Leak.length) warn("HINT1_LEAKS_EXAMPLE", `hint1 에 '${front.hint1Leak.join("', '")}' 들어 있음`);
         for (const h of raw.hooks) if (h.etymology === "fact") facts.push({ file, line, word, hookId: h.id, text: h.text });
       }
     }
   }
-  return { total, passed, failures, facts };
+  return { total, passed, failures, warnings, facts };
 }
 
 function main() {
@@ -73,8 +81,9 @@ function main() {
     console.error("사용법: npm run content:validate -- <jsonl...>");
     process.exit(2);
   }
-  const { total, passed, failures, facts } = validateFiles(files);
+  const { total, passed, failures, warnings, facts } = validateFiles(files);
   for (const f of failures) console.log(`${f.file}:${f.line} ${f.word} ${f.rule} ${f.message}`);
+  for (const f of warnings) console.log(`경고 ${f.file}:${f.line} ${f.word} ${f.rule} ${f.message}`);
   if (facts.length) {
     console.log(`\n[etymology=fact 고리 ${facts.length}개 — 메인이 표본 사실 확인]`);
     for (const h of facts) console.log(`${h.hookId}\t${h.text}`);

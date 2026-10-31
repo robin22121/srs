@@ -3,8 +3,9 @@
 import { Link } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AUTO_SPEAK_EXAMPLE_KEY, makeAutoSpeaker, stop as stopAudio } from '../../audio/player';
 import { contentRepo, type Hook } from '../../db/content';
-import { e2eFieldsPatch, installE2eDebug } from '../../db/debug';
+import { e2eFieldsPatch, installE2eDebug, isE2e } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
 import { userRepo, type ReviewLog } from '../../db/user';
 import { applyReview, mapRating, MAX_HINTS, type Layer, type UserCard } from '../../engine';
@@ -19,7 +20,9 @@ import {
 import { buildTodayPlan } from '../../home/today';
 import { SwipeCard, type SwipeCardHandle } from './SwipeCard';
 
-interface Loaded { dbs: AppDbs; userCards: Map<string, UserCard>; techniques: Map<string, string> }
+const COACH_SESSIONS = 3;
+
+interface Loaded { dbs: AppDbs; userCards: Map<string, UserCard>; techniques: Map<string, string>; speakExample: boolean }
 
 export function loadModel(dbs: AppDbs, techniques: Map<string, string>, cardId: string): CardModel {
   const cr = contentRepo(dbs.content);
@@ -31,7 +34,7 @@ export function loadModel(dbs: AppDbs, techniques: Map<string, string>, cardId: 
     ...h, techniqueName: techniques.get(h.technique_id) ?? h.technique_id,
   }));
   return {
-    cardId, template, layer: card.layer as Layer, fields, hooks,
+    cardId, noteId: note.id, template, layer: card.layer as Layer, fields, hooks,
     cloze: template === 'example_cloze' ? buildExampleCloze(fields) : null,
     nuance: template === 'nuance_choice' ? buildNuanceChoice(fields, cardId) : null,
   };
@@ -48,9 +51,11 @@ export function StudyScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const [hookId, setHookId] = useState<string | null>(null);
   const [stats, setStats] = useState({ logged: 0, knew: 0, again: 0 });
+  const [coach, setCoach] = useState(false);
   const shownAt = useRef(0);
   const revealedAt = useRef<number | null>(null);
   const cardRef = useRef<SwipeCardHandle>(null);
+  const speaker = useRef(makeAutoSpeaker());
 
   // 회차 만들기
   useEffect(() => {
@@ -58,17 +63,33 @@ export function StudyScreen() {
     (async () => {
       const dbs = await getAppDbs();
       installE2eDebug(dbs.user);
+      // 스와이프 코치: 처음 3회차 진입에만(진입마다 +1). e2e(?e2e=1)에서는 끈다.
+      const ur = userRepo(dbs.user);
+      const shown = Number(ur.getSetting('coach_shown') ?? 0) || 0;
+      if (shown < COACH_SESSIONS && !isE2e()) {
+        ur.setSetting('coach_shown', String(shown + 1));
+        if (alive) setCoach(true);
+      }
       const cr = contentRepo(dbs.content);
       const { cards, ids } = buildTodayPlan(dbs, new Date());
       const techniques = new Map(cr.listTechniques().map((t) => [t.id, t.name_ko]));
       if (!alive) return;
-      setLoaded({ dbs, userCards: new Map(cards.map((c) => [c.card_id, c])), techniques });
+      const speakExample = ur.getSetting(AUTO_SPEAK_EXAMPLE_KEY) === '1';
+      setLoaded({ dbs, userCards: new Map(cards.map((c) => [c.card_id, c])), techniques, speakExample });
       setQueue(initialQueue(ids));
     })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
-    return () => { alive = false; };
+    return () => { alive = false; stopAudio(); };
   }, []);
 
   const item = queue[idx];
+
+  // 음성 자동 재생(e2e 에서는 끔): 앞면이 뜨면 단어 1회(단어가 보이는 meaning_recall 만 — 빈칸 카드는 정답이 들린다),
+  // 설정이 켜져 있으면 뒤집힐 때 예문 1. 실패는 player 가 삼키고 스피커 버튼이 남는다.
+  useEffect(() => {
+    if (!model || !loaded || isE2e()) return;
+    if (!flipped && model.template === 'meaning_recall') speaker.current.word(model.noteId);
+    if (flipped && loaded.speakExample) speaker.current.example(model.noteId);
+  }, [model, flipped, loaded]);
 
   // 카드가 바뀔 때 상태 초기화
   useEffect(() => {
@@ -89,10 +110,11 @@ export function StudyScreen() {
     setFlipped(true);
   }, []);
 
+  const maxHints = model?.fields.hints.length ?? 0;
   const nextHint = useCallback(() => {
-    if (hints < MAX_HINTS) setHints(hints + 1);
+    if (hints < maxHints) setHints(hints + 1);
     else reveal();
-  }, [hints, reveal]);
+  }, [hints, maxHints, reveal]);
 
   const pick = useCallback((c: string) => {
     setPicked(c);
@@ -104,6 +126,7 @@ export function StudyScreen() {
   const rate = useCallback((knewIn: boolean, ratedAt: number) => {
     if (!loaded || !item || !model) return;
     const knew = knewIn && canKnow;
+    setCoach(false);
     if (writesLog(item)) {
       const hintsUsed = Math.min(hints, MAX_HINTS) as 0 | 1 | 2;
       const ms = responseMs(shownAt.current, revealedAt.current, ratedAt);
@@ -150,7 +173,7 @@ export function StudyScreen() {
 
   const mainTotal = queue.filter((q) => !q.practice).length;
   const pos = Math.min(idx + 1, queue.length);
-  const hintLabel = hints === 0 ? '힌트 보기' : hints < MAX_HINTS ? '힌트 하나 더' : '정답 보기';
+  const hintLabel = hints >= maxHints ? '정답 보기' : hints === 0 ? '힌트 보기' : '힌트 하나 더';
 
   return (
     <View style={s.root}>
@@ -178,7 +201,7 @@ export function StudyScreen() {
                 <Pressable testID="hint-btn" accessibilityRole="button" onPress={nextHint} style={s.chipBtn}>
                   <Text style={s.chipText}>{hintLabel}</Text>
                 </Pressable>
-                {hints < MAX_HINTS ? (
+                {hints < maxHints ? (
                   <Pressable testID="reveal-btn" accessibilityRole="button" onPress={reveal} style={s.ghostBtn}>
                     <Text style={s.ghostText}>바로 정답</Text>
                   </Pressable>
@@ -189,14 +212,27 @@ export function StudyScreen() {
           />
         ) : null}
       </View>
+      {/* 스와이프 코치: 카드 밖(카드와 화살표 행 사이) 얇은 알약. 자리는 회차 내내 유지해 뒤집을 때 카드가 출렁이지 않게. */}
+      {coach ? (
+        <View style={s.coachSlot} pointerEvents="none">
+          {!flipped ? (
+            <View testID="swipe-coach" pointerEvents="none" style={s.coach}>
+              <Text style={s.coachArrow}>←</Text>
+              <Text style={s.coachText}>밀어서 평가</Text>
+              <Text style={s.coachArrow}>→</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
       <View style={s.rateRow}>
         <Pressable testID="rate-dunno" accessibilityRole="button" accessibilityLabel="몰랐다"
-          onPress={() => cardRef.current?.fly(false)} style={[s.rateBtn, s.warm]}>
-          <Text style={[s.rateText, { color: colors.warmInk }]}>모르겠어요</Text>
+          onPress={() => cardRef.current?.fly(false)} style={[s.rateBtn, s.rateLeft]}>
+          <Text style={[s.rateText, { color: colors.warmInk }]}>← 모르겠어요</Text>
         </Pressable>
+        <Text style={s.rateDot}>•</Text>
         <Pressable testID="rate-know" accessibilityRole="button" accessibilityLabel="알았다" disabled={!canKnow}
-          onPress={() => cardRef.current?.fly(true)} style={[s.rateBtn, s.primary, !canKnow && s.disabled]}>
-          <Text style={[s.rateText, { color: colors.btnInk }]}>알아요</Text>
+          onPress={() => cardRef.current?.fly(true)} style={[s.rateBtn, s.rateRight, !canKnow && s.disabled]}>
+          <Text style={[s.rateText, { color: colors.accentInk }]}>알아요 →</Text>
         </Pressable>
       </View>
     </View>
@@ -216,18 +252,26 @@ const s = StyleSheet.create({
     backgroundColor: colors.warmSoft, paddingVertical: 4, paddingHorizontal: 12, borderRadius: radii.pill, overflow: 'hidden',
   },
   practiceGhost: { alignSelf: 'center', marginTop: 10, fontSize: 13, fontWeight: '700', color: colors.mute, paddingVertical: 4 },
-  deck: { flex: 1, minHeight: 420, marginTop: 12, marginBottom: 18 },
+  deck: { flex: 1, minHeight: 420, marginTop: 12, marginBottom: 10 },
   foot: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 8 },
   chipBtn: { height: 40, paddingHorizontal: 18, borderRadius: radii.pill, backgroundColor: colors.chip, justifyContent: 'center' },
   chipText: { fontSize: 14, fontWeight: '700', color: colors.ink },
   ghostBtn: { height: 40, paddingHorizontal: 12, justifyContent: 'center' },
   ghostText: { fontSize: 14, fontWeight: '700', color: colors.mute },
-  rateRow: { flexDirection: 'row', gap: 12 },
-  rateBtn: { flex: 1, height: 58, borderRadius: radii.button, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 4 },
-  warm: { backgroundColor: colors.warmSoft, borderColor: colors.warmEdge },
-  primary: { backgroundColor: colors.btnTop, borderColor: colors.btnEdge },
+  rateRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rateBtn: { flex: 1, height: 30, justifyContent: 'center' },
+  rateLeft: { alignItems: 'flex-start' },
+  rateRight: { alignItems: 'flex-end' },
+  rateDot: { fontSize: 12, color: colors.mute },
   disabled: { opacity: 0.4 },
-  rateText: { fontSize: 17, fontWeight: '800' },
+  rateText: { fontSize: 14, fontWeight: '800' },
+  coachSlot: { height: 26, marginBottom: 6, alignItems: 'center', justifyContent: 'center' },
+  coach: {
+    paddingVertical: 3, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10,
+    borderRadius: radii.pill, backgroundColor: 'rgba(30,35,32,.55)',
+  },
+  coachArrow: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
+  coachText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
   doneTitle: { fontSize: fonts.title, fontWeight: '800', color: colors.ink },
   doneSub: { fontSize: fonts.body, color: colors.mute },
   homeBtn: {

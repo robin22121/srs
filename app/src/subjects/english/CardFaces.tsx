@@ -1,13 +1,16 @@
 // 영어 템플릿 3종의 앞·뒷면 렌더러. 데이터는 templates.ts 의 순수 함수가 만든다.
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { audioFor, play } from '../../audio/player';
+import type { AudioKind } from '../../content/audioMap';
 import type { Hook } from '../../db/content';
 import { colors, radii } from '../../theme';
-import { BLANK, clozeBlank, isCorrectChoice, type ClozePrompt, type NuanceChoice, type Template, type WordFields } from './templates';
+import { BLANK, clozeBlank, clueLabel, isCorrectChoice, type ClozePrompt, type NuanceChoice, type Template, type WordFields } from './templates';
 
 export interface HookView extends Hook { techniqueName: string }
 
 export interface CardModel {
   cardId: string;
+  noteId: string;
   template: Template;
   layer: 'meaning' | 'example' | 'nuance';
   fields: WordFields;
@@ -39,6 +42,22 @@ function BlankSentence({ text, fills, style }: { text: string; fills?: string[];
   );
 }
 
+/** 음성 클립이 있을 때만 보이는 작은 스피커 버튼. */
+function Speak({ noteId, kind, label }: { noteId: string; kind: AudioKind; label: string }) {
+  const src = audioFor(noteId, kind);
+  if (src === undefined) return null;
+  return (
+    <Pressable testID={`speak-${kind}`} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
+      onPress={() => play(src)} style={s.speak}>
+      <Text style={s.speakText}>{'▶︎'}</Text>
+    </Pressable>
+  );
+}
+
+const HINT_LABEL: Record<WordFields['hints'][number]['kind'], string> = {
+  blank: '빈칸', synonyms: '유의어', antonyms: '반의어',
+};
+
 export function FrontFace({
   m, hints, picked, onPick,
 }: { m: CardModel; hints: number; picked: string | null; onPick: (c: string) => void }) {
@@ -46,10 +65,18 @@ export function FrontFace({
   return (
     <View style={s.frontBody}>
       <Text style={s.prompt}>{PROMPT[m.template]}</Text>
+      {m.template === 'meaning_recall' && f.scene ? (
+        <View testID="card-scene" style={s.scene}>
+          <Text numberOfLines={3} style={s.sceneText}>{f.scene}</Text>
+        </View>
+      ) : null}
       {m.template === 'meaning_recall' ? (
-        <View style={s.center}>
-          <Text testID="card-word" style={s.word}>{f.word}</Text>
-          <Text style={s.pos}>{f.pos}</Text>
+        <View style={s.wordBlock}>
+          <View style={s.wordRow}>
+            <Text testID="card-word" style={s.word}>{f.word}</Text>
+            <Speak noteId={m.noteId} kind="word" label="단어 듣기" />
+          </View>
+          <Text style={s.posChip}>{f.pos}</Text>
         </View>
       ) : null}
       {m.template === 'example_cloze' && m.cloze ? (
@@ -80,8 +107,13 @@ export function FrontFace({
         </View>
       ) : null}
       <View style={s.hints}>
-        {hints >= 1 ? <Text testID="hint1" style={s.hint1}>힌트 1 · {f.hint1}</Text> : null}
-        {hints >= 2 ? <Text testID="hint2" style={s.hint2}>“{f.hint2}”</Text> : null}
+        <Text testID="hint1" style={s.hint1}>{clueLabel(m.hooks)} · {f.hint1}</Text>
+        {f.hints.slice(0, hints).map((h, i) => (
+          <View key={i} testID={`hint${i + 2}`} style={s.hintRow}>
+            <Text style={s.hintKind}>{HINT_LABEL[h.kind]}</Text>
+            <Text style={s.hintText}>{h.kind === 'blank' ? `“${h.text}”` : h.text}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -112,8 +144,6 @@ export function BackFace({
   m, picked, hookId, onHook,
 }: { m: CardModel; picked: string | null; hookId: string | null; onHook: (id: string) => void }) {
   const f = m.fields;
-  const ex = m.template === 'nuance_choice' ? (f.examples[1] ?? f.examples[0]) : f.examples[0];
-  const exCloze = clozeBlank(ex.en, f.word);
   const right = m.nuance && picked !== null ? isCorrectChoice(m.nuance, picked) : null;
   return (
     <ScrollView style={s.backScroll} contentContainerStyle={s.backBody}>
@@ -127,11 +157,27 @@ export function BackFace({
         <Text style={s.posChip}>{f.pos}</Text>
         <Text testID="card-meaning" style={s.mean}>{f.meanings.join(', ')}</Text>
       </View>
-      <View style={s.example}>
-        <BlankSentence text={exCloze.text} fills={exCloze.answers} style={s.exText} />
-        <Text style={s.exKo}>{ex.ko}</Text>
-      </View>
-      {m.template === 'nuance_choice' && f.nuance ? <Text style={s.nuance}>{f.nuance.text}</Text> : null}
+      {f.examples.map((ex, i) => {
+        const exCloze = clozeBlank(ex.en, f.word);
+        return (
+          <View key={i} style={s.exRow}>
+            <View style={s.example}>
+              <BlankSentence text={exCloze.text} fills={exCloze.answers} style={s.exText} />
+              <Text style={s.exKo}>{ex.ko}</Text>
+            </View>
+            <Speak noteId={m.noteId} kind={i === 0 ? 'ex1' : 'ex2'} label={`예문 ${i + 1} 듣기`} />
+          </View>
+        );
+      })}
+      {f.nuance ? (
+        <View testID="nuance-box" style={s.nuance}>
+          <Text style={s.nuanceK}>유의어 · {f.nuance.synonyms.join(', ')}</Text>
+          <Text style={s.nuanceText}>{f.nuance.text}</Text>
+        </View>
+      ) : null}
+      {f.antonyms.length > 0 ? (
+        <Text testID="antonyms-block" style={s.antonyms}>반의어 · {f.antonyms.join(', ')}</Text>
+      ) : null}
       <Text style={s.hookK}>암기 고리 · 마음에 드는 고리를 고르세요</Text>
       {m.hooks.map((h) => {
         const on = h.id === hookId;
@@ -153,11 +199,16 @@ export function BackFace({
 }
 
 const s = StyleSheet.create({
-  frontBody: { flex: 1, paddingTop: 8 },
+  frontBody: { flex: 1, paddingTop: 4, overflow: 'hidden' },
   prompt: { fontSize: 13, fontWeight: '700', color: colors.mute, textAlign: 'center' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  word: { fontSize: 44, fontWeight: '800', color: colors.ink, letterSpacing: -0.8, textAlign: 'center' },
-  pos: { fontSize: 14, fontWeight: '700', color: colors.mute },
+  scene: { marginTop: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.chip },
+  sceneText: { fontSize: 13, lineHeight: 19, color: colors.mute, textAlign: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  wordBlock: { alignItems: 'center', gap: 8, marginTop: 14 },
+  wordRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  word: { flexShrink: 1, fontSize: 32, fontWeight: '800', color: colors.ink, letterSpacing: -0.6, textAlign: 'center' },
+  speak: { flexShrink: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' },
+  speakText: { fontSize: 12, color: colors.accentInk },
   sentence: { fontSize: 21, fontWeight: '700', color: colors.ink, lineHeight: 30, textAlign: 'center' },
   blank: { textDecorationLine: 'underline', color: colors.accentInk },
   fill: { fontWeight: '800', color: colors.accentInk },
@@ -167,9 +218,11 @@ const s = StyleSheet.create({
   choiceOk: { backgroundColor: colors.accentSoft },
   choiceBad: { backgroundColor: colors.warmSoft },
   choiceText: { fontSize: 16, fontWeight: '800', color: colors.ink },
-  hints: { minHeight: 64, alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
-  hint1: { fontSize: 15, fontWeight: '700', color: colors.accentInk, textAlign: 'center' },
-  hint2: { fontSize: 18, fontWeight: '700', color: colors.ink, textAlign: 'center' },
+  hints: { alignItems: 'center', gap: 6, paddingTop: 10 },
+  hint1: { fontSize: 13, fontWeight: '700', color: colors.accentInk, textAlign: 'center' },
+  hintRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  hintKind: { flexShrink: 0, fontSize: 11, fontWeight: '800', color: colors.mute, backgroundColor: colors.chip, paddingVertical: 2, paddingHorizontal: 7, borderRadius: radii.pill, overflow: 'hidden' },
+  hintText: { flexShrink: 1, fontSize: 16, fontWeight: '700', color: colors.ink, textAlign: 'center' },
   backScroll: { flex: 1 },
   backBody: { paddingBottom: 8, gap: 10 },
   result: { alignSelf: 'flex-start', fontSize: 13, fontWeight: '800', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 10, overflow: 'hidden' },
@@ -182,10 +235,14 @@ const s = StyleSheet.create({
     backgroundColor: colors.accentSoft, color: colors.accentInk, marginTop: 3,
   },
   mean: { flex: 1, fontSize: 23, fontWeight: '800', color: colors.ink, letterSpacing: -0.4, lineHeight: 30 },
-  example: { gap: 4 },
+  exRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  example: { flex: 1, gap: 4 },
   exText: { fontSize: 16, lineHeight: 23, textAlign: 'left', fontWeight: '600' },
   exKo: { fontSize: 13, color: colors.mute },
-  nuance: { fontSize: 13, lineHeight: 19, color: colors.ink, backgroundColor: colors.chip, padding: 10, borderRadius: 12, overflow: 'hidden' },
+  nuance: { backgroundColor: colors.chip, padding: 10, borderRadius: 12, gap: 3 },
+  nuanceK: { fontSize: 12, fontWeight: '800', color: colors.accentInk },
+  nuanceText: { fontSize: 13, lineHeight: 19, color: colors.ink },
+  antonyms: { fontSize: 13, fontWeight: '700', color: colors.warmInk },
   hookK: { fontSize: 12, fontWeight: '800', color: colors.accentInk, marginTop: 2 },
   hookWrap: { gap: 6 },
   roots: { paddingHorizontal: 12, paddingVertical: 8, gap: 6, borderRadius: 12, backgroundColor: colors.surf2 },

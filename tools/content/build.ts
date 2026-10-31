@@ -13,8 +13,9 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT, loadStages, loadTechniques, stageKey, readJsonl } from "./lib.ts";
 import { validateFiles } from "./validate.ts";
+import { assembleFront } from "./front.ts";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 const DECKS = [
   { id: "en:s0", name: "기초 점검" }, { id: "en:s1", name: "고1 필수" },
   { id: "en:s2", name: "고2 핵심" }, { id: "en:s3", name: "고3·수능 실전" },
@@ -103,12 +104,18 @@ export function buildBundle(outDir: string, files = inputFiles()) {
   const insNote = db.prepare("INSERT INTO note VALUES (?,?,?,?,?,?,?,?,?)");
   const insHook = db.prepare("INSERT INTO hook VALUES (?,?,?,?,?,?)");
   const insCard = db.prepare("INSERT INTO card VALUES (?,?,?,?,?)");
+  const frontStats = { scene_masked: 0, scene_null: 0, hints_len: [0, 0, 0, 0] };
   for (const n of notes) {
     const c = n.card;
-    // image_prompt·hooks·부가 키(model/batch/review)는 fields_json 에 넣지 않는다
+    const front = assembleFront(c);
+    if (front.scene === null) frontStats.scene_null++;
+    else if (front.sceneMasked) frontStats.scene_masked++;
+    frontStats.hints_len[front.hints.length]!++;
+    // image_prompt·hooks·부가 키(model/batch/review)는 fields_json 에 넣지 않는다. scene 은 image_prompt 한 줄(뜻 조각은 ___ 로 가림)
     const fields = {
       word: c.word, pos: c.pos, meanings: c.meanings, target_type: c.target_type, hint1: c.hint1, hint2: c.hint2,
       examples: c.examples, collocations: c.collocations, nuance: c.nuance, derived: c.derived,
+      scene: front.scene, hints: front.hints, antonyms: c.antonyms ?? [],
       ...(c.roots ? { roots: c.roots } : {}),
     };
     insNote.run(c.id, "en", `en:s${n.stage}`, "word", n.sortKey, n.stars, difficultyB(n.stage, n.stars),
@@ -156,6 +163,7 @@ export function buildBundle(outDir: string, files = inputFiles()) {
   insMeta.run("bundle_version", bundleVersion);
   insMeta.run("schema_version", String(SCHEMA_VERSION));
   insMeta.run("counts", JSON.stringify(counts));
+  insMeta.run("front_stats", JSON.stringify(frontStats));
   insMeta.run("difficulty_formula", "b = -1.5 + stage + (2 - stars) * 0.25");
   db.exec("COMMIT");
   db.close();
@@ -167,6 +175,7 @@ export function buildBundle(outDir: string, files = inputFiles()) {
     schema_version: SCHEMA_VERSION,
     built_at: process.env.SOURCE_DATE_EPOCH ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString() : new Date().toISOString(),
     counts,
+    front_stats: frontStats,
     db: { file: "content.db", bytes: dbBytes.length, sha256: sha256(dbBytes) },
   };
   writeFileSync(join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
@@ -207,6 +216,8 @@ function main() {
   const out = resolve(opt("--out") ?? join(ROOT, "app/assets/content"));
   const { manifest, dbPath, notes } = buildBundle(out);
   console.log(JSON.stringify(manifest, null, 2));
+  const fs = manifest.front_stats;
+  console.log(`scene masked ${fs.scene_masked}장 · null ${fs.scene_null}장 · hints 길이 0/1/2/3 = ${fs.hints_len.join("/")}`);
   if (opt("--sample")) printSample(dbPath, notes, Number(opt("--sample")), Number(opt("--seed") ?? 1));
 }
 

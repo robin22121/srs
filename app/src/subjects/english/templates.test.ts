@@ -16,6 +16,9 @@ const fields = (over: Partial<WordFields> = {}): WordFields => ({
   collocations: ['accomplish a goal'],
   nuance: { synonyms: ['accomplish', 'achieve', 'complete'], text: '…' },
   derived: [],
+  scene: null,
+  hints: [],
+  antonyms: [],
   ...over,
 });
 
