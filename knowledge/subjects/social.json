@@ -1,0 +1,72 @@
+{
+  "id": "social",
+  "name_ko": "사회",
+  "subareas": [
+    "정치와 법",
+    "경제",
+    "사회·문화",
+    "지리",
+    "생활과 윤리·사상"
+  ],
+  "typical_targets": [
+    {
+      "pattern": "개념어와 정의",
+      "target_type": "term_definition"
+    },
+    {
+      "pattern": "헷갈리는 개념 짝",
+      "target_type": "synonym_group"
+    },
+    {
+      "pattern": "분류표·기준 수치",
+      "target_type": "grouped_classification 또는 year_number"
+    },
+    {
+      "pattern": "법조문·원칙 문장",
+      "target_type": "sentence_verbatim"
+    },
+    {
+      "pattern": "사상가와 주장",
+      "target_type": "short_list"
+    }
+  ],
+  "rules": [
+    "개념어는 뜻에서 온 장면(일상 사례)을 먼저 만들고, 용어의 소리에서 온 이미지를 덧붙인다. 사례는 정의의 핵심 조건을 빠짐없이 담아야 한다.",
+    "시험에서 함께 묻는 짝 개념이 있으면 반드시 대비 축 하나로 나란히 둔다.",
+    "기준 수치가 여럿인 표는 무리마다 대표 이미지를 먼저 정하고, 숫자는 그 이미지에 붙인 단서로 건다. 예외 조건에는 따로 단서를 단다.",
+    "법령·제도의 수치와 요건은 바뀐다. 확인한 기준 시점을 조언에 적는다."
+  ],
+  "extra_checks": [
+    "정의의 조건이 장면에 다 들어 있는가(하나라도 빠지면 오개념)",
+    "수치·요건의 기준 시점을 적었는가",
+    "특정 집단·이념을 비하하는 장면이 아닌가"
+  ],
+  "pitfalls": [
+    "사례가 정의보다 좁거나 넓어 오개념이 됨",
+    "개정 전 수치"
+  ],
+  "fact_sources": [
+    "교육과정 교과서",
+    "국가법령정보센터(조문·수치)",
+    "한국은행 경제용어사전"
+  ],
+  "sources": [
+    {
+      "book_id": "miracle_memorization",
+      "pages": "206-207, 368-369",
+      "images": [
+        "IMG_0104",
+        "IMG_0196"
+      ]
+    },
+    {
+      "book_id": "kmsa_intro_course",
+      "pages": "84-85",
+      "images": [
+        "IMG_0317"
+      ]
+    }
+  ],
+  "status": "draft",
+  "version": "0.1"
+}

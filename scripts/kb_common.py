@@ -11,6 +11,7 @@ BOOKS_CSV = KB / "books.csv"
 CHUNKS_DIR = KB / "chunks"
 REVIEW_DIR = KB / "review"
 TECH_DIR = KB / "techniques"
+SUBJECTS_DIR = KB / "subjects"
 TECHNIQUES_JSON = TECH_DIR / "techniques.json"
 RULES_JSON = TECH_DIR / "selection_rules.json"
 NUMBER_TABLES_JSON = TECH_DIR / "number_tables.json"
@@ -62,3 +63,18 @@ def tokenize(text):
     tokens.extend(w for w in LATIN.findall(text) if len(w) > 1)
     tokens.extend(DIGITS.findall(text))
     return tokens
+
+
+def load_tag_keywords():
+    techniques = load_json(TECHNIQUES_JSON)["techniques"]
+    return {t["id"]: [k.lower() for k in t["keywords"]] for t in techniques}
+
+
+def tag_text(text, tag_keywords):
+    lowered = text.lower()
+    scores = {}
+    for tech_id, keywords in tag_keywords.items():
+        hits = sum(lowered.count(k) for k in keywords)
+        if hits:
+            scores[tech_id] = hits
+    return dict(sorted(scores.items(), key=lambda kv: -kv[1]))

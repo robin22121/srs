@@ -1,0 +1,67 @@
+{
+  "id": "science",
+  "name_ko": "과학",
+  "subareas": [
+    "물리학",
+    "화학",
+    "생명과학",
+    "지구과학"
+  ],
+  "typical_targets": [
+    {
+      "pattern": "기호·이름 짝(원소 기호 등)",
+      "target_type": "term_definition"
+    },
+    {
+      "pattern": "분류(무리 나누기)",
+      "target_type": "grouped_classification"
+    },
+    {
+      "pattern": "과정·원리",
+      "target_type": "process"
+    },
+    {
+      "pattern": "공식·법칙",
+      "target_type": "formula"
+    },
+    {
+      "pattern": "순서 있는 목록(주기율표 등)",
+      "target_type": "ordered_list_long"
+    },
+    {
+      "pattern": "상수·수치",
+      "target_type": "year_number"
+    }
+  ],
+  "rules": [
+    "원리·과정은 왜 그렇게 되는지를 먼저 설명하게 하고(정교화 질문), 장면은 그 인과를 그대로 따라가게 만든다.",
+    "분류는 무리마다 대표 이미지(틀)를 먼저 정하고 항목을 그 틀에 하나씩 건다. 틀은 그 무리의 실제 성질과 이어지게 고른다.",
+    "기호·이름 짝은 글자 모양이나 소리에서 단서를 찾되, 이미 바로 이어지는 짝에는 고리를 달지 않는다.",
+    "의인화·비유는 쓰되 실제 기제와 다른 부분을 조언에 한 줄로 밝힌다."
+  ],
+  "extra_checks": [
+    "장면의 방향·순서·인과가 실제와 같은가",
+    "비유가 흔한 오개념을 부르지 않는가",
+    "단위·기호 표기가 교과서와 같은가"
+  ],
+  "pitfalls": [
+    "비유를 사실로 기억함",
+    "틀 이미지가 무리의 성질과 무관해 틀 자체를 다시 외워야 함"
+  ],
+  "fact_sources": [
+    "교육과정 교과서",
+    "IUPAC 표기",
+    "대학 일반 교재(개념 확인)"
+  ],
+  "sources": [
+    {
+      "book_id": "miracle_memorization",
+      "pages": "316-317",
+      "images": [
+        "IMG_0170"
+      ]
+    }
+  ],
+  "status": "draft",
+  "version": "0.1"
+}

@@ -1,0 +1,69 @@
+{
+  "id": "korean",
+  "name_ko": "국어",
+  "subareas": [
+    "맞춤법·표기",
+    "문법 개념",
+    "문학 개념어",
+    "고전 어휘",
+    "작품·작가",
+    "시·문장 암송",
+    "한자 성어"
+  ],
+  "typical_targets": [
+    {
+      "pattern": "헷갈리는 표기 쌍",
+      "target_type": "confusable_spelling"
+    },
+    {
+      "pattern": "개념어·한자 성어와 뜻",
+      "target_type": "term_definition"
+    },
+    {
+      "pattern": "시·문장 암송",
+      "target_type": "sentence_verbatim"
+    },
+    {
+      "pattern": "작품과 작가·갈래 짝",
+      "target_type": "short_list 또는 grouped_classification"
+    }
+  ],
+  "rules": [
+    "표기 쌍은 맞는 표기 쪽에만 단서를 건다. 틀린 표기에 장면을 붙이면 둘 다 익숙해져 더 헷갈린다.",
+    "규정으로 설명되는 표기는 규정 한 줄을 먼저 보여 주고, 규정으로 안 풀리는 것만 연상 단서로 외운다.",
+    "한자 성어·한자어 개념은 글자 뜻풀이(root_affix)를 먼저 시도한다.",
+    "암송은 핵심어 사슬을 먼저 세우고, 자주 빠뜨리는 조사·어미는 따로 작은 이미지로 가까운 핵심어에 붙인다."
+  ],
+  "extra_checks": [
+    "맞는 표기·뜻이 표준국어대사전과 일치하는가",
+    "단서가 틀린 표기 쪽으로도 읽힐 여지가 없는가",
+    "암송 고리가 원문의 낱말 순서를 바꾸지 않는가"
+  ],
+  "pitfalls": [
+    "단서가 양쪽 표기에 다 들어맞음",
+    "개정 전 규정을 근거로 삼음"
+  ],
+  "fact_sources": [
+    "표준국어대사전",
+    "한글 맞춤법·표준어 규정(국립국어원)"
+  ],
+  "sources": [
+    {
+      "book_id": "miracle_memorization",
+      "pages": "284-285",
+      "images": [
+        "IMG_0149"
+      ]
+    },
+    {
+      "book_id": "kmsa_intro_course",
+      "pages": "18-19(추정)",
+      "images": [
+        "IMG_0282"
+      ]
+    }
+  ],
+  "unverified_basis": "표기 단서 만들기는 miracle_memorization 254-281쪽 노트에 있으나 메인이 사진을 대조하지 않았다.",
+  "status": "draft",
+  "version": "0.1"
+}

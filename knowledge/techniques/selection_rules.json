@@ -1,15 +1,19 @@
 {
-  "version": "0.1-draft",
-  "note": "기획안 5.1절 '대상 유형 → 기법 선택 규칙'. 에이전트는 primary를 먼저 시도하고, 품질 검수에서 떨어지거나 학습 로그상 유지율이 낮으면 secondary로 다시 만든다. finisher는 고리를 다듬는 데 항상 함께 쓴다.",
+  "version": "0.2",
+  "note": "기획안 5.1절 '대상 유형 → 기법 선택 규칙'. 에이전트는 primary를 먼저 시도하고, 품질 검수에서 떨어지거나 학습 로그상 유지율이 낮으면 secondary로 다시 만든다. finisher는 고리를 다듬는 데 항상 함께 쓴다. basis는 이 규칙의 근거(도서 쪽수는 메인이 사진을 직접 대조한 것만 적는다).",
   "rules": [
-    {"target_type": "word_root_visible", "primary": "root_affix", "secondary": "visualization", "support": ["chunking"], "finisher": "visualization"},
-    {"target_type": "word_root_hidden", "primary": "keyword_sound", "secondary": "visualization", "support": [], "finisher": "visualization"},
-    {"target_type": "synonym_group", "primary": "contrast_pair", "secondary": "elaboration", "support": ["root_affix"], "finisher": null},
-    {"target_type": "year_number", "primary": "korean_number_sound", "secondary": "consonant_number", "support": [], "finisher": "visualization"},
-    {"target_type": "ordered_list_long", "primary": "memory_palace", "secondary": "peg", "support": ["link_story"], "finisher": "visualization"},
-    {"target_type": "short_list", "primary": "acronym", "secondary": "link_story", "support": ["rhythm_song", "chunking"], "finisher": null},
-    {"target_type": "process", "primary": "link_story", "secondary": "elaboration", "support": [], "finisher": "visualization"},
-    {"target_type": "formula", "primary": "elaboration", "secondary": "rhythm_song", "support": ["chunking"], "finisher": "visualization"}
+    {"target_type": "word_root_visible", "primary": "root_affix", "secondary": "keyword_sound", "support": ["chunking"], "finisher": "visualization", "basis": "miracle_memorization 230-239: 어원이 뜻과 이어지면 어원 먼저, 이어지지 않으면 발음으로", "when_to_switch": "어원 설명을 읽어도 '그래서 이 뜻'이 한 문장으로 안 나오면 secondary"},
+    {"target_type": "word_root_hidden", "primary": "keyword_sound", "secondary": "conversion", "support": [], "finisher": "visualization", "basis": "miracle_memorization 236-247, 206-207: 소리 고리에 뜻 쪽 이미지를 반드시 겹친다", "when_to_switch": "소리 닮은 말이 안 나오면 단어의 일부 소리나 글자 모양에서 찾는다(conversion)"},
+    {"target_type": "synonym_group", "primary": "contrast_pair", "secondary": "elaboration", "support": ["root_affix"], "finisher": null, "basis": "자체 작성(도서 근거 없음)"},
+    {"target_type": "year_number", "primary": "korean_number_sound", "secondary": "consonant_number", "support": ["conversion"], "finisher": "visualization", "basis": "miracle_memorization 130-135(추정), 160-165(추정): 두 자리 = 한 단어, 연도는 핵심 자릿수와 핵심 낱말만"},
+    {"target_type": "ordered_list_long", "primary": "memory_palace", "secondary": "peg", "support": ["link_story", "conversion"], "finisher": "visualization", "basis": "miracle_memorization 56-57, 62-63, 72-75"},
+    {"target_type": "short_list", "primary": "acronym", "secondary": "link_story", "support": ["rhythm_song", "chunking"], "finisher": null, "basis": "자체 작성(도서 근거는 노트에만 있고 사진 미대조)"},
+    {"target_type": "process", "primary": "link_story", "secondary": "elaboration", "support": [], "finisher": "visualization", "basis": "자체 작성(도서 근거 없음)"},
+    {"target_type": "formula", "primary": "elaboration", "secondary": "rhythm_song", "support": ["chunking"], "finisher": "visualization", "basis": "자체 작성(도서 근거 없음)"},
+    {"target_type": "term_definition", "primary": "conversion", "secondary": "elaboration", "support": ["root_affix"], "finisher": "visualization", "basis": "miracle_memorization 206-207, 224-225: 뜻에서 온 이미지를 먼저 정하고 소리에서 온 이미지를 덧붙인다"},
+    {"target_type": "sentence_verbatim", "primary": "link_story", "secondary": "memory_palace", "support": ["conversion"], "finisher": "visualization", "basis": "miracle_memorization 284-285: 핵심어 → 이미지 → 순서대로 연결. 긴 문장은 궁전(노트 근거, 사진 미대조)", "when_to_switch": "핵심어가 5개를 넘으면 secondary"},
+    {"target_type": "confusable_spelling", "primary": "conversion", "secondary": "contrast_pair", "support": [], "finisher": "visualization", "basis": "노트 254-281쪽(사진 미대조): 맞는 표기의 글자에서 단서를 만들어 장면에 넣는다"},
+    {"target_type": "grouped_classification", "primary": "conversion", "secondary": "memory_palace", "support": ["chunking"], "finisher": "visualization", "basis": "miracle_memorization 316-317: 무리마다 대표 이미지(틀)를 먼저 정하고, 항목을 그 틀에 하나씩 연결한다"}
   ],
   "lapse_policy": "같은 카드가 '모르겠어요'로 2번 이상 1번 상자로 돌아오면, 지금 고리와 다른 기법으로 새 고리 후보를 만든다."
 }
