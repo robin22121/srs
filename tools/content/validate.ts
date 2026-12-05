@@ -62,12 +62,12 @@ export function validateFiles(files: string[], opts: { stagesCsv?: string } = {}
       }
       if (failures.length === before) {
         passed++;
-        // 앞면 뜻 노출(D8)은 빌드가 scene 마스킹(실패 시 null)·단계 제외로 처리하므로 오류가 아니라 경고
+        // 앞면 뜻 노출(D8)은 빌드가 scene null·단계 제외·hint1 빈 글로 처리하므로 오류가 아니라 경고
         const front = assembleFront(schema.parse(raw));
         const warn = (rule: string, message: string) => warnings.push({ file, line, word, rule, message });
-        if (front.sceneLeak.length) warn("SCENE_LEAKS_MEANING", `scene 에 '${front.sceneLeak.join("', '")}' 들어 있음 → 빌드가 ${front.scene === null ? "scene 을 null 로 처리(가려도 남음)" : "___ 로 가림"}`);
+        if (front.sceneLeak.length) warn("SCENE_LEAKS_MEANING", `scene 에 '${front.sceneLeak.join("', '")}' 들어 있음 → 빌드가 scene 을 null 로 처리`);
         for (const d of front.droppedHints) warn("HINTS_LEAK_MEANING", `hints ${d.kind} 에 '${d.leaks.join("', '")}' 들어 있음 → 빌드가 그 단계 제외`);
-        if (front.hint1Leak.length) warn("HINT1_LEAKS_EXAMPLE", `hint1 에 '${front.hint1Leak.join("', '")}' 들어 있음`);
+        if (front.hint1Leak.length) warn("HINT1_LEAKS_EXAMPLE", `hint1 에 '${front.hint1Leak.join("', '")}' 들어 있음 → 빌드가 hint1 을 빈 글로 처리`);
         for (const h of raw.hooks) if (h.etymology === "fact") facts.push({ file, line, word, hookId: h.id, text: h.text });
       }
     }

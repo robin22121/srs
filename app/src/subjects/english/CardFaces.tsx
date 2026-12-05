@@ -109,7 +109,7 @@ export function FrontFace({
         </View>
       ) : null}
       <View style={s.hints}>
-        {m.template === 'meaning_recall' && (!m.hooks.length || m.hooks[0].id === hookId) ? (
+        {m.template === 'meaning_recall' && (!m.hooks.length || m.hooks[0].id === hookId) && f.hint1 ? (
           <Text testID="hint1" style={s.hint1}>{clueLabel(m.hooks)} · {f.hint1}</Text>
         ) : null}
         {f.hints.slice(0, hints).map((h, i) => (

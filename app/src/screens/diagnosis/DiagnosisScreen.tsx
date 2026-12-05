@@ -11,6 +11,7 @@ import { userRepo, type ReviewLog } from '../../db/user';
 import {
   classifyNotes, DIAG_ITEM_COUNT, DIAG_LEVELS, estimateTheta, nextItem, type DiagLevel, type DiagPoolItem,
 } from '../../engine';
+import { levelsWithWords } from '../../home/firstRun';
 import { getNewPerDay, START_LEVEL_KEY } from '../../home/today';
 import type { WordFields } from '../../subjects/english/templates';
 import { colors, fonts, radii } from '../../theme';
@@ -66,6 +67,16 @@ export function DiagnosisScreen() {
     })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
   }, [retry]);
+
+  // 단어가 있는 수준만 보인다. 하나뿐이면 고르기를 건너뛰고 그 수준으로 시작한다.
+  const levels = loaded ? levelsWithWords(loaded.notes.map((n) => n.deck_id)) : [];
+  const onlyLevel = levels.length === 1 ? levels[0]! : null;
+  const autoPicked = onlyLevel && !saved ? onlyLevel : null;
+  const shownPick = picked ?? autoPicked;
+  // 자동으로 고른 수준은 화면을 여는 것만으로 저장하지 않고, 시작·건너뛰기를 누를 때 저장한다.
+  const saveAutoPick = () => {
+    if (loaded && autoPicked && !picked) userRepo(loaded.dbs.user).setSetting(START_LEVEL_KEY, autoPicked.deckId);
+  };
 
   const ask = useCallback((pool: PoolItem[], done: DiagItemRecord[], theta: number) => {
     const it = nextItem(pool, new Set(done.map((d) => d.noteId)), theta, Math.random);
@@ -189,14 +200,14 @@ export function DiagnosisScreen() {
     );
   }
 
-  if (!level && picked) {
+  if (!level && shownPick) {
     return (
       <View style={[s.root, pad, s.center]}>
-        <Text accessibilityRole="header" style={s.title}>{picked.name}에서 시작해요</Text>
-        <Pressable testID="diag-go" accessibilityRole="button" onPress={() => start(picked)} style={[s.option, s.wide]}>
+        <Text accessibilityRole="header" style={s.title}>{onlyLevel ? '내 자리부터 찾아볼까요?' : `${shownPick.name}에서 시작해요`}</Text>
+        <Pressable testID="diag-go" accessibilityRole="button" onPress={() => { saveAutoPick(); start(shownPick); }} style={[s.option, s.wide]}>
           <Text style={s.optionText}>10문제로 내 자리 찾기 (1분쯤)</Text>
         </Pressable>
-        <Pressable testID="diag-skip" accessibilityRole="button" onPress={() => router.replace('/study')} style={[s.option, s.wide]}>
+        <Pressable testID="diag-skip" accessibilityRole="button" onPress={() => { saveAutoPick(); router.replace('/study'); }} style={[s.option, s.wide]}>
           <Text style={s.optionText}>건너뛰고 바로 시작</Text>
         </Pressable>
       </View>
@@ -208,7 +219,7 @@ export function DiagnosisScreen() {
       <ScrollView style={[s.root, pad]} contentContainerStyle={s.list}>
         <Text accessibilityRole="header" style={s.title}>수준을 골라 주세요</Text>
         <Text style={s.mute}>고른 수준 근처에서 {DIAG_ITEM_COUNT}문제를 내요. 모르면 '모르겠어요'를 눌러 주세요.</Text>
-        {DIAG_LEVELS.map((lv) => (
+        {levels.map((lv) => (
           <Pressable key={lv.deckId} testID={`diag-level-${lv.deckId}`} accessibilityRole="button"
             onPress={() => choose(lv)} style={s.option}>
             <Text style={s.optionText}>{lv.name}</Text>

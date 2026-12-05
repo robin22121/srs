@@ -104,16 +104,19 @@ export function buildBundle(outDir: string, files = inputFiles()) {
   const insNote = db.prepare("INSERT INTO note VALUES (?,?,?,?,?,?,?,?,?)");
   const insHook = db.prepare("INSERT INTO hook VALUES (?,?,?,?,?,?)");
   const insCard = db.prepare("INSERT INTO card VALUES (?,?,?,?,?)");
-  const frontStats = { scene_masked: 0, scene_null: 0, hints_len: [0, 0, 0, 0] };
+  const frontStats = { scene_null: 0, hints_len: [0, 0, 0, 0], hints_dropped: 0, hints_dropped_cards: 0, hint1_blank: 0, hints_empty: 0 };
   for (const n of notes) {
     const c = n.card;
     const front = assembleFront(c);
     if (front.scene === null) frontStats.scene_null++;
-    else if (front.sceneMasked) frontStats.scene_masked++;
     frontStats.hints_len[front.hints.length]!++;
-    // image_prompt·hooks·부가 키(model/batch/review)는 fields_json 에 넣지 않는다. scene 은 image_prompt 한 줄(뜻 조각은 ___ 로 가림)
+    frontStats.hints_dropped += front.droppedHints.length;
+    if (front.droppedHints.length) frontStats.hints_dropped_cards++;
+    if (front.hints.length === 0) frontStats.hints_empty++;
+    if (front.hint1Leak.length) frontStats.hint1_blank++;
+    // image_prompt·hooks·부가 키(model/batch/review)는 fields_json 에 넣지 않는다. scene 은 image_prompt 한 줄(뜻 낱말이 노출되면 null), hint1 이 노출되면 빈 글
     const fields = {
-      word: c.word, pos: c.pos, meanings: c.meanings, target_type: c.target_type, hint1: c.hint1, hint2: c.hint2,
+      word: c.word, pos: c.pos, meanings: c.meanings, target_type: c.target_type, hint1: front.hint1Leak.length ? "" : c.hint1, hint2: c.hint2,
       examples: c.examples, collocations: c.collocations, nuance: c.nuance, derived: c.derived,
       scene: front.scene, hints: front.hints, antonyms: c.antonyms ?? [],
       ...(c.roots ? { roots: c.roots } : {}),
@@ -217,7 +220,9 @@ function main() {
   const { manifest, dbPath, notes } = buildBundle(out);
   console.log(JSON.stringify(manifest, null, 2));
   const fs = manifest.front_stats;
-  console.log(`scene masked ${fs.scene_masked}장 · null ${fs.scene_null}장 · hints 길이 0/1/2/3 = ${fs.hints_len.join("/")}`);
+  console.log(`hints 길이 0/1/2/3 = ${fs.hints_len.join("/")}`);
+  console.log(`앞면 뜻 노출: 장면 뺌 ${fs.scene_null}장 / 힌트 단계 뺌 ${fs.hints_dropped}개(카드 ${fs.hints_dropped_cards}장) / 실마리 비움 ${fs.hint1_blank}장 (전체 ${manifest.counts.notes}장)`);
+  console.log(`힌트가 전부 빠진 카드(hints 빈 배열): ${fs.hints_empty}장`);
   if (opt("--sample")) printSample(dbPath, notes, Number(opt("--sample")), Number(opt("--seed") ?? 1));
 }
 

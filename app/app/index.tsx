@@ -5,13 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { installE2eDebug, isE2e } from '../src/db/debug';
 import { getAppDbs } from '../src/db/open';
 import { userRepo } from '../src/db/user';
-import { isFirstRun } from '../src/home/firstRun';
+import { isFirstRun, levelsWithWords } from '../src/home/firstRun';
 import { buildTodayPlan, START_LEVEL_KEY } from '../src/home/today';
 import { LoadError } from '../src/screens/LoadError';
 import { streakDays, todayCounts, type TodayCounts } from '../src/home/stats';
 import { colors, fonts, radii } from '../src/theme';
 
-interface HomeData { counts: TodayCounts; streak: number; hasDiagnosis: boolean; firstRun: boolean }
+interface HomeData { counts: TodayCounts; streak: number; hasDiagnosis: boolean; firstRun: boolean; oneLevel: boolean }
 
 function QuickButton({ href, label, sub, testID }: { href: Href; label: string; sub?: string; testID: string }) {
   const router = useRouter();
@@ -49,7 +49,8 @@ export default function Home() {
       const firstRun = !isE2e() && isFirstRun({
         hasDiagnosis: plan.hasDiagnosis, logCount: logs.length, startLevel: userRepo(dbs.user).getSetting(START_LEVEL_KEY),
       });
-      if (alive) setData({ counts: todayCounts(plan.ids, plan.cards), streak: streakDays(logs, now), hasDiagnosis: plan.hasDiagnosis, firstRun });
+      const oneLevel = levelsWithWords(dbs.content.all<{ deck_id: string }>("SELECT DISTINCT deck_id FROM note WHERE subject_id = 'en'").map((r) => r.deck_id)).length === 1;
+      if (alive) setData({ counts: todayCounts(plan.ids, plan.cards), streak: streakDays(logs, now), hasDiagnosis: plan.hasDiagnosis, firstRun, oneLevel });
     })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
   }, [retry]));
@@ -63,8 +64,8 @@ export default function Home() {
         <ActivityIndicator color={colors.accent} style={{ alignSelf: 'flex-start', marginVertical: 18 }} />
       ) : data.firstRun ? (
         <>
-          <Text style={s.heroTitle}>{'처음이에요?\n내 수준부터 골라요'}</Text>
-          <Text style={s.heroSub}>수준을 고르면 딱 맞는 단어부터 시작해요</Text>
+          <Text style={s.heroTitle}>{data.oneLevel ? '처음이에요?\n내 자리부터 찾아봐요' : '처음이에요?\n내 수준부터 골라요'}</Text>
+          <Text style={s.heroSub}>{data.oneLevel ? '10문제면 딱 맞는 단어부터 시작해요' : '수준을 고르면 딱 맞는 단어부터 시작해요'}</Text>
         </>
       ) : (
         <>
@@ -78,7 +79,7 @@ export default function Home() {
       )}
       {data?.firstRun ? (
         <Pressable testID="home-first-run" accessibilityRole="link" onPress={() => router.push('/diagnosis')} style={s.cta}>
-          <Text style={s.ctaText}>수준 고르기</Text>
+          <Text style={s.ctaText}>{data.oneLevel ? '시작하기' : '수준 고르기'}</Text>
         </Pressable>
       ) : left || !data ? (
         <Pressable testID="home-start" accessibilityRole="link" onPress={() => router.push('/study')} style={s.cta}>
