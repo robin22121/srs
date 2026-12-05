@@ -1,4 +1,4 @@
-import { streakDays, todayCounts } from './stats';
+import { streakCelebration, streakDays, todayCounts } from './stats';
 import { newUserCard, type UserCard } from '../engine';
 
 // 한국 시각 표기(기기 시간대와 무관). 학습일은 새벽 4시에 바뀐다.
@@ -30,5 +30,23 @@ describe('todayCounts', () => {
   it('복습·새 카드·easy_pool 로 나눈다', () => {
     const cards = [mk('a', 'review'), mk('b', 'new'), mk('c', 'new'), mk('d', 'easy_pool'), mk('e', 'learning')];
     expect(todayCounts(['a', 'b', 'c', 'd', 'e'], cards)).toEqual({ due: 2, fresh: 2, pool: 1, total: 5 });
+  });
+});
+
+describe('streakCelebration', () => {
+  it('3일·7일에 닿으면 표식을 돌려준다', () => {
+    expect(streakCelebration(3, 100, null)).toBe('98:3');
+    expect(streakCelebration(7, 100, '98:3')).toBe('94:7');
+  });
+  it('특별한 날이 아니면 null', () => {
+    expect(streakCelebration(1, 100, null)).toBeNull();
+    expect(streakCelebration(4, 100, null)).toBeNull();
+    expect(streakCelebration(0, 100, null)).toBeNull();
+  });
+  it('같은 날 두 번째 회차·이미 보인 연속 일수는 null', () => {
+    expect(streakCelebration(3, 100, '98:3')).toBeNull();
+  });
+  it('연속이 끊겼다 새로 시작해 같은 일수에 닿으면 다시 보인다', () => {
+    expect(streakCelebration(3, 120, '98:3')).toBe('118:3');
   });
 });

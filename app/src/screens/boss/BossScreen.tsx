@@ -3,7 +3,7 @@
 // 판 상태·다시 도전은 그 주 보스전 기록에서 계산한다(B-3). 6할 이상이면 승리 + 색종이, 미만이면 틀린 단어와 다시 도전 안내.
 import { Link } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { contentRepo } from '../../db/content';
 import { installE2eDebug } from '../../db/debug';
@@ -17,6 +17,7 @@ import type { WordFields } from '../../subjects/english/templates';
 import { colors, fonts, radii } from '../../theme';
 import { uuidV4 } from '../study/session';
 import { LoadError } from '../LoadError';
+import { Confetti } from '../Confetti';
 import { useLoadFailure } from '../../db/autoRetry';
 import { loadBossState, saveBossAnswer, syncBattleCopy, weekBossLogs } from './bossSave';
 
@@ -52,41 +53,6 @@ function phaseOf(fight: Fight, st: BossState): Phase {
   if (!last) return { kind: 'play', play: { round: 1, queue: fight.cardIds } };
   if (!last.finished) return { kind: 'play', play: { round: last.no, queue: st.remaining } };
   return { kind: 'end', state: st, justWon: false };
-}
-
-const CONFETTI_COLORS = ['#E8745A', '#F4DC92', '#72D6AC', '#95A2E0', '#F7C6A3', '#3FB98A'];
-const PIECES = Array.from({ length: 28 }, (_, i) => ({
-  x: (i * 37) % 100, fall: 380 + ((i * 53) % 260), spin: ((i * 71) % 360) - 180, delay: (i % 7) * 0.04, color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-}));
-
-/** 이긴 순간 색종이(짧게). '동작 줄이기' 설정이면 그리지 않는다. */
-function Confetti() {
-  const [show, setShow] = useState(false);
-  const anim = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (!alive || reduce) return;
-      setShow(true);
-      Animated.timing(anim, { toValue: 1, duration: 1800, useNativeDriver: Platform.OS !== 'web' }).start(() => { if (alive) setShow(false); });
-    }).catch(() => {});
-    return () => { alive = false; };
-  }, [anim]);
-  if (!show) return null;
-  return (
-    <View testID="boss-confetti" pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {PIECES.map((p, i) => (
-        <Animated.View key={i} style={[s.piece, {
-          left: `${p.x}%`, backgroundColor: p.color,
-          opacity: anim.interpolate({ inputRange: [0, 0.75, 1], outputRange: [1, 1, 0] }),
-          transform: [
-            { translateY: anim.interpolate({ inputRange: [0, p.delay, 1], outputRange: [0, 0, p.fall] }) },
-            { rotate: anim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${p.spin}deg`] }) },
-          ],
-        }]} />
-      ))}
-    </View>
-  );
 }
 
 export function BossScreen() {
@@ -188,7 +154,7 @@ export function BossScreen() {
         <Pressable testID="boss-reopen" accessibilityRole="button" onPress={() => setRetry((n) => n + 1)} style={s.retryBtn}>
           <Text style={s.retryText}>이번 주 보스 보기</Text>
         </Pressable>
-        <Link href="/place" style={s.homeBtn}>기억의 장소로</Link>
+        <Link href="/place" style={s.homeBtn}>궁전 정원으로</Link>
       </View>
     );
   }
@@ -243,9 +209,9 @@ export function BossScreen() {
               {st.retry === 'next_week' ? '다음 주 보스를 기다려요' : '내일 다시 도전할 수 있어요'}
             </Text>
           ) : null}
-          <Link href="/place" style={s.homeBtn}>기억의 장소로</Link>
+          <Link href="/place" style={s.homeBtn}>궁전 정원으로</Link>
         </ScrollView>
-        {st.won && phase.justWon ? <Confetti /> : null}
+        {st.won && phase.justWon ? <Confetti testID="boss-confetti" /> : null}
       </View>
     );
   }
@@ -342,5 +308,4 @@ const s = StyleSheet.create({
     backgroundColor: colors.surf, color: colors.accentInk, fontSize: 17, fontWeight: '800',
     paddingVertical: 14, paddingHorizontal: 28, borderRadius: radii.button, overflow: 'hidden',
   },
-  piece: { position: 'absolute', top: 0, width: 8, height: 12, borderRadius: 2 },
 });

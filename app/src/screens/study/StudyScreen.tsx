@@ -2,14 +2,14 @@
 // '몰랐다' 카드는 회차 끝에 연습으로 한 번 더(기록 안 함, W5 결정).
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AUTO_SPEAK_EXAMPLE_KEY, makeAutoSpeaker, stop as stopAudio } from '../../audio/player';
 import { contentRepo, type Hook } from '../../db/content';
 import { e2eFieldsPatch, installE2eDebug, isE2e } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
 import { userRepo, type ReviewLog } from '../../db/user';
-import { applyReview, mapRating, startOfStudyDayIso, type Layer, type UserCard } from '../../engine';
+import { applyReview, mapRating, startOfStudyDayIso, studyDay, type Layer, type UserCard } from '../../engine';
 import { BackFace, FrontFace, IntroFace, type CardModel, type CoverKey, type Covers } from '../../subjects/english/CardFaces';
 import {
   buildExampleCloze, buildNuanceChoice, defaultHookId, isCorrectChoice, type Template, type WordFields,
@@ -22,12 +22,38 @@ import {
   type BoxChange, type StudyItem, type StudyStats,
 } from './session';
 import { buildTodayPlan, countNextStudyDay } from '../../home/today';
+import { STREAK_CELEBRATED_KEY, streakCelebration, streakDays } from '../../home/stats';
+import { Confetti } from '../Confetti';
 import { LoadError } from '../LoadError';
 import { useLoadFailure } from '../../db/autoRetry';
 import { SwipeCard, type SwipeCardHandle } from './SwipeCard';
 
 const COACH_SESSIONS = 3;
 const GROWN_SHOWN = 5;
+const COUNT_UP_MS = 800;
+
+/** 완료 화면의 큰 숫자: 0에서 최종값까지 0.8초 올라간다. 보이는 글자만 올라가고 접근성 라벨은 처음부터 최종값. e2e·'동작 줄이기'면 바로 최종값. */
+function DoneCount({ value }: { value: number }) {
+  const [n, setN] = useState(isE2e() ? value : 0);
+  useEffect(() => {
+    if (isE2e()) { setN(value); return; }
+    let alive = true;
+    let raf = 0;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (!alive) return;
+      if (reduce) { setN(value); return; }
+      const t0 = Date.now();
+      const tick = () => {
+        const p = Math.min(1, (Date.now() - t0) / COUNT_UP_MS);
+        setN(Math.round(value * p));
+        if (p < 1 && alive) raf = requestAnimationFrame(tick);
+      };
+      tick();
+    }).catch(() => { if (alive) setN(value); });
+    return () => { alive = false; cancelAnimationFrame(raf); };
+  }, [value]);
+  return <Text testID="done-count" accessibilityLabel={`${value}장`} style={s.doneBigNum}>{`${n}장`}</Text>;
+}
 
 /** 방금 한 평가: 다음 평가·회차 끝·화면 떠남·앱 뒤로 가기 때 저장하고, 되돌리면 버린다(review_log 는 지울 수 없게 보호돼 있다). */
 interface Pending {
@@ -81,6 +107,8 @@ export function StudyScreen() {
   // 이번 회차 평가마다의 상자 변화(완료 화면의 '숲에 새로 자란 것'). 되돌리면 마지막 항목을 뺀다.
   const changes = useRef<BoxChange[]>([]);
   const [doneInfo, setDoneInfo] = useState<{ done: number; noHint: number; missed: number; tomorrow: number } | null>(null);
+  // 이번 회차가 닿은 특별한 연속 일수(3·7·14·30·50·100). 한 번 정해지면 되돌리기 뒤 다시 끝나도 그대로 둔다.
+  const [streakShown, setStreakShown] = useState<number | null>(null);
   const [coach, setCoach] = useState(false);
   // 스와이프 코치 횟수는 화면이 떠 있는 동안 한 번만 올린다(자동 재시도·'다시 시도'로 불러오기가 다시 돌아도)
   const coachCounted = useRef(false);
@@ -259,7 +287,16 @@ export function StudyScreen() {
     const p = pending.current;
     const tomorrow = countNextStudyDay(loaded.dbs, now, p?.state ?? null);
     setDoneInfo({ ...doneCounts(today, p ? { card_id: p.cardId, rating: p.log.rating } : null), tomorrow });
-  }, [finished, loaded]);
+    // 특별한 연속 학습일: 이번 회차 평가(아직 저장 전일 수 있다)를 오늘 기록으로 더해 센다. 표식을 남겨 같은 연속에는 한 번만 보인다.
+    if (streakShown === null) {
+      const ur = userRepo(loaded.dbs.user);
+      const logs = ur.listAllReviewLog().map((r) => r.reviewed_at);
+      logs.push(now.toISOString());
+      const n = streakDays(logs, now);
+      const mark = streakCelebration(n, studyDay(now.getTime()), ur.getSetting(STREAK_CELEBRATED_KEY) ?? null);
+      if (mark) { ur.setSetting(STREAK_CELEBRATED_KEY, mark); setStreakShown(n); }
+    }
+  }, [finished, loaded, streakShown]);
 
   if (saveError) {
     return (
@@ -292,9 +329,10 @@ export function StudyScreen() {
           <Text accessibilityRole="header" style={s.doneTitle}>오늘 학습 끝!</Text>
           <View style={s.doneBig}>
             <Text style={s.doneBigLabel}>오늘</Text>
-            <Text testID="done-count" style={s.doneBigNum}>{doneInfo ? `${doneInfo.done}장` : ' '}</Text>
+            {doneInfo ? <DoneCount value={doneInfo.done} /> : <Text testID="done-count" style={s.doneBigNum}> </Text>}
             <Text style={s.doneBigLabel}>알았어요</Text>
           </View>
+          {streakShown ? <Text testID="done-streak" style={s.doneStreak}>연속 {streakShown}일!</Text> : null}
           <Text testID="done-nohint" style={s.doneSub}>{doneInfo ? `그중 힌트 없이 ${doneInfo.noHint}장` : ' '}</Text>
           <Text testID="done-missed" style={s.doneSub}>
             {!doneInfo ? ' ' : doneInfo.missed > 0 ? `${doneInfo.missed}장은 곧 다시 만나요` : '모두 기억하고 있어요'}
@@ -326,12 +364,13 @@ export function StudyScreen() {
         <View style={s.doneFoot}>
           <Pressable testID="done-forest" accessibilityRole="link" style={s.cta}
             onPress={leave(() => router.push(grown[0] ? `/place?focus=${encodeURIComponent(grown[0].noteId)}` : '/place'))}>
-            <Text style={s.ctaText}>{grown.length > 0 ? '내 숲 보러 가기' : '숲 둘러보기'}</Text>
+            <Text style={s.ctaText}>{grown.length > 0 ? '내 나무 보러 가기' : '정원 둘러보기'}</Text>
           </Pressable>
           <Pressable testID="done-home" accessibilityRole="link" onPress={leave(() => router.replace('/'))} style={s.homeBtn}>
             <Text style={s.homeBtnText}>홈으로</Text>
           </Pressable>
         </View>
+        {streakShown ? <Confetti testID="done-confetti" /> : null}
       </View>
     );
   }
@@ -468,6 +507,7 @@ const s = StyleSheet.create({
   doneBig: { alignItems: 'center' },
   doneBigLabel: { fontSize: fonts.body, color: colors.mute },
   doneBigNum: { fontSize: 56, fontWeight: '800', color: colors.accentInk },
+  doneStreak: { fontSize: fonts.title, fontWeight: '800', color: colors.accentInk },
   doneCard: { alignSelf: 'stretch', backgroundColor: colors.surf, borderRadius: radii.button, padding: 16, gap: 10 },
   doneHead: { fontSize: fonts.body, fontWeight: '800', color: colors.ink },
   grownList: { gap: 8 },

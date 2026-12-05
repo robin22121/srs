@@ -96,7 +96,7 @@ export default function Home() {
       {DIAGNOSIS_ENABLED && data && !data.hasDiagnosis && !data.firstRun ? (
         <QuickButton testID="home-diagnosis" href="/diagnosis" label="진단" sub="10문항으로 내 수준 찾기" />
       ) : null}
-      <QuickButton testID="home-place" href="/place" label="기억의 장소" sub="영어 숲 둘러보기" />
+      <QuickButton testID="home-place" href="/place" label="궁전 정원" sub="자란 나무 둘러보기" />
       {data?.firstRun ? null : <QuickButton testID="home-boss" href="/boss" label="이번 주 보스전" sub="가장 헷갈린 단어" />}
       <QuickButton testID="home-settings" href="/settings" label="설정" sub="하루 새 카드 · 백업" />
     </View>

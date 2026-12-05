@@ -318,14 +318,14 @@ test('완료 화면: 홈으로 → 홈의 오늘 할 일 끝', async ({ page }) 
   await expect(page.getByTestId('home-hero')).toContainText('오늘 할 일 끝', { timeout: 30_000 });
 });
 
-test('완료 화면: 상자가 올라간 단어가 있으면 내 숲 보러 가기가 그 단어를 연다', async ({ page }) => {
+test('완료 화면: 상자가 올라간 단어가 있으면 내 나무 보러 가기가 그 단어를 연다', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   const word = await toLastCard(page, true);
   await page.getByTestId('rate-know').click();
   await expect(page.getByTestId('study-done')).toBeVisible();
   await expect(page.getByTestId('done-grown')).toContainText('evolve');
-  await expect(page.getByTestId('done-forest')).toHaveText('내 숲 보러 가기');
+  await expect(page.getByTestId('done-forest')).toHaveText('내 나무 보러 가기');
   await page.getByTestId('done-forest').click();
   await expect(page.getByTestId('palace-sheet')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('palace-sheet')).toContainText('evolve');
@@ -386,6 +386,27 @@ test('새벽 1시: 어제 저녁 22시 학습을 같은 날로 센다(홈·완�
   await finishSession(page);
   await expect(page.getByTestId('study-done')).toBeVisible();
   await expect(page.getByTestId('done-count')).toHaveText('10장');
+});
+
+// 27번: 연속 3일에 닿은 회차의 완료 화면에서만 색종이와 '연속 3일!'. 같은 날 두 번째 회차에는 다시 안 띄운다.
+test('완료 화면: 연속 3일째 회차에 색종이와 연속 3일!(사흘 시계 조작)', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date('2026-12-07T22:00:00+09:00'));
+  await toLastCard(page);
+  await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-done')).toBeVisible();
+  await expect(page.getByTestId('done-streak')).toHaveCount(0);
+  for (const t of ['2026-12-08T22:00:00+09:00', '2026-12-09T22:00:00+09:00']) {
+    await page.clock.setFixedTime(new Date(t));
+    await page.goto('/study?e2e=1');
+    await expect(page.getByTestId('study-progress')).toBeVisible({ timeout: 30_000 });
+    await finishSession(page);
+    await expect(page.getByTestId('study-done')).toBeVisible();
+  }
+  await expect(page.getByTestId('done-streak')).toHaveText('연속 3일!');
+  await expect(page.getByTestId('done-confetti')).toBeVisible();
+  await page.screenshot({ path: 'test-results/study-done-streak.png' });
 });
 
 test('완료 화면: 작은 화면(320×568)에서도 두 버튼이 보인다', async ({ page }) => {
