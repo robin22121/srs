@@ -1,7 +1,7 @@
 import type { Card } from '../../db/content';
 import type { UserCard } from '../../db/user';
 import {
-  addRatingStats, afterRating, eligibleCards, initialQueue, orderCardsByStartLevel, responseMs, noteUndone, reratePolicy, undoAfterRating, undoRatingStats, uuidV4, writesLog,
+  addRatingStats, afterRating, doneCounts, eligibleCards, grownInSession, undoChange, type BoxChange, initialQueue, orderCardsByStartLevel, responseMs, noteUndone, reratePolicy, undoAfterRating, undoRatingStats, uuidV4, writesLog,
 } from './session';
 
 const card = (note: string, template: string, unlock_box: number): Card => ({
@@ -112,4 +112,39 @@ describe('orderCardsByStartLevel', () => {
 
 test('uuidV4 형식', () => {
   expect(uuidV4()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+});
+
+const ch = (word: string, boxBefore: number, boxAfter: number, wasNew = false): BoxChange => ({ noteId: `n:${word}`, word, boxBefore, boxAfter, wasNew });
+
+describe('grownInSession', () => {
+  it('상자 1→2 는 새싹으로 포함, 변화 없음은 제외', () => {
+    expect(grownInSession([ch('a', 1, 2), ch('b', 2, 2)])).toEqual({ grown: [{ noteId: 'n:a', word: 'a', box: 2 }], planted: 0 });
+  });
+  it('처음 배운 카드는 planted 로만 센다', () => {
+    expect(grownInSession([ch('a', 1, 1, true), ch('b', 1, 2, true), ch('c', 2, 3)])).toEqual({ grown: [{ noteId: 'n:c', word: 'c', box: 3 }], planted: 2 });
+  });
+  it('같은 단어가 두 번 평가돼도 한 번, 가장 높은 상자로', () => {
+    expect(grownInSession([ch('a', 1, 2), ch('a', 2, 3)]).grown).toEqual([{ noteId: 'n:a', word: 'a', box: 3 }]);
+  });
+  it('올라간 폭 큰 순, 같으면 나중 평가 먼저', () => {
+    const r = grownInSession([ch('a', 1, 2), ch('b', 1, 3), ch('c', 2, 3), ch('d', 1, 2)]);
+    expect(r.grown.map((g) => g.word)).toEqual(['b', 'd', 'c', 'a']);
+  });
+  it('되돌린 카드는 목록에서 빠진다', () => {
+    const r = grownInSession(undoChange([ch('a', 1, 2), ch('b', 2, 3)]));
+    expect(r.grown.map((g) => g.word)).toEqual(['a']);
+    expect(undoChange([])).toEqual([]);
+  });
+});
+
+describe('doneCounts', () => {
+  it('몰랐다가 아닌 평가 수와 몰랐다 카드 수(같은 카드는 한 번)', () => {
+    const logs = [{ card_id: 'a', rating: 3 }, { card_id: 'b', rating: 1 }, { card_id: 'b', rating: 1 }, { card_id: 'c', rating: 2 }];
+    expect(doneCounts(logs, null)).toEqual({ done: 2, missed: 1 });
+  });
+  it('쥐고 있는 마지막 평가를 더한다', () => {
+    expect(doneCounts([{ card_id: 'a', rating: 3 }], { card_id: 'b', rating: 4 })).toEqual({ done: 2, missed: 0 });
+    expect(doneCounts([{ card_id: 'a', rating: 3 }], { card_id: 'b', rating: 1 })).toEqual({ done: 1, missed: 1 });
+  });
+  it('기록이 없으면 0', () => expect(doneCounts([], null)).toEqual({ done: 0, missed: 0 }));
 });

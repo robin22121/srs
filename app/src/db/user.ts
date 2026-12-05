@@ -41,6 +41,9 @@ export function userRepo(db: Driver) {
       db.get<{ n: number }>(
         `SELECT COUNT(*) AS n FROM (SELECT card_id FROM review_log WHERE source = 'study'
            GROUP BY card_id HAVING MIN(reviewed_at) >= ?)`, [sinceIso])!.n,
+    /** since(ISO) 이후의 학습(study) 기록의 카드·평가 — 오늘 학습 요약(완료 화면)용. */
+    listStudyRatingsSince: (sinceIso: string) =>
+      db.all<{ card_id: string; rating: 1 | 2 | 3 | 4 }>("SELECT card_id, rating FROM review_log WHERE source = 'study' AND reviewed_at >= ?", [sinceIso]),
     insertDiagnosis: (d: DiagnosisRow) =>
       db.run("INSERT INTO diagnosis (id,taken_at,level_chosen,theta,items_json) VALUES (?,?,?,?,?)",
         [d.id, d.taken_at, d.level_chosen, d.theta, d.items_json]),

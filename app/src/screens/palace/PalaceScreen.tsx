@@ -1,6 +1,6 @@
 // 기억의 장소: 구역 = 덱, 아이템 = note, 성장 단계 = 뜻 카드 상자(stage.ts). 렌더러는 PalaceRenderer 로 교체 가능.
-import { Link } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { contentRepo, type Deck, type Hook } from '../../db/content';
@@ -48,12 +48,26 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
   const [picked, setPicked] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const focused = useRef(false);
 
   useEffect(() => {
     let alive = true;
     getAppDbs().then((dbs) => {
       installE2eDebug(dbs.user, dbs.content);
-      if (alive) setZones(load(dbs));
+      if (!alive) return;
+      const z = load(dbs);
+      setZones(z);
+      // 학습 완료 화면에서 넘어온 단어(focus): 그 단어가 든 구역·묶음을 열고 그 나무를 고른 상태로(한 번만)
+      if (focus && !focused.current) {
+        focused.current = true;
+        const zi = z.findIndex((zone) => zone.notes.some((n) => n.item.noteId === focus));
+        if (zi >= 0) {
+          setZoneIdx(zi);
+          setGrove(Math.floor(z[zi].notes.findIndex((n) => n.item.noteId === focus) / GROVE));
+          setPicked(focus);
+        }
+      }
     }).catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
   }, [retry]);

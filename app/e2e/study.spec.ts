@@ -211,6 +211,7 @@ test('학습 10장 → review_log 10행, 몰랐다 카드는 끝에 연습(기�
   }
   await expect(page.getByTestId('study-done')).toBeVisible();
   expect((await reviewLog(page)).length).toBe(total);
+  for (const id of ['done-count', 'done-missed', 'done-tomorrow', 'done-forest', 'done-home']) await expect(page.getByTestId(id)).toBeVisible();
 });
 
 test('되돌리기: 평가 → 되돌리기 → 같은 단어가 앞면 → 화면을 떠나도 기록 0건', async ({ page }) => {
@@ -242,4 +243,76 @@ test('되돌리지 않고 화면을 떠나면 마지막 평가가 저장된다',
   await page.goto('/settings?e2e=1'); // 페이지 떠남(pagehide)
   await expect(page.getByTestId('backup-export')).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => (await reviewLog(page)).length).toBe(1);
+});
+
+/** 하루 새 카드를 5장으로 줄이고 학습을 시작해, 마지막 카드 앞(앞면)까지 간다. 마지막 카드의 단어를 돌려준다. */
+async function toLastCard(page: Page, seedEvolve = false) {
+  await page.goto('/settings?e2e=1');
+  await expect(page.getByTestId('perday-value')).toHaveText('20장', { timeout: 30_000 });
+  for (let i = 0; i < 3; i++) await page.getByTestId('perday-minus').click();
+  await expect(page.getByTestId('perday-value')).toHaveText('5장');
+  if (seedEvolve) {
+    await page.evaluate(() => (window as unknown as { __srsDebug: { seedUserCard: (i: string, p: object) => void } }).__srsDebug.seedUserCard('en:w:evolve:meaning_recall', {}));
+  }
+  await page.goto('/study?e2e=1');
+  await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
+  const total = Number((await progress(page)).split('/')[1]);
+  for (let i = 1; i < total; i++) {
+    await expect(page.getByTestId('study-progress')).toHaveText(new RegExp(`^${i} / `));
+    await page.getByTestId('rate-know').click();
+  }
+  await expect(page.getByTestId('study-progress')).toHaveText(new RegExp(`^${total} / `));
+  return page.getByTestId('card-word').innerText();
+}
+
+test('완료 화면: 마지막 카드 평가 → 완료 화면 → 되돌리기 → 같은 단어가 앞면', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const word = await toLastCard(page);
+  await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-done')).toBeVisible();
+  for (const id of ['done-count', 'done-missed', 'done-tomorrow', 'done-forest', 'done-home', 'done-grown']) await expect(page.getByTestId(id)).toBeVisible();
+  await expect(page.getByTestId('done-count')).toHaveText('5장');
+  await expect(page.getByTestId('done-missed')).toHaveText('모두 기억하고 있어요');
+  await expect(page.getByTestId('done-tomorrow')).toHaveText('내일 또 만나요');
+  await expect(page.getByTestId('undo-rate')).toBeVisible();
+  await page.screenshot({ path: 'test-results/study-done.png' });
+  await page.getByTestId('undo-rate').click();
+  await expect(page.getByTestId('study-progress')).toHaveText(/^5 \/ 5$/);
+  await expect(page.getByTestId('card-word')).toHaveText(word);
+});
+
+test('완료 화면: 홈으로 → 홈의 오늘 할 일 끝', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await toLastCard(page);
+  await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-done')).toBeVisible();
+  await page.getByTestId('done-home').click();
+  await expect(page.getByTestId('home-hero')).toContainText('오늘 할 일 끝', { timeout: 30_000 });
+});
+
+test('완료 화면: 상자가 올라간 단어가 있으면 내 숲 보러 가기가 그 단어를 연다', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const word = await toLastCard(page, true);
+  await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-done')).toBeVisible();
+  await expect(page.getByTestId('done-grown')).toContainText('evolve');
+  await expect(page.getByTestId('done-forest')).toHaveText('내 숲 보러 가기');
+  await page.getByTestId('done-forest').click();
+  await expect(page.getByTestId('palace-sheet')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('palace-sheet')).toContainText('evolve');
+  expect(word).toBeTruthy();
+});
+
+test('완료 화면: 작은 화면(320×568)에서도 두 버튼이 보인다', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await toLastCard(page);
+  await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-done')).toBeVisible();
+  await expect(page.getByTestId('done-forest')).toBeInViewport();
+  await expect(page.getByTestId('done-home')).toBeInViewport();
+  await page.screenshot({ path: 'test-results/study-done-320.png' });
 });

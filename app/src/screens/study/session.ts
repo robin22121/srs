@@ -75,6 +75,47 @@ export function noteUndone(undone: ReadonlyMap<string, number>, cardId: string, 
   return m;
 }
 
+/** 한 번의 평가가 남긴 상자 변화(완료 화면의 '숲에 새로 자란 것'용). wasNew = 평가 전 상태가 new. */
+export interface BoxChange { noteId: string; word: string; boxBefore: number; boxAfter: number; wasNew: boolean }
+
+/**
+ * 이번 회차에서 상자가 올라간 단어(올라간 폭 큰 순 → 나중 평가 순)와 처음 배운 카드 수.
+ * 처음 배운 카드는 grown 에서 빼고 planted 로만 센다. 같은 단어는 한 번, 가장 높은 상자로.
+ */
+export function grownInSession(changes: readonly BoxChange[]): { grown: { noteId: string; word: string; box: number }[]; planted: number } {
+  const byWord = new Map<string, { noteId: string; box: number; gain: number; last: number }>();
+  let planted = 0;
+  changes.forEach((c, i) => {
+    if (c.wasNew) { planted += 1; return; }
+    if (c.boxAfter <= c.boxBefore) return;
+    const cur = byWord.get(c.word);
+    byWord.set(c.word, {
+      noteId: c.noteId, box: Math.max(cur?.box ?? 0, c.boxAfter), gain: Math.max(cur?.gain ?? 0, c.boxAfter - c.boxBefore), last: i,
+    });
+  });
+  const grown = [...byWord.entries()]
+    .sort((a, b) => b[1].gain - a[1].gain || b[1].last - a[1].last)
+    .map(([word, v]) => ({ noteId: v.noteId, word, box: v.box }));
+  return { grown, planted };
+}
+
+/** 되돌리기: 방금 모은 상자 변화(마지막 항목)를 뺀다. */
+export const undoChange = (changes: readonly BoxChange[]): BoxChange[] => changes.slice(0, -1);
+
+/**
+ * 완료 화면의 '오늘 전체' 수: done = 오늘 '몰랐다'가 아닌 평가 수, missed = 오늘 '몰랐다'로 평가한 적 있는 서로 다른 카드 수.
+ * pending = 아직 저장 전인 마지막 평가(없으면 null). 세는 기준을 바꾸려면 여기만 고친다.
+ */
+export function doneCounts(
+  todayRatings: readonly { card_id: string; rating: number }[], pending: { card_id: string; rating: number } | null,
+): { done: number; missed: number } {
+  const all = pending ? [...todayRatings, pending] : todayRatings;
+  return {
+    done: all.filter((r) => r.rating !== 1).length,
+    missed: new Set(all.filter((r) => r.rating === 1).map((r) => r.card_id)).size,
+  };
+}
+
 /** review_log 를 쓰는 항목인가(연습은 쓰지 않는다). */
 export const writesLog = (item: StudyItem) => !item.practice;
 

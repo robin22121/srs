@@ -1,8 +1,8 @@
 // 학습 화면: engine.buildSession 회차 → 카드(앞 → 힌트1 → 힌트2 → 정답) → 스와이프/버튼 평가 → review_log.
 // '몰랐다' 카드는 회차 끝에 연습으로 한 번 더(기록 안 함, W5 결정).
-import { Link, useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AUTO_SPEAK_EXAMPLE_KEY, makeAutoSpeaker, stop as stopAudio } from '../../audio/player';
 import { contentRepo, type Hook } from '../../db/content';
@@ -14,16 +14,19 @@ import { BackFace, FrontFace, type CardModel } from '../../subjects/english/Card
 import {
   buildExampleCloze, buildNuanceChoice, defaultHookId, isCorrectChoice, type Template, type WordFields,
 } from '../../subjects/english/templates';
-import { colors, fonts, radii } from '../../theme';
+import { boxColors, colors, fonts, radii } from '../../theme';
+import { STAGE_KO } from '../palace/stage';
 import {
-  addRatingStats, afterRating, initialQueue, noteUndone, reratePolicy, responseMs, toDbUserCard, undoAfterRating, undoRatingStats, uuidV4, writesLog,
-  type StudyItem, type StudyStats,
+  addRatingStats, afterRating, doneCounts, grownInSession, initialQueue, noteUndone, reratePolicy, responseMs, startOfLocalDayIso, toDbUserCard,
+  undoAfterRating, undoChange, undoRatingStats, uuidV4, writesLog,
+  type BoxChange, type StudyItem, type StudyStats,
 } from './session';
 import { buildTodayPlan } from '../../home/today';
 import { LoadError } from '../LoadError';
 import { SwipeCard, type SwipeCardHandle } from './SwipeCard';
 
 const COACH_SESSIONS = 3;
+const GROWN_SHOWN = 5;
 
 /** 방금 한 평가: 다음 평가·회차 끝·화면 떠남·앱 뒤로 가기 때 저장하고, 되돌리면 버린다(review_log 는 지울 수 없게 보호돼 있다). */
 interface Pending {
@@ -50,6 +53,7 @@ export function loadModel(dbs: AppDbs, techniques: Map<string, string>, cardId: 
 
 export function StudyScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const pad = { paddingBottom: 24 + insets.bottom, paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right };
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +74,9 @@ export function StudyScreen() {
   const resumeRate = useRef<(() => void) | null>(null);
   const rateRef = useRef<((knewIn: boolean, ratedAt: number) => void) | null>(null);
   const undone = useRef<Map<string, number>>(new Map());
+  // 이번 회차 평가마다의 상자 변화(완료 화면의 '숲에 새로 자란 것'). 되돌리면 마지막 항목을 뺀다.
+  const changes = useRef<BoxChange[]>([]);
+  const [doneInfo, setDoneInfo] = useState<{ done: number; missed: number } | null>(null);
   const [coach, setCoach] = useState(false);
   const shownAt = useRef(0);
   const revealedAt = useRef<number | null>(null);
@@ -200,6 +207,7 @@ export function StudyScreen() {
       setHasPending(true);
       loaded.userCards.set(item.cardId, state);
       setStats((st) => addRatingStats(st, knew));
+      changes.current = [...changes.current, { noteId: model.noteId, word: model.fields.word, boxBefore: prev.box, boxAfter: state.box, wasNew: prev.state === 'new' }];
     }
     setQueue((q) => afterRating(q, idx, knew));
     setIdx((i) => i + 1);
@@ -217,8 +225,18 @@ export function StudyScreen() {
     loaded.userCards.set(p.cardId, p.prev);
     setQueue((q) => undoAfterRating(q, p.idx, p.knew));
     setStats((st) => undoRatingStats(st, p.knew));
+    changes.current = undoChange(changes.current);
     setIdx(p.idx);
   }, [loaded]);
+
+  // 완료 화면이 뜰 때 한 번: 오늘 전체 학습 기록 + 쥐고 있는 마지막 평가로 '외웠어요/다시 만나요' 수를 센다
+  const finished = !!loaded && queue.length > 0 && !item;
+  useEffect(() => {
+    if (!finished || !loaded) { setDoneInfo(null); return; }
+    const today = userRepo(loaded.dbs.user).listStudyRatingsSince(startOfLocalDayIso(new Date()));
+    const p = pending.current;
+    setDoneInfo(doneCounts(today, p ? { card_id: p.cardId, rating: p.log.rating } : null));
+  }, [finished, loaded]);
 
   if (saveError) {
     return (
@@ -231,20 +249,63 @@ export function StudyScreen() {
   if (!loaded) return <View style={[s.root, pad, s.center]}><ActivityIndicator color={colors.accent} /></View>;
 
   if (!item) {
-    return (
-      <View style={[s.root, pad, s.center]} testID="study-done">
-        <Text accessibilityRole="header" style={s.doneTitle}>
-          {queue.length === 0 ? '오늘 할 카드가 없어요' : '오늘 학습 끝!'}
-        </Text>
-        {queue.length > 0 ? (
-          <Text style={s.doneSub}>{stats.logged}장 · 알았다 {stats.knew} · 몰랐다 {stats.again}</Text>
-        ) : null}
-        {hasPending ? (
-          <Pressable testID="undo-rate" accessibilityRole="button" onPress={undo} hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }} style={s.undoBtn}>
-            <Text style={s.undoText}>방금 평가 되돌리기</Text>
+    // 떠나기 전에 쥐고 있는 평가를 저장하고, 성공하면 이동(실패하면 저장 실패 화면)
+    const leave = (go: () => void) => () => { if (flush(true)) go(); };
+    if (queue.length === 0) {
+      return (
+        <View style={[s.root, pad, s.center]} testID="study-done">
+          <Text accessibilityRole="header" style={s.doneTitle}>오늘 할 카드가 없어요</Text>
+          <Pressable testID="done-home" accessibilityRole="link" onPress={leave(() => router.replace('/'))} style={s.homeBtn}>
+            <Text style={s.homeBtnText}>홈으로</Text>
           </Pressable>
-        ) : null}
-        <Link href="/" style={s.homeBtn}>홈으로</Link>
+        </View>
+      );
+    }
+    const { grown, planted } = grownInSession(changes.current);
+    const shown = grown.slice(0, GROWN_SHOWN);
+    return (
+      <View style={[s.root, pad]} testID="study-done">
+        <ScrollView contentContainerStyle={s.doneScroll}>
+          <Text accessibilityRole="header" style={s.doneTitle}>오늘 학습 끝!</Text>
+          <View style={s.doneBig}>
+            <Text style={s.doneBigLabel}>오늘</Text>
+            <Text testID="done-count" style={s.doneBigNum}>{doneInfo?.done ?? 0}장</Text>
+            <Text style={s.doneBigLabel}>외웠어요</Text>
+          </View>
+          <Text testID="done-missed" style={s.doneSub}>
+            {doneInfo && doneInfo.missed > 0 ? `${doneInfo.missed}장은 곧 다시 만나요` : '모두 기억하고 있어요'}
+          </Text>
+          <View style={s.doneCard}>
+            <Text style={s.doneHead}>숲에 새로 자란 것</Text>
+            <View testID="done-grown" style={s.grownList}>
+              {shown.map((g) => (
+                <View key={g.noteId} style={s.grownRow}>
+                  <View style={[s.grownDot, { backgroundColor: boxColors[g.box - 1].tones[0] }]} />
+                  <Text style={s.grownWord}>{g.word}</Text>
+                  <Text style={s.grownStage}>{STAGE_KO[g.box - 1]}</Text>
+                </View>
+              ))}
+              {planted > 0 ? <Text style={s.grownMore}>새로 심은 씨앗 {planted}개</Text> : null}
+              {grown.length > GROWN_SHOWN ? <Text style={s.grownMore}>외 {grown.length - GROWN_SHOWN}개</Text> : null}
+              {grown.length === 0 && planted === 0 ? <Text style={s.grownMore}>숲이 조금 더 짙어졌어요</Text> : null}
+            </View>
+          </View>
+          <Text testID="done-tomorrow" style={s.doneSub}>내일 또 만나요</Text>
+        </ScrollView>
+        <View style={s.doneFoot}>
+          <Pressable testID="done-forest" accessibilityRole="link" style={s.cta}
+            onPress={leave(() => router.push(grown[0] ? `/place?focus=${encodeURIComponent(grown[0].noteId)}` : '/place'))}>
+            <Text style={s.ctaText}>{grown.length > 0 ? '내 숲 보러 가기' : '숲 둘러보기'}</Text>
+          </Pressable>
+          <Pressable testID="done-home" accessibilityRole="link" onPress={leave(() => router.replace('/'))} style={s.homeBtn}>
+            <Text style={s.homeBtnText}>홈으로</Text>
+          </Pressable>
+          {hasPending ? (
+            <Pressable testID="undo-rate" accessibilityRole="button" onPress={undo} style={s.doneUndo}>
+              <Text style={s.undoText}>방금 평가 되돌리기</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
     );
   }
@@ -259,11 +320,18 @@ export function StudyScreen() {
         <View style={s.progress}><View style={[s.progressFill, { width: `${(idx / queue.length) * 100}%` }]} /></View>
         <Text testID="study-progress" style={s.progressLabel}>{pos} / {queue.length}</Text>
       </View>
-      {item.practice ? (
-        <Text testID="practice-badge" style={s.practice}>연습 · 다시 보기(기록 안 함)</Text>
-      ) : (
-        <Text style={s.practiceGhost}>오늘 {mainTotal}장</Text>
-      )}
+      <View style={s.topRow}>
+        {item.practice ? (
+          <Text testID="practice-badge" style={s.practice}>연습 · 다시 보기(기록 안 함)</Text>
+        ) : (
+          <Text style={s.practiceGhost}>오늘 {mainTotal}장</Text>
+        )}
+        {hasPending ? (
+          <Pressable testID="undo-rate" accessibilityRole="button" onPress={undo} style={s.undoTop}>
+            <Text style={s.undoText}>방금 평가 되돌리기</Text>
+          </Pressable>
+        ) : null}
+      </View>
       <View style={s.deck}>
         {model && model.cardId === item.cardId ? (
           <SwipeCard
@@ -290,21 +358,18 @@ export function StudyScreen() {
           />
         ) : null}
       </View>
-      {/* 코치(첫 평가 전)와 '방금 평가 되돌리기'(평가 뒤)는 같은 자리를 쓴다. 자리는 항상 유지해 카드가 출렁이지 않게. */}
-      <View style={s.coachSlot} pointerEvents={hasPending ? 'auto' : 'none'}>
-        {coach && !flipped ? (
-          <View testID="swipe-coach" pointerEvents="none" style={s.coach}>
-            <Text style={s.coachArrow}>←</Text>
-            <Text style={s.coachText}>밀어서 평가</Text>
-            <Text style={s.coachArrow}>→</Text>
-          </View>
-        ) : null}
-        {hasPending ? (
-          <Pressable testID="undo-rate" accessibilityRole="button" onPress={undo} hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }} style={s.undoBtn}>
-            <Text style={s.undoText}>방금 평가 되돌리기</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      {/* 코치 자리는 코치가 켜져 있을 때만(첫 3회차). 켜져 있는 동안은 자리를 유지해 카드가 출렁이지 않게. */}
+      {coach ? (
+        <View style={s.coachSlot} pointerEvents="none">
+          {!flipped ? (
+            <View testID="swipe-coach" style={s.coach}>
+              <Text style={s.coachArrow}>←</Text>
+              <Text style={s.coachText}>밀어서 평가</Text>
+              <Text style={s.coachArrow}>→</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
       <View style={s.rateRow}>
         <Pressable testID="rate-dunno" accessibilityRole="button" accessibilityLabel="몰랐다"
           hitSlop={{ top: 10, bottom: 10 }} onPress={() => cardRef.current?.fly(false)} style={[s.rateBtn, s.rateLeft]}>
@@ -328,10 +393,13 @@ const s = StyleSheet.create({
   progressFill: { height: '100%', borderRadius: radii.pill, backgroundColor: colors.accent },
   progressLabel: { fontSize: 14, fontWeight: '700', color: colors.mute, minWidth: 52, textAlign: 'right' },
   practice: {
-    alignSelf: 'center', marginTop: 10, fontSize: 13, fontWeight: '800', color: colors.warmInk,
+    fontSize: 13, fontWeight: '800', color: colors.warmInk,
     backgroundColor: colors.warmSoft, paddingVertical: 4, paddingHorizontal: 12, borderRadius: radii.pill, overflow: 'hidden',
   },
-  practiceGhost: { alignSelf: 'center', marginTop: 10, fontSize: 13, fontWeight: '700', color: colors.mute, paddingVertical: 4 },
+  topRow: { height: 44, marginTop: 4, alignItems: 'center', justifyContent: 'center' },
+  practiceGhost: { fontSize: 13, fontWeight: '700', color: colors.mute, paddingVertical: 4 },
+  undoTop: { position: 'absolute', right: 0, top: 0, bottom: 0, minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  doneUndo: { minHeight: 44, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   deck: { flex: 1, minHeight: 420, marginTop: 12, marginBottom: 10 },
   foot: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 8 },
   chipBtn: { height: 40, paddingHorizontal: 18, borderRadius: radii.pill, backgroundColor: colors.chip, justifyContent: 'center' },
@@ -350,14 +418,29 @@ const s = StyleSheet.create({
     paddingVertical: 3, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10,
     borderRadius: radii.pill, backgroundColor: 'rgba(30,35,32,.55)',
   },
-  undoBtn: { paddingVertical: 3, paddingHorizontal: 14, borderRadius: radii.pill, backgroundColor: colors.chip },
-  undoText: { fontSize: 12, fontWeight: '800', color: colors.mute },
+  undoText: { fontSize: 13, fontWeight: '800', color: colors.mute },
   coachArrow: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
   coachText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
   doneTitle: { fontSize: fonts.title, fontWeight: '800', color: colors.ink },
   doneSub: { fontSize: fonts.body, color: colors.mute },
-  homeBtn: {
-    backgroundColor: colors.surf, color: colors.accentInk, fontSize: 17, fontWeight: '800',
-    paddingVertical: 14, paddingHorizontal: 28, borderRadius: radii.button, overflow: 'hidden',
+  doneScroll: { alignItems: 'center', gap: 16, paddingVertical: 12 },
+  doneBig: { alignItems: 'center' },
+  doneBigLabel: { fontSize: fonts.body, color: colors.mute },
+  doneBigNum: { fontSize: 56, fontWeight: '800', color: colors.accentInk },
+  doneCard: { alignSelf: 'stretch', backgroundColor: colors.surf, borderRadius: radii.button, padding: 16, gap: 10 },
+  doneHead: { fontSize: fonts.body, fontWeight: '800', color: colors.ink },
+  grownList: { gap: 8 },
+  grownRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  grownDot: { width: 14, height: 14, borderRadius: 7 },
+  grownWord: { fontSize: fonts.body, fontWeight: '700', color: colors.ink },
+  grownStage: { fontSize: 13, color: colors.mute },
+  grownMore: { fontSize: 14, color: colors.mute },
+  doneFoot: { gap: 4, paddingTop: 8 },
+  cta: {
+    height: 60, borderRadius: radii.button, backgroundColor: colors.btnTop, borderBottomWidth: 5,
+    borderColor: colors.btnEdge, alignItems: 'center', justifyContent: 'center',
   },
+  ctaText: { fontSize: 19, fontWeight: '800', color: colors.btnInk },
+  homeBtn: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
+  homeBtnText: { fontSize: 17, fontWeight: '800', color: colors.accentInk },
 });
