@@ -1,6 +1,6 @@
 // 진단 화면: 수준 선택 → 적응형 10문항(4지선다 + 모르겠어요) → 결과 요약 → 학습 시작.
 // 끝나면 diagnosis 행 + source=diagnosis review_log + easy_pool user_card 를 한 트랜잭션으로 저장한다.
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,16 +11,18 @@ import { userRepo, type ReviewLog } from '../../db/user';
 import {
   classifyNotes, DIAG_ITEM_COUNT, DIAG_LEVELS, estimateTheta, nextItem, type DiagLevel, type DiagPoolItem,
 } from '../../engine';
+import { getNewPerDay, START_LEVEL_KEY } from '../../home/today';
 import type { WordFields } from '../../subjects/english/templates';
 import { colors, fonts, radii } from '../../theme';
 import { LoadError } from '../LoadError';
 import { toDbUserCard, uuidV4 } from '../study/session';
 import {
-  meaningCardId, notesToPool, planDiagnosisWrites, toResponses, type DiagChoices, type DiagItemRecord,
+  DIAG_PROGRESS_KEY, meaningCardId, notesToPool, parseDiagProgress, planDiagnosisWrites, serializeDiagProgress, toResponses,
+  type DiagChoices, type DiagItemRecord, type DiagProgress,
 } from './plan';
 
 interface PoolItem extends DiagPoolItem { word: string; choices: DiagChoices }
-interface Loaded { dbs: AppDbs; pool: PoolItem[]; notes: Note[] }
+interface Loaded { dbs: AppDbs; pool: PoolItem[]; notes: Note[]; saved: DiagProgress | null }
 interface Result { theta: number; targets: number; easy: number; later: number }
 
 /** θ̂ 에 사전 평균이 가장 가까운 수준 이름. */
@@ -29,11 +31,14 @@ const levelName = (theta: number) =>
 
 export function DiagnosisScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const pad = { paddingBottom: insets.bottom, paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right };
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [level, setLevel] = useState<DiagLevel | null>(null);
+  const [picked, setPicked] = useState<DiagLevel | null>(null);
+  const [saved, setSaved] = useState<DiagProgress | null>(null);
   const [items, setItems] = useState<DiagItemRecord[]>([]);
   const [current, setCurrent] = useState<PoolItem | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -56,7 +61,8 @@ export function DiagnosisScreen() {
           choices: JSON.parse(d.choices_json) as DiagChoices,
         });
       }
-      if (alive) setLoaded({ dbs, pool, notes });
+      const progress = parseDiagProgress(userRepo(dbs.user).getSetting(DIAG_PROGRESS_KEY), DIAG_LEVELS.map((l) => l.deckId), DIAG_ITEM_COUNT);
+      if (alive) { setLoaded({ dbs, pool, notes, saved: progress }); setSaved(progress); }
     })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
   }, [retry]);
@@ -74,6 +80,18 @@ export function DiagnosisScreen() {
     setItems([]);
     ask(loaded.pool, [], lv.prior);
   }, [loaded, ask]);
+
+  const choose = (lv: DiagLevel) => {
+    if (!loaded) return;
+    userRepo(loaded.dbs.user).setSetting(START_LEVEL_KEY, lv.deckId);
+    setPicked(lv);
+  };
+
+  const restart = () => {
+    if (!loaded) return;
+    loaded.dbs.user.run('DELETE FROM setting WHERE key = ?', [DIAG_PROGRESS_KEY]);
+    setSaved(null);
+  };
 
   const finish = useCallback((lv: DiagLevel, done: DiagItemRecord[], theta: number) => {
     if (!loaded) return;
@@ -93,6 +111,7 @@ export function DiagnosisScreen() {
       for (const l of logs) ur.appendReviewLog(l as ReviewLog);
       for (const u of upserts) ur.upsertUserCard(toDbUserCard(u, finishedAt.toISOString()));
       db.exec('COMMIT');
+      db.run('DELETE FROM setting WHERE key = ?', [DIAG_PROGRESS_KEY]);
     } catch (e) {
       db.exec('ROLLBACK');
       setError(String(e));
@@ -119,24 +138,66 @@ export function DiagnosisScreen() {
     if (done.length >= DIAG_ITEM_COUNT || !ask(loaded.pool, done, theta)) {
       setCurrent(null);
       finish(level, done, theta);
+    } else {
+      userRepo(loaded.dbs.user).setSetting(DIAG_PROGRESS_KEY, serializeDiagProgress(level.deckId, done));
     }
   }, [loaded, level, current, items, ask, finish]);
+
+  const resume = () => {
+    if (!loaded || !saved) return;
+    const lv = DIAG_LEVELS.find((l) => l.deckId === saved.deckId)!;
+    const { theta } = estimateTheta(lv.prior, toResponses(saved.items));
+    setLevel(lv);
+    setItems(saved.items);
+    if (!ask(loaded.pool, saved.items, theta)) finish(lv, saved.items, theta);
+  };
 
   if (error) return <View style={[s.root, pad]}><LoadError message={error} onRetry={() => { setError(null); setRetry((n) => n + 1); }} /></View>;
   if (!loaded) return <View style={[s.root, pad, s.center]}><ActivityIndicator color={colors.accent} /></View>;
 
   if (result) {
+    const perDay = getNewPerDay(userRepo(loaded.dbs.user));
     return (
       <View style={[s.root, pad, s.center]} testID="diag-result">
         <Text accessibilityRole="header" style={s.title}>진단 결과</Text>
         <Text style={s.sub}>추정 수준</Text>
         <Text testID="diag-level" style={s.big}>{levelName(result.theta)}</Text>
         <View style={s.statRow}>
-          <Stat id="diag-targets" label="학습 대상" value={result.targets} />
-          <Stat id="diag-easy" label="쉬운 카드" value={result.easy} />
-          <Stat id="diag-later" label="나중에" value={result.later} />
+          <Stat id="diag-targets" label="지금부터 배울 단어" value={result.targets} />
+          <Stat id="diag-easy" label="이미 아는 단어" value={result.easy} />
+          <Stat id="diag-later" label="나중에 배울 단어" value={result.later} />
         </View>
+        <Text style={[s.mute, s.centerText]}>이미 아는 단어는 가끔만 확인해요. 모르겠다고 하면 다시 배울 단어로 돌아와요.</Text>
+        {perDay > 0 ? <Text style={s.mute}>하루 {perDay}장이면 약 {Math.ceil(result.targets / perDay)}일</Text> : null}
         <Link href="/study" testID="diag-start-study" style={s.primaryBtn}>학습 시작</Link>
+      </View>
+    );
+  }
+
+  if (!level && saved) {
+    return (
+      <View style={[s.root, pad, s.center]}>
+        <Text accessibilityRole="header" style={s.title}>풀던 진단이 있어요 ({saved.items.length}/{DIAG_ITEM_COUNT})</Text>
+        <Pressable testID="diag-resume" accessibilityRole="button" onPress={resume} style={[s.option, s.wide]}>
+          <Text style={s.optionText}>이어서 하기</Text>
+        </Pressable>
+        <Pressable testID="diag-restart" accessibilityRole="button" onPress={restart} style={[s.option, s.wide]}>
+          <Text style={s.optionText}>처음부터</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (!level && picked) {
+    return (
+      <View style={[s.root, pad, s.center]}>
+        <Text accessibilityRole="header" style={s.title}>{picked.name}에서 시작해요</Text>
+        <Pressable testID="diag-go" accessibilityRole="button" onPress={() => start(picked)} style={[s.option, s.wide]}>
+          <Text style={s.optionText}>10문제로 내 자리 찾기 (1분쯤)</Text>
+        </Pressable>
+        <Pressable testID="diag-skip" accessibilityRole="button" onPress={() => router.push('/study')} style={[s.option, s.wide]}>
+          <Text style={s.optionText}>건너뛰고 바로 시작</Text>
+        </Pressable>
       </View>
     );
   }
@@ -148,7 +209,7 @@ export function DiagnosisScreen() {
         <Text style={s.mute}>고른 수준 근처에서 {DIAG_ITEM_COUNT}문제를 내요. 모르면 '모르겠어요'를 눌러 주세요.</Text>
         {DIAG_LEVELS.map((lv) => (
           <Pressable key={lv.deckId} testID={`diag-level-${lv.deckId}`} accessibilityRole="button"
-            onPress={() => start(lv)} style={s.option}>
+            onPress={() => choose(lv)} style={s.option}>
             <Text style={s.optionText}>{lv.name}</Text>
           </Pressable>
         ))}
@@ -180,7 +241,7 @@ function Stat({ id, label, value }: { id: string; label: string; value: number }
   return (
     <View style={s.stat}>
       <Text testID={id} style={s.statValue}>{value}</Text>
-      <Text style={s.mute}>{label}</Text>
+      <Text style={[s.mute, s.statLabel]}>{label}</Text>
     </View>
   );
 }
@@ -200,8 +261,11 @@ const s = StyleSheet.create({
   },
   warm: { backgroundColor: colors.warmSoft, borderColor: colors.warmEdge },
   optionText: { fontSize: 17, fontWeight: '700', color: colors.ink },
-  statRow: { flexDirection: 'row', gap: 12, marginVertical: 8 },
-  stat: { backgroundColor: colors.surf, borderRadius: radii.button, padding: 14, alignItems: 'center', minWidth: 96 },
+  wide: { alignSelf: 'stretch' },
+  centerText: { textAlign: 'center' },
+  statLabel: { fontSize: 13, textAlign: 'center' },
+  statRow: { flexDirection: 'row', gap: 8, marginVertical: 8, alignSelf: 'stretch' },
+  stat: { flex: 1, backgroundColor: colors.surf, borderRadius: radii.button, paddingVertical: 14, paddingHorizontal: 6, alignItems: 'center' },
   statValue: { fontSize: fonts.title, fontWeight: '800', color: colors.ink },
   primaryBtn: {
     backgroundColor: colors.btnTop, color: colors.btnInk, fontSize: 17, fontWeight: '800',

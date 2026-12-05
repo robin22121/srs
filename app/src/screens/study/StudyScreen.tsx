@@ -200,7 +200,7 @@ export function StudyScreen() {
             canKnow={canKnow}
             onRate={rate}
             onSwipeUp={nextHint}
-            front={<FrontFace m={model} hints={hints} picked={picked} onPick={pick} />}
+            front={<FrontFace m={model} hints={hints} picked={picked} onPick={pick} hookId={hookId} />}
             foot={
               <View style={s.foot}>
                 <Pressable testID="hint-btn" accessibilityRole="button" onPress={nextHint} style={s.chipBtn}>

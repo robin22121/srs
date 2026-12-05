@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { nodeDriver, migrateUserDb, userRepo, type ReviewLog } from "../db";
 import { applyReview, newUserCard, Rating, type RatingValue } from "../engine";
-import { exportBackup, hashData, importBackup, parseBackup, PRE_IMPORT_KEY, preImportAt, restorePreImport, wipeUserData } from "./backup";
+import { exportBackup, hashData, importBackup, logsSincePreImport, parseBackup, PRE_IMPORT_KEY, preImportAt, restorePreImport, wipeUserData } from "./backup";
 import { sha256Hex } from "./sha256";
 
 const hasTrigger = (d: ReturnType<typeof nodeDriver>) =>
@@ -160,6 +160,28 @@ test("가져오기 → 되돌리기: 기록 해시가 가져오기 전과 같고
   assert.equal(preImportAt(d), null, "되돌린 뒤 보관본은 지워진다");
   assert.throws(() => restorePreImport(d), /되돌릴 기록이 없어요/);
   assert.equal(u.getSetting("content_bundle_version"), "abc");
+});
+
+test("마지막 내보내기 시각·풀던 진단은 백업에 실리지 않고 가져오기로 지워지지도 않는다", () => {
+  const { d, u } = seededDb();
+  u.setSetting("last_backup_at", "2026-12-01T00:00:00.000Z");
+  u.setSetting("diag_progress", "{}");
+  const file = exportBackup(d, "b");
+  assert.ok(!file.data.setting.some((x) => x.key === "last_backup_at" || x.key === "diag_progress"));
+  importBackup(d, JSON.stringify(file));
+  assert.equal(u.getSetting("last_backup_at"), "2026-12-01T00:00:00.000Z");
+  assert.equal(u.getSetting("diag_progress"), "{}");
+});
+
+test("보관 시각 뒤에 쌓인 학습 기록 수를 센다", () => {
+  const { d, u } = seededDb();
+  assert.equal(logsSincePreImport(d), 0, "보관본이 없으면 0");
+  importBackup(d, JSON.stringify(exportBackup(d, "b")));
+  assert.equal(logsSincePreImport(d), 0, "보관 뒤 기록이 없으면 0");
+  const base = u.listAllReviewLog()[0];
+  u.appendReviewLog({ ...base, id: "after-1", reviewed_at: "2999-01-01T00:00:00.000Z" });
+  u.appendReviewLog({ ...base, id: "after-2", reviewed_at: "2999-01-02T00:00:00.000Z" });
+  assert.equal(logsSincePreImport(d), 2);
 });
 
 test("가져오기가 실패하면 되돌리기 보관본도 생기지 않는다", () => {

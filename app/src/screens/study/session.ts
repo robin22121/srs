@@ -67,6 +67,24 @@ export function orderCardsByDiagnosis<C extends { note_id: string }>(cards: read
   return cards.map((c, i) => ({ c, i })).sort((a, b) => r(a.c) - r(b.c) || a.i - b.i).map(({ c }) => c);
 }
 
+/**
+ * 고른 수준으로 카드 순서 바꾸기: 고른 수준 묶음 → 그 위 수준들(가까운 순) → 그 아래 수준들(가까운 순) → 수준 밖 묶음.
+ * levelDeckIds 는 쉬운 수준부터 어려운 수준 순. 같은 묶음 안에서는 원래 순서. 안정 정렬.
+ */
+export function orderCardsByStartLevel<C extends { note_id: string }>(
+  cards: readonly C[], deckOfNote: ReadonlyMap<string, string>, levelDeckIds: readonly string[], startDeckId: string,
+): C[] {
+  const k = levelDeckIds.indexOf(startDeckId);
+  if (k < 0) return [...cards];
+  const n = levelDeckIds.length;
+  const r = (c: C) => {
+    const i = levelDeckIds.indexOf(deckOfNote.get(c.note_id) ?? '');
+    if (i < 0) return 2 * n + 1;
+    return i >= k ? i - k : n + (k - i);
+  };
+  return cards.map((c, i) => ({ c, i })).sort((a, b) => r(a.c) - r(b.c) || a.i - b.i).map(({ c }) => c);
+}
+
 /** review_log id 용 UUID v4 (기기 로컬 식별용, 암호학적 강도 불필요). */
 export function uuidV4(rand: () => number = Math.random): string {
   const h = '0123456789abcdef';

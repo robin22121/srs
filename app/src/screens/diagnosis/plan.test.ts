@@ -1,6 +1,6 @@
 import { newUserCard, replay, type UserCard } from '../../engine';
 import { orderCardsByDiagnosis } from '../study/session';
-import { classifyFromRow, meaningCardId, planDiagnosisWrites, type DiagItemRecord } from './plan';
+import { classifyFromRow, meaningCardId, parseDiagProgress, planDiagnosisWrites, serializeDiagProgress, type DiagItemRecord } from './plan';
 import type { Note } from '../../db/content';
 
 let n = 0;
@@ -43,5 +43,21 @@ describe('진단 저장 계획', () => {
     expect(cls.targets.map((t) => t.noteId)).toEqual(['z', 'y']);
     const cards = ['x', 'y', 'z'].flatMap((id) => [{ note_id: id, id: `${id}:1` }, { note_id: id, id: `${id}:2` }]);
     expect(orderCardsByDiagnosis(cards, ['z', 'y']).map((c) => c.id)).toEqual(['z:1', 'z:2', 'y:1', 'y:2', 'x:1', 'x:2']);
+  });
+});
+
+describe('진단 중간 저장', () => {
+  const decks = ['en:s0', 'en:s1'];
+  const two = [item('en:w:a', true, '2026-10-22T01:00:00.000Z'), item('en:w:c', false, '2026-10-22T01:00:05.000Z')];
+  it('저장한 것을 그대로 복원한다', () => {
+    expect(parseDiagProgress(serializeDiagProgress('en:s1', two), decks, 10)).toEqual({ deckId: 'en:s1', items: two });
+  });
+  it('없음·깨짐·문항 0개·모르는 수준·다 푼 것은 무시한다', () => {
+    expect(parseDiagProgress(undefined, decks, 10)).toBeNull();
+    expect(parseDiagProgress('{깨짐', decks, 10)).toBeNull();
+    expect(parseDiagProgress(serializeDiagProgress('en:s1', []), decks, 10)).toBeNull();
+    expect(parseDiagProgress(serializeDiagProgress('en:zz', two), decks, 10)).toBeNull();
+    expect(parseDiagProgress(serializeDiagProgress('en:s1', two), decks, 2)).toBeNull();
+    expect(parseDiagProgress(JSON.stringify({ deckId: 'en:s1', items: [{ noteId: 1 }] }), decks, 10)).toBeNull();
   });
 });

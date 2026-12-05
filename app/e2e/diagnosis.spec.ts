@@ -26,6 +26,7 @@ test('수준 선택 → 10문항 → 학습 대상 생성·진단 저장 → 학
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/diagnosis?e2e=1');
   await page.getByTestId('diag-level-en:s1').click();
+  await page.getByTestId('diag-go').click();
 
   for (let i = 0; i < 10; i++) {
     await expect(page.getByTestId('diag-progress')).toHaveText(`${i + 1} / 10`);

@@ -21,6 +21,7 @@ test('뒷면 어근 고리 아래에 같은 어근 블록', async ({ page }) => 
   await page.goto('/study?e2e=1');
   await expect(page.getByTestId('card-word')).toHaveText('participate', { timeout: 30_000 });
   await page.getByTestId('reveal-btn').click();
+  await page.getByTestId('hook-more').click();
   await expect(page.getByTestId('roots-block')).toBeVisible();
   await expect(page.getByText('part(부분)')).toBeVisible();
   await page.waitForTimeout(1000); // 뒤집기 애니메이션 끝

@@ -73,3 +73,35 @@ export function planDiagnosisWrites(input: {
   }
   return { logs, upserts: [...changed.values()] };
 }
+
+/** 풀던 진단을 보관하는 설정 키(기기에만 두고 백업에는 싣지 않는다). */
+export const DIAG_PROGRESS_KEY = 'diag_progress';
+
+/** 풀던 진단: 고른 수준 묶음 id + 지금까지 푼 문항. */
+export interface DiagProgress { deckId: string; items: DiagItemRecord[] }
+
+export const serializeDiagProgress = (deckId: string, items: readonly DiagItemRecord[]): string =>
+  JSON.stringify({ deckId, items });
+
+const isItem = (x: unknown): x is DiagItemRecord => {
+  const o = x as Record<string, unknown> | null;
+  return !!o && typeof o.noteId === 'string' && typeof o.b === 'number' && typeof o.correct === 'boolean'
+    && (o.picked === null || typeof o.picked === 'number') && typeof o.responseMs === 'number'
+    && typeof o.answeredAt === 'string' && typeof o.theta === 'number';
+};
+
+/**
+ * 보관본 → 복원. 형식이 깨졌거나 모르는 수준이거나 문항이 0개·maxItems 이상이면 null(무시).
+ * 문항 수가 maxItems 이상이면 이미 끝난 진단이라 이어 풀 게 없다.
+ */
+export function parseDiagProgress(raw: string | undefined, levelDeckIds: readonly string[], maxItems: number): DiagProgress | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as { deckId?: unknown; items?: unknown };
+    if (typeof o.deckId !== 'string' || !levelDeckIds.includes(o.deckId) || !Array.isArray(o.items)) return null;
+    if (o.items.length < 1 || o.items.length >= maxItems || !o.items.every(isItem)) return null;
+    return { deckId: o.deckId, items: o.items };
+  } catch {
+    return null;
+  }
+}

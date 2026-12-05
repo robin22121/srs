@@ -1,6 +1,6 @@
 import type { Card } from '../../db/content';
 import type { UserCard } from '../../db/user';
-import { afterRating, eligibleCards, initialQueue, responseMs, uuidV4, writesLog } from './session';
+import { afterRating, eligibleCards, initialQueue, orderCardsByStartLevel, responseMs, uuidV4, writesLog } from './session';
 
 const card = (note: string, template: string, unlock_box: number): Card => ({
   id: `${note}:${template}`, note_id: note, template, layer: template.split('_')[0], unlock_box,
@@ -43,6 +43,21 @@ describe('대기열', () => {
 test('응답 시간: 먼저 드러낸 때 기준, 없으면 평가 때', () => {
   expect(responseMs(1000, 2500, 9000)).toBe(1500);
   expect(responseMs(1000, null, 4000)).toBe(3000);
+});
+
+describe('orderCardsByStartLevel', () => {
+  const levels = ['en:s0', 'en:s1', 'en:s2', 'en:s3'];
+  const deckOf = new Map([['a', 'en:s0'], ['b', 'en:s1'], ['c', 'en:s2'], ['c2', 'en:s2'], ['d', 'en:s3'], ['x', 'en:other']]);
+  const cards = ['a', 'b', 'c', 'c2', 'd', 'x'].map((n) => card(n, 'meaning_recall', 1));
+  const notes = (start: string) => orderCardsByStartLevel(cards, deckOf, levels, start).map((c) => c.note_id);
+  test('고른 수준 → 위 수준 → 아래 수준(가까운 순), 수준 밖은 맨 뒤', () => {
+    expect(notes('en:s2')).toEqual(['c', 'c2', 'd', 'b', 'a', 'x']);
+    expect(notes('en:s0')).toEqual(['a', 'b', 'c', 'c2', 'd', 'x']);
+    expect(notes('en:s3')).toEqual(['d', 'c', 'c2', 'b', 'a', 'x']);
+  });
+  test('모르는 수준이면 원래 순서', () => {
+    expect(notes('en:zz')).toEqual(['a', 'b', 'c', 'c2', 'd', 'x']);
+  });
 });
 
 test('uuidV4 형식', () => {

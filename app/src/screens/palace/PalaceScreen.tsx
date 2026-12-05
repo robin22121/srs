@@ -9,6 +9,7 @@ import { getAppDbs, type AppDbs } from '../../db/open';
 import { userRepo } from '../../db/user';
 import type { WordFields } from '../../subjects/english/templates';
 import { boxColors, colors, fonts, radii } from '../../theme';
+import { LoadError } from '../LoadError';
 import { IsoPalace } from './IsoPalace';
 import type { PalaceItem, PalaceRenderer } from './PalaceRenderer';
 import { noteBox, STAGE_KO, stageLabel, type Box } from './stage';
@@ -46,6 +47,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
   const [grove, setGrove] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -54,7 +56,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
       if (alive) setZones(load(dbs));
     }).catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
-  }, []);
+  }, [retry]);
 
   const zone = zones?.[zoneIdx];
   const counts = useMemo(() => {
@@ -67,7 +69,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
   const dueCount = zone?.notes.filter((n) => n.item.due).length ?? 0;
   const sel = zone?.notes.find((n) => n.item.noteId === picked) ?? null;
 
-  if (error) return <View style={s.root}><Text style={s.err}>열기 실패: {error}</Text></View>;
+  if (error) return <View style={s.root}><LoadError message={error} onRetry={() => { setError(null); setRetry((n) => n + 1); }} /></View>;
   if (!zones) return <View style={[s.root, s.center]}><ActivityIndicator color={colors.accent} /></View>;
   if (!zone) return <View style={[s.root, s.center]}><Text style={s.sub}>아직 심을 단어가 없어요</Text></View>;
 
@@ -138,7 +140,6 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
-  err: { color: colors.warmInk, fontSize: fonts.body, padding: 24 },
   scroll: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 220 },
   title: { fontSize: fonts.title, fontWeight: '800', color: colors.ink, paddingHorizontal: 8 },
   sub: { fontSize: fonts.sub, color: colors.mute, paddingHorizontal: 8, marginTop: 2 },

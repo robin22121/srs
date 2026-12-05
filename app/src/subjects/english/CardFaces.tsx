@@ -1,4 +1,5 @@
 // 영어 템플릿 3종의 앞·뒷면 렌더러. 데이터는 templates.ts 의 순수 함수가 만든다.
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { audioFor, play } from '../../audio/player';
 import type { AudioKind } from '../../content/audioMap';
@@ -60,8 +61,8 @@ const HINT_LABEL: Record<WordFields['hints'][number]['kind'], string> = {
 };
 
 export function FrontFace({
-  m, hints, picked, onPick,
-}: { m: CardModel; hints: number; picked: string | null; onPick: (c: string) => void }) {
+  m, hints, picked, onPick, hookId,
+}: { m: CardModel; hints: number; picked: string | null; onPick: (c: string) => void; hookId: string | null }) {
   const f = m.fields;
   return (
     <View style={s.frontBody}>
@@ -108,7 +109,7 @@ export function FrontFace({
         </View>
       ) : null}
       <View style={s.hints}>
-        {m.template === 'meaning_recall' ? (
+        {m.template === 'meaning_recall' && (!m.hooks.length || m.hooks[0].id === hookId) ? (
           <Text testID="hint1" style={s.hint1}>{clueLabel(m.hooks)} · {f.hint1}</Text>
         ) : null}
         {f.hints.slice(0, hints).map((h, i) => (
@@ -148,6 +149,12 @@ export function BackFace({
 }: { m: CardModel; picked: string | null; hookId: string | null; onHook: (id: string) => void }) {
   const f = m.fields;
   const right = m.nuance && picked !== null ? isCorrectChoice(m.nuance, picked) : null;
+  // 자리 순서는 카드를 열 때 고른 고리 기준으로 한 번만 정한다(펼친 뒤 다른 고리를 골라도 안 바뀐다).
+  const openedWith = useRef(hookId);
+  const [expanded, setExpanded] = useState(false);
+  const first = m.hooks.find((h) => h.id === openedWith.current) ?? m.hooks[0];
+  const rest = m.hooks.filter((h) => h !== first);
+  const shown = first ? (expanded ? [first, ...rest] : [first]) : [];
   return (
     <ScrollView style={s.backScroll} contentContainerStyle={s.backBody}>
       {right !== null ? (
@@ -164,7 +171,7 @@ export function BackFace({
         <Text testID="card-meaning" style={s.mean}>{f.meanings.join(', ')}</Text>
       </View>
       <Text style={s.hookK}>암기 고리 · 마음에 드는 고리를 고르세요</Text>
-      {[...m.hooks.filter((h) => h.id === hookId), ...m.hooks.filter((h) => h.id !== hookId)].map((h) => {
+      {shown.map((h) => {
         const on = h.id === hookId;
         return (
           <View key={h.id} style={s.hookWrap}>
@@ -182,6 +189,11 @@ export function BackFace({
           </View>
         );
       })}
+      {rest.length > 0 ? (
+        <Pressable testID="hook-more" accessibilityRole="button" onPress={() => setExpanded((v) => !v)} style={s.hookMore}>
+          <Text style={s.hookMoreText}>{expanded ? '다른 고리 접기' : `다른 고리 보기 (${rest.length})`}</Text>
+        </Pressable>
+      ) : null}
       {f.examples.map((ex, i) => {
         const exCloze = clozeBlank(ex.en, f.word);
         return (
@@ -255,6 +267,8 @@ const s = StyleSheet.create({
   antonyms: { fontSize: 13, fontWeight: '700', color: colors.warmInk },
   hookK: { fontSize: 12, fontWeight: '800', color: colors.accentInk, marginTop: 2 },
   hookWrap: { gap: 6 },
+  hookMore: { alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 4 },
+  hookMoreText: { fontSize: 13, fontWeight: '800', color: colors.accentInk },
   roots: { paddingHorizontal: 12, paddingVertical: 8, gap: 6, borderRadius: 12, backgroundColor: colors.surf2 },
   rootsK: { fontSize: 11, fontWeight: '800', color: colors.mute },
   rootRow: { gap: 4 },

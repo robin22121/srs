@@ -19,7 +19,9 @@ def svg(body):
 
 
 fg = svg(T + "".join(tree + shadow + star) + "</g>")
-mono = svg(T + "".join(re.sub(r'fill="#[0-9A-Fa-f]+"', 'fill="#000000"', p) for p in tree + star) + "</g>")
+# 맞닿은 다각형 사이 이음선이 밝은 줄로 비치지 않게 같은 색 테두리를 더한다
+STROKE = ' stroke="#000000" stroke-width="2" stroke-linejoin="round"/>'
+mono = svg(T + "".join(re.sub(r'fill="#[0-9A-Fa-f]+"', 'fill="#000000"', p)[:-2] + STROKE for p in tree + star) + "</g>")
 bg = svg('<rect width="1024" height="1024" fill="#F5F3EE"/>')
 (SRC / "icon-foreground.svg").write_text(fg, encoding="utf-8")
 (SRC / "icon-monochrome.svg").write_text(mono, encoding="utf-8")

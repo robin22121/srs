@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import manifest from '../../../assets/content/manifest.json';
 import { AUTO_SPEAK_EXAMPLE_KEY } from '../../audio/player';
 import { audioMap } from '../../content/audioMap';
-import { exportBackup, importBackup, parseBackup, preImportAt, restorePreImport, summarize, type BackupSummary } from '../../backup/backup';
+import { exportBackup, importBackup, logsSincePreImport, parseBackup, preImportAt, restorePreImport, summarize, type BackupSummary } from '../../backup/backup';
 import { backupFileName, canCopy, copyBackup, pickBackupText, saveBackup } from '../../backup/io';
 import { installE2eDebug } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
@@ -16,6 +16,7 @@ import { devMenuEnabled } from '../../devMenu';
 import { DEFAULT_NEW_PER_DAY } from '../../engine';
 import { getNewPerDay, NEW_PER_DAY_KEY, NEW_PER_DAY_MAX } from '../../home/today';
 import { colors, fonts, radii } from '../../theme';
+import { LoadError } from '../LoadError';
 
 const STEP = 5;
 const fmt = (b: BackupSummary) => `카드 ${b.cards}장 · 학습 기록 ${b.logs}건 · 진단 ${b.diagnoses}회`;
@@ -43,6 +44,9 @@ export function SettingsScreen() {
   const [prevAt, setPrevAt] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [hasDiag, setHasDiag] = useState(false);
+  const [lostLogs, setLostLogs] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -54,9 +58,10 @@ export function SettingsScreen() {
       setSpeakExample(userRepo(d.user).getSetting(AUTO_SPEAK_EXAMPLE_KEY) === '1');
       setLastBackup(userRepo(d.user).getSetting(LAST_BACKUP_KEY) ?? null);
       setPrevAt(preImportAt(d.user));
+      setHasDiag(!!userRepo(d.user).latestDiagnosis());
     }).catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
-  }, []);
+  }, [retry]);
 
   const report = (ok: boolean, text: string) => setMsg({ ok, text });
   const fail = (e: unknown) => report(false, e instanceof Error ? e.message : String(e));
@@ -129,7 +134,7 @@ export function SettingsScreen() {
     } catch (e) { setRestoring(false); fail(e); }
   };
 
-  if (error) return <View style={s.root}><Text style={s.err}>열기 실패: {error}</Text></View>;
+  if (error) return <View style={s.root}><LoadError message={error} onRetry={() => { setError(null); setRetry((n) => n + 1); }} /></View>;
   if (!dbs) return <View style={[s.root, s.center]}><ActivityIndicator color={colors.accent} /></View>;
 
   const appVersion = Constants.expoConfig?.version ?? '-';
@@ -163,9 +168,19 @@ export function SettingsScreen() {
       ) : null}
 
       <View style={s.card}>
+        <Text style={s.h}>진단</Text>
+        <Text style={s.sub}>10문제로 내 수준을 다시 찾아요. 이미 쉬운 카드로 간 단어는 그대로 두고, 모르겠다고 하면 다시 배울 단어로 돌아와요.</Text>
+        <View style={s.btnRow}>
+          <Pressable testID="settings-rediagnose" accessibilityRole="button" onPress={() => router.push('/diagnosis')} style={[s.btn, s.plain]}>
+            <Text style={s.btnText}>{hasDiag ? '진단 다시 하기' : '진단 하기'}</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={s.card}>
         <Text style={s.h}>백업</Text>
         <Text style={s.sub}>학습 기록과 카드 상태를 파일 하나로 저장해요. 다른 기기로 옮기거나 되돌릴 때 써요.</Text>
-        <Text testID="backup-last" style={s.hint}>{lastBackup ? `마지막 백업: ${localTime(lastBackup)}` : '아직 백업한 적 없어요'}</Text>
+        <Text testID="backup-last" style={s.hint}>{lastBackup ? `마지막 내보내기: ${localTime(lastBackup)}` : '아직 내보낸 적 없어요'}</Text>
         <View style={s.btnRow}>
           <Pressable testID="backup-export" accessibilityRole="button" onPress={doExport} style={[s.btn, s.primary]}>
             <Text style={[s.btnText, { color: colors.btnInk }]}>내보내기</Text>
@@ -197,7 +212,7 @@ export function SettingsScreen() {
         ) : null}
         {prevAt ? (
           <View style={s.btnRow}>
-            <Pressable testID="backup-restore-prev" accessibilityRole="button" onPress={() => setRestoring(true)} style={[s.btn, s.plain]}>
+            <Pressable testID="backup-restore-prev" accessibilityRole="button" onPress={() => { setLostLogs(logsSincePreImport(dbs.user)); setRestoring(true); }} style={[s.btn, s.plain]}>
               <Text style={s.btnText}>가져오기 전으로 되돌리기</Text>
             </Pressable>
             <Text style={s.hint}>보관 시각 {localTime(prevAt)}</Text>
@@ -206,6 +221,8 @@ export function SettingsScreen() {
         {restoring ? (
           <View style={s.confirm} testID="restore-confirm">
             <Text style={s.confirmTitle}>가져오기 전 기록으로 되돌릴까요?</Text>
+            {prevAt ? <Text style={s.sub}>보관 시각 {localTime(prevAt)}</Text> : null}
+            {lostLogs > 0 ? <Text style={s.warn}>그 뒤에 쌓인 학습 기록 {lostLogs}건이 사라져요</Text> : null}
             <Text style={s.warn}>지금 기기의 학습 기록과 카드 상태는 가져오기 전 기록으로 교체돼요.</Text>
             <View style={s.btnRow}>
               <Pressable testID="restore-apply" accessibilityRole="button" onPress={doRestore} style={[s.btn, s.warm]}>
@@ -234,7 +251,6 @@ export function SettingsScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
-  err: { color: colors.warmInk, fontSize: fonts.body, padding: 24 },
   scroll: { padding: 20, paddingBottom: 40, gap: 16 },
   scrollWide: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingTop: 28 },
   card: {

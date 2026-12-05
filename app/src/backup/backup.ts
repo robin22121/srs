@@ -7,7 +7,7 @@ import { sha256Hex } from './sha256';
 
 export const BACKUP_SCHEMA_VERSION = 1;
 /** content.db 설치 상태 표식이라 사용자 데이터가 아니다(백업에 넣지 않고, 가져오기로 지우지도 않는다). */
-const SETTING_EXCLUDED = ['content_bundle_version', 'pre_import_backup'];
+const SETTING_EXCLUDED = ['content_bundle_version', 'pre_import_backup', 'diag_progress', 'last_backup_at'];
 /** 가져오기 직전 기록(백업 JSON 문자열) 보관 키. 백업에 싣지 않고 가져오기로 지우지도 않는다. */
 export const PRE_IMPORT_KEY = 'pre_import_backup';
 
@@ -204,6 +204,13 @@ export function preImportAt(user: Driver): string | null {
   const v = user.get<{ value: string }>('SELECT value FROM setting WHERE key = ?', [PRE_IMPORT_KEY])?.value;
   if (!v) return null;
   try { return (JSON.parse(v) as { exported_at?: string }).exported_at ?? null; } catch { return null; }
+}
+
+/** 보관본 저장 시각 뒤에 쌓인 학습 기록 수(되돌리면 사라지는 기록). 보관본이 없으면 0. */
+export function logsSincePreImport(user: Driver): number {
+  const at = preImportAt(user);
+  if (!at) return 0;
+  return user.get<{ n: number }>('SELECT COUNT(*) AS n FROM review_log WHERE reviewed_at > ?', [at])?.n ?? 0;
 }
 
 /** 가져오기 전 보관본으로 되돌리고 보관본을 지운다(되돌리기의 되돌리기는 없다). */

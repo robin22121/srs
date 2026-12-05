@@ -53,7 +53,8 @@ test('힌트 사다리: evolve 는 1단계 뒤 "정답 보기"', async ({ page }
   // evolve: 힌트 단계 1 (blank)
   await openWithCard(page, 'en:w:evolve:meaning_recall', 'evolve');
   await expect(page.getByTestId('card-scene')).toBeVisible();
-  await expect(page.getByTestId('hint1')).toBeVisible();
+  // evolve 의 기본 고리는 시각화(h2)이고 첫 번째 고리(어근 h1)가 아니므로 실마리 줄은 그리지 않는다
+  await expect(page.getByTestId('hint1')).toHaveCount(0);
   await expect(page.getByTestId('hint2')).toHaveCount(0);
   await expect(page.getByTestId('hint-btn')).toHaveText('힌트 보기');
   await expect(page.getByTestId('reveal-btn')).toBeVisible();
@@ -150,7 +151,7 @@ test('학습 10장 → review_log 10행, 몰랐다 카드는 끝에 연습(기�
   for (const [i, p] of plan.entries()) {
     await expect(page.getByTestId('study-progress')).toHaveText(`${i + 1} / ${total + plan.slice(0, i).filter((x) => !x.knew).length}`);
     // 카드마다 힌트 단계 수가 다르다(hints[] 길이). 남은 단계가 없으면(버튼이 "정답 보기") 멈춘다.
-    await expect(page.getByTestId('hint1')).toBeVisible();
+    await expect(page.getByTestId('card-word')).toBeVisible();
     let opened = 0;
     for (let h = 0; h < p.hints; h++) {
       if ((await page.getByTestId('hint-btn').innerText()).trim() === '정답 보기') break;
@@ -165,9 +166,12 @@ test('학습 10장 → review_log 10행, 몰랐다 카드는 끝에 연습(기�
       // 남은 단계가 없으면 reveal-btn 이 없고 hint-btn 이 "정답 보기"다
       if (await page.getByTestId('reveal-btn').count()) await page.getByTestId('reveal-btn').click();
       else await page.getByTestId('hint-btn').click();
-      const defaultHook = await page.getByTestId('hook-option').nth(0).innerText(); // 고른 고리가 맨 앞
+      await expect(page.getByTestId('hook-option')).toHaveCount(1); // 처음엔 고른 고리 하나만
+      await expect(page.getByTestId('hook-option').nth(0)).toContainText('내 고리');
+      await page.getByTestId('hook-more').click();
       await page.getByTestId('hook-option').nth(1).click();
-      await expect(page.getByTestId('hook-option').nth(0)).not.toHaveText(defaultHook);
+      await expect(page.getByTestId('hook-option').nth(1)).toContainText('내 고리'); // 강조만 옮겨 가고 자리는 그대로
+      await expect(page.getByTestId('hook-option').nth(0)).not.toContainText('내 고리');
       await page.screenshot({ path: 'test-results/study-back.png' });
     }
     await page.getByTestId(p.knew ? 'rate-know' : 'rate-dunno').click();

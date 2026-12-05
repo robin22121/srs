@@ -2,14 +2,16 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { installE2eDebug } from '../src/db/debug';
+import { installE2eDebug, isE2e } from '../src/db/debug';
 import { getAppDbs } from '../src/db/open';
-import { buildTodayPlan } from '../src/home/today';
+import { userRepo } from '../src/db/user';
+import { isFirstRun } from '../src/home/firstRun';
+import { buildTodayPlan, START_LEVEL_KEY } from '../src/home/today';
 import { LoadError } from '../src/screens/LoadError';
 import { streakDays, todayCounts, type TodayCounts } from '../src/home/stats';
 import { colors, fonts, radii } from '../src/theme';
 
-interface HomeData { counts: TodayCounts; streak: number; hasDiagnosis: boolean }
+interface HomeData { counts: TodayCounts; streak: number; hasDiagnosis: boolean; firstRun: boolean }
 
 function QuickButton({ href, label, sub, testID }: { href: Href; label: string; sub?: string; testID: string }) {
   const router = useRouter();
@@ -43,7 +45,11 @@ export default function Home() {
       const now = new Date();
       const plan = buildTodayPlan(dbs, now);
       const logs = dbs.user.all<{ reviewed_at: string }>('SELECT reviewed_at FROM review_log').map((r) => r.reviewed_at);
-      if (alive) setData({ counts: todayCounts(plan.ids, plan.cards), streak: streakDays(logs, now), hasDiagnosis: plan.hasDiagnosis });
+      // e2e(?e2e=1)에서는 첫 실행 화면을 띄우지 않는다(스와이프 코치와 같은 방식).
+      const firstRun = !isE2e() && isFirstRun({
+        hasDiagnosis: plan.hasDiagnosis, logCount: logs.length, startLevel: userRepo(dbs.user).getSetting(START_LEVEL_KEY),
+      });
+      if (alive) setData({ counts: todayCounts(plan.ids, plan.cards), streak: streakDays(logs, now), hasDiagnosis: plan.hasDiagnosis, firstRun });
     })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
   }, [retry]));
@@ -55,6 +61,11 @@ export default function Home() {
     <View style={[s.hero, wide && s.heroWide]}>
       {!data ? (
         <ActivityIndicator color={colors.accent} style={{ alignSelf: 'flex-start', marginVertical: 18 }} />
+      ) : data.firstRun ? (
+        <>
+          <Text style={s.heroTitle}>{'처음이에요?\n내 수준부터 골라요'}</Text>
+          <Text style={s.heroSub}>수준을 고르면 딱 맞는 단어부터 시작해요</Text>
+        </>
       ) : (
         <>
           <Text testID="home-hero" style={s.heroTitle}>{left ? `오늘 ${left}장만\n보면 돼요` : '오늘 할 일 끝!\n내일 또 만나요'}</Text>
@@ -65,7 +76,11 @@ export default function Home() {
           </Text>
         </>
       )}
-      {left || !data ? (
+      {data?.firstRun ? (
+        <Pressable testID="home-first-run" accessibilityRole="link" onPress={() => router.push('/diagnosis')} style={s.cta}>
+          <Text style={s.ctaText}>수준 고르기</Text>
+        </Pressable>
+      ) : left || !data ? (
         <Pressable testID="home-start" accessibilityRole="link" onPress={() => router.push('/study')} style={s.cta}>
           <Text style={s.ctaText}>학습 시작</Text>
         </Pressable>
