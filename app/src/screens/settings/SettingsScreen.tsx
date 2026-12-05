@@ -169,7 +169,7 @@ export function SettingsScreen() {
 
       <View style={s.card}>
         <Text style={s.h}>진단</Text>
-        <Text style={s.sub}>10문제로 내 수준을 다시 찾아요. 이미 쉬운 카드로 간 단어는 그대로 두고, 모르겠다고 하면 다시 배울 단어로 돌아와요.</Text>
+        <Text style={s.sub}>10문제로 내 수준을 다시 찾아요. 이미 아는 단어로 분류된 단어는 그대로 두고, 모르겠다고 하면 다시 배울 단어로 돌아와요.</Text>
         <View style={s.btnRow}>
           <Pressable testID="settings-rediagnose" accessibilityRole="button" onPress={() => router.push('/diagnosis')} style={[s.btn, s.plain]}>
             <Text style={s.btnText}>{hasDiag ? '진단 다시 하기' : '진단 하기'}</Text>

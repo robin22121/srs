@@ -154,7 +154,8 @@ export function BackFace({
   const [expanded, setExpanded] = useState(false);
   const first = m.hooks.find((h) => h.id === openedWith.current) ?? m.hooks[0];
   const rest = m.hooks.filter((h) => h !== first);
-  const shown = first ? (expanded ? [first, ...rest] : [first]) : [];
+  const current = m.hooks.find((h) => h.id === hookId) ?? first;
+  const shown = first ? (expanded ? [first, ...rest] : [current]) : [];
   return (
     <ScrollView style={s.backScroll} contentContainerStyle={s.backBody}>
       {right !== null ? (

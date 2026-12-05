@@ -7,6 +7,8 @@ test('처음 실행 → 수준 고르기 → 건너뛰기 → 학습 첫 카드'
   await expect(page.getByTestId('home-first-run')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('home-hero')).toHaveCount(0);
   await expect(page.getByTestId('home-start')).toHaveCount(0);
+  await expect(page.getByTestId('home-diagnosis')).toHaveCount(0);
+  await expect(page.getByTestId('home-boss')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/first-run-home.png' });
   await page.getByTestId('home-first-run').click();
   await page.getByTestId('diag-level-en:s2').click();

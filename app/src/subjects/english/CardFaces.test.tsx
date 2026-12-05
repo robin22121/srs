@@ -215,3 +215,13 @@ test('앞면: 실마리(hint1)는 고른 고리가 첫 번째 고리일 때만 �
   expect(screen.queryByTestId('hint1')).toBeNull();
   expect(screen.getByTestId('card-word')).toBeTruthy();
 });
+
+test('뒷면: 펼쳐서 둘째 고리를 고르고 접으면 둘째 고리가 보인다', async () => {
+  const { rerender } = await render(<BackFace m={model('meaning_recall')} picked={null} hookId={H1} onHook={() => {}} />);
+  await fireEvent.press(screen.getByTestId('hook-more'));
+  await rerender(<BackFace m={model('meaning_recall')} picked={null} hookId={H2} onHook={() => {}} />);
+  await fireEvent.press(screen.getByTestId('hook-more'));
+  expect(screen.getAllByTestId('hook-option')).toHaveLength(1);
+  expect(screen.getByText('시각화 · 내 고리')).toBeTruthy();
+  expect(screen.getByText('다른 고리 보기 (1)')).toBeTruthy();
+});

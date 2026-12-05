@@ -157,6 +157,7 @@ export function DiagnosisScreen() {
 
   if (result) {
     const perDay = getNewPerDay(userRepo(loaded.dbs.user));
+    const startN = Math.min(result.targets, perDay);
     return (
       <View style={[s.root, pad, s.center]} testID="diag-result">
         <Text accessibilityRole="header" style={s.title}>진단 결과</Text>
@@ -168,8 +169,8 @@ export function DiagnosisScreen() {
           <Stat id="diag-later" label="나중에 배울 단어" value={result.later} />
         </View>
         <Text style={[s.mute, s.centerText]}>이미 아는 단어는 가끔만 확인해요. 모르겠다고 하면 다시 배울 단어로 돌아와요.</Text>
-        {perDay > 0 ? <Text style={s.mute}>하루 {perDay}장이면 약 {Math.ceil(result.targets / perDay)}일</Text> : null}
-        <Link href="/study" testID="diag-start-study" style={s.primaryBtn}>학습 시작</Link>
+        {startN > 0 ? <Text style={s.mute}>오늘은 이 중 {startN}장부터 시작해요</Text> : null}
+        <Link href="/study" replace testID="diag-start-study" style={s.primaryBtn}>학습 시작</Link>
       </View>
     );
   }
@@ -195,7 +196,7 @@ export function DiagnosisScreen() {
         <Pressable testID="diag-go" accessibilityRole="button" onPress={() => start(picked)} style={[s.option, s.wide]}>
           <Text style={s.optionText}>10문제로 내 자리 찾기 (1분쯤)</Text>
         </Pressable>
-        <Pressable testID="diag-skip" accessibilityRole="button" onPress={() => router.push('/study')} style={[s.option, s.wide]}>
+        <Pressable testID="diag-skip" accessibilityRole="button" onPress={() => router.replace('/study')} style={[s.option, s.wide]}>
           <Text style={s.optionText}>건너뛰고 바로 시작</Text>
         </Pressable>
       </View>
