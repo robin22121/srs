@@ -8,11 +8,15 @@
  *   소개(기록 없음) = 첫 노출(위 '처음 보는 카드' 규칙으로 S 시작). 확인(기록) = 평가를 고정 분포로 뽑고 S 는 바꾸지 않는다.
  *   복습 면의 덮인 칸: 알았는데 힌트를 안 쓴 평가도 COVER_OPEN_P 확률로 칸을 열어 '힌트 쓴 뒤'(Hard).
  * learner='old': 소개·확인 없이 새 카드도 바로 평가(새 카드 면 이전 모델).
+ * layers=true: 단어마다 뜻·빈칸·유의어 카드 3장. 층 카드는 앱의 eligibleCards 규칙(뜻 카드 상자 ≥ 열림 상자: 빈칸 2, 유의어 3)으로
+ *   새 카드로 열린다. 층 카드의 기억값(S·쉬움·마지막 본 시각)은 그 단어 뜻 카드와 공유한다고 단순 가정한다.
  */
 import { mapRating, Rating, type SwipeAnswer } from './rules';
 import { applyReview, newUserCard, type ReviewLogRow, type UserCard } from './review';
-import { buildSession } from './queue';
-import { buildStudyQueue, INTRO_GAP } from '../screens/study/session';
+import { buildSession, noteOfCardId } from './queue';
+import { buildStudyQueue, eligibleCards, INTRO_GAP } from '../screens/study/session';
+import type { Card } from '../db/content';
+import type { UserCard as DbUserCard } from '../db/user';
 
 /** 확인 항목의 평가 분포(C0 가정): 몰랐다 / 힌트 쓴 뒤 알았다 / 힌트 없이 알았다. 정답 확률 = 1 - 몰랐다. */
 export const CHECK_DIST = { again: 0.15, hard: 0.25, good: 0.6 } as const;
@@ -40,6 +44,8 @@ export interface SimOptions {
   seed?: number;
   /** 학습자 모델: intro(소개·확인·덮인 칸, 기본) / old(새 카드 면 이전). */
   learner?: 'intro' | 'old';
+  /** 단어당 층 카드(빈칸·유의어)도 넣는다. 기본 꺼짐(뜻 카드만). */
+  layers?: boolean;
 }
 
 export interface DayStat {
@@ -49,6 +55,8 @@ export interface DayStat {
   fresh: number;
   pool: number;
   again: number;
+  /** 그 회차에서 같은 단어(note)의 카드 쌍 수(한 단어 k장이면 k(k-1)/2). */
+  samePairs: number;
 }
 
 export interface SimResult {
@@ -70,8 +78,18 @@ export function simulate(opts: SimOptions = {}): SimResult {
   const uuid = () => `sim-${(++seq).toString().padStart(8, '0')}`;
 
   const intro = (opts.learner ?? 'intro') === 'intro';
+  const layers = opts.layers ?? false;
   const ids = Array.from({ length: N }, (_, i) => `c${String(i).padStart(3, '0')}:meaning_recall`);
-  const cards = new Map<string, UserCard>(ids.map((id) => [id, newUserCard(id)]));
+  // 카드 정의(앱의 eligibleCards 입력). layers 꺼짐이면 뜻 카드뿐.
+  const defs: Card[] = ids.flatMap((id) => {
+    const note = noteOfCardId(id);
+    const kinds: [string, string, number][] = layers
+      ? [['meaning_recall', 'meaning', 1], ['example_cloze', 'example', 2], ['nuance_choice', 'nuance', 3]]
+      : [['meaning_recall', 'meaning', 1]];
+    return kinds.map(([template, layer, unlock_box]) => ({ id: `${note}:${template}`, note_id: note, template, layer, unlock_box }));
+  });
+  const cards = new Map<string, UserCard>(defs.map((d) => [d.id, newUserCard(d.id)]));
+  const baseOf = (id: string) => `${noteOfCardId(id)}:meaning_recall`;
   const ease = new Map(ids.map((id) => [id, 0.5 + 1.3 * rng()]));
   const S = new Map<string, number>();
   const seen = new Map<string, number>();
@@ -116,19 +134,26 @@ export function simulate(opts: SimOptions = {}): SimResult {
 
   for (let day = 0; day < D; day++) {
     const dayStart = START + day * DAY_MS;
-    const session = buildSession({ cards: [...cards.values()], now: new Date(dayStart), newPerDay: opts.newPerDay ?? 20 });
-    const stat: DayStat = { day: day + 1, total: session.length, due: 0, fresh: 0, pool: 0, again: 0 };
+    const input = layers
+      ? eligibleCards(defs, [...cards.values()].filter((c) => c.state !== 'new') as unknown as DbUserCard[])
+      : [...cards.values()];
+    const session = buildSession({ cards: input, now: new Date(dayStart), newPerDay: opts.newPerDay ?? 20 });
+    const perNote = new Map<string, number>();
+    for (const id of session) perNote.set(noteOfCardId(id), (perNote.get(noteOfCardId(id)) ?? 0) + 1);
+    const samePairs = [...perNote.values()].reduce((a, k) => a + (k * (k - 1)) / 2, 0);
+    const stat: DayStat = { day: day + 1, total: session.length, due: 0, fresh: 0, pool: 0, again: 0, samePairs };
     const items = intro ? buildStudyQueue(session, [...cards.values()]) : session.map((cardId) => ({ cardId, kind: 'review' as const }));
     items.forEach(({ cardId: id, kind }, i) => {
       const t = dayStart + i * 15_000;
       const c = cards.get(id)!;
-      const k = ease.get(id)!;
+      const base = baseOf(id);
+      const k = ease.get(base)!;
       if (kind === 'practice') return;
       if (kind === 'intro') {
         // 소개 = 첫 노출(기록 없음)
         stat.fresh++;
-        S.set(id, rng() < 0.25 ? 4 * k : k);
-        seen.set(id, t);
+        S.set(base, rng() < 0.25 ? 4 * k : k);
+        seen.set(base, t);
         return;
       }
       if (kind === 'check') {
@@ -146,15 +171,15 @@ export function simulate(opts: SimOptions = {}): SimResult {
       else stat.due++;
 
       let p: number;
-      if (!S.has(id)) {
+      if (!S.has(base)) {
         p = 0.25;
       } else {
-        p = Math.pow(0.9, (t - seen.get(id)!) / DAY_MS / S.get(id)!);
+        p = Math.pow(0.9, (t - seen.get(base)!) / DAY_MS / S.get(base)!);
       }
       const recalled = rng() < p;
-      if (!S.has(id)) S.set(id, recalled ? 4 * k : k);
-      else S.set(id, recalled ? S.get(id)! * (1 + 1.5 * k) : Math.max(0.5, 0.4 * S.get(id)!));
-      seen.set(id, t);
+      if (!S.has(base)) S.set(base, recalled ? 4 * k : k);
+      else S.set(base, recalled ? S.get(base)! * (1 + 1.5 * k) : Math.max(0.5, 0.4 * S.get(base)!));
+      seen.set(base, t);
 
       let hintsUsed: 0 | 1 | 2 = recalled && rng() > p ? (rng() < 0.5 ? 1 : 2) : 0;
       if (intro && recalled && hintsUsed === 0 && rng() < COVER_OPEN_P) hintsUsed = 1;
@@ -175,6 +200,7 @@ export function formatReport(r: SimResult, opts: SimOptions = {}): string {
   lines.push(`W5 모의 학습: ${opts.cards ?? 200}장 × ${opts.days ?? 60}일, 새 카드 ${opts.newPerDay ?? 20}/일, easy_pool ${opts.easyPoolCards ?? 20}장, seed ${opts.seed ?? 42}`);
   lines.push('학습자 모델: p=0.9^(경과일/S), 맞히면 S*=1+1.5k, 틀리면 S=max(0.5,0.4S), k~U[0.5,1.8], 처음 25% 이미 앎');
   lines.push('규칙: 새 카드 첫 학습 평가 → 다음 학습일(F-11)');
+  if (opts.layers) lines.push('층 카드: 단어당 뜻·빈칸·유의어 3장(뜻 카드 상자 2 이상이면 빈칸, 3 이상이면 유의어가 새 카드로 열림). 층 카드의 기억값(S·쉬움·마지막 본 시각)은 그 단어 뜻 카드와 공유한다고 가정');
   if (intro) {
     lines.push(`새 카드 면(C0): 새 카드는 소개(기록 없음, 첫 노출) → 같은 회차 확인(기록, 소개 뒤 다른 항목 ${INTRO_GAP}개 뒤, 모자라면 회차 끝). `
       + `확인 평가 분포 몰랐다 ${CHECK_DIST.again} / 힌트 쓴 뒤 ${CHECK_DIST.hard} / 힌트 없이 ${CHECK_DIST.good}(정답 ${1 - CHECK_DIST.again}), 확인은 S 를 바꾸지 않음`);

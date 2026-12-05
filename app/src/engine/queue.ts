@@ -1,5 +1,5 @@
 /**
- * 세션 대기열: 기한 지난 복습(학습일 오름차순, 같은 학습일은 고정 섞기) → 새 카드(입력 순, 하루 한도) → 같은 단어 떼기 → easy_pool을 10장 중 1장 섞음.
+ * 세션 대기열: 기한 지난 복습(학습일 오름차순, 같은 학습일은 고정 섞기, 단어당 한 장) → 새 카드(입력 순, 하루 한도, 복습에 든 단어·같은 단어 둘째 장 제외) → easy_pool을 10장 중 1장 섞음.
  * easy_pool 순환 순서 = last_review 오름차순(안 본 카드 먼저) → 맞히면 last_review가 갱신되어 맨 뒤로 간다.
  */
 import { clampNewCards } from './clampNewCards';
@@ -8,8 +8,6 @@ import { isDueOn, studyDay, studyDayOfIso } from './studyDay';
 
 /** 이 간격마다 1장을 easy_pool에서 꺼낸다 (10장 중 1장). */
 export const EASY_POOL_EVERY = 10;
-/** 같은 단어의 카드는 이 장수 안에 다시 나오지 않게 뗀다. */
-export const SAME_NOTE_GAP = 5;
 /** 하루 새 카드 기본 한도. */
 export const DEFAULT_NEW_PER_DAY = 20;
 
@@ -51,18 +49,12 @@ export function noteOfCardId(cardId: string): string {
   return i < 0 ? cardId : cardId.slice(0, i);
 }
 
-/** 앞 SAME_NOTE_GAP장 안에 같은 단어가 있으면 뒤로 미룬다(탐욕). 전부 걸리면 원래 순서대로 낸다. */
-function separateSameNote(ids: readonly string[]): string[] {
-  const rest = [...ids];
-  const out: string[] = [];
-  while (rest.length > 0) {
-    const recent = new Set(out.slice(-SAME_NOTE_GAP).map(noteOfCardId));
-    let k = rest.findIndex((id) => !recent.has(noteOfCardId(id)));
-    if (k < 0) k = 0;
-    out.push(rest.splice(k, 1)[0]);
-  }
-  return out;
-}
+/** 같은 단어 복습 카드끼리 고를 때 카드 종류 순서(뜻 → 빈칸 → 유의어). 모르는 종류는 맨 뒤. */
+const KIND_ORDER = ['meaning_recall', 'example_cloze', 'nuance_choice'];
+const kindRank = (cardId: string) => {
+  const i = KIND_ORDER.indexOf(cardId.slice(cardId.lastIndexOf(':') + 1));
+  return i < 0 ? KIND_ORDER.length : i;
+};
 
 /** 오늘 세션의 card_id 순서. */
 export function buildSession(input: SessionInput): string[] {
@@ -83,12 +75,31 @@ export function buildSession(input: SessionInput): string[] {
         keyOf(a.card_id) - keyOf(b.card_id) ||
         (a.card_id < b.card_id ? -1 : a.card_id > b.card_id ? 1 : 0),
     );
+  // 한 단어당 하루 한 장: 더 밀린 것(학습일이 작은 것), 같으면 카드 종류 순. 남긴 카드는 위 정렬 순서 그대로.
+  const best = new Map<string, UserCard>();
+  for (const c of due) {
+    const n = noteOfCardId(c.card_id);
+    const b = best.get(n);
+    if (!b || studyDayOfIso(c.due!) < studyDayOfIso(b.due!) || (studyDayOfIso(c.due!) === studyDayOfIso(b.due!) && kindRank(c.card_id) < kindRank(b.card_id))) {
+      best.set(n, c);
+    }
+  }
+  const dueOne = due.filter((c) => best.get(noteOfCardId(c.card_id)) === c);
+  const usedNotes = new Set(best.keys());
   const newLimit = clampNewCards(
     (input.newPerDay ?? DEFAULT_NEW_PER_DAY) - (input.newIntroducedToday ?? 0),
     Number.MAX_SAFE_INTEGER,
   );
-  const fresh = input.cards.filter((c) => c.state === 'new').slice(0, newLimit);
-  const main = separateSameNote([...due, ...fresh].map((c) => c.card_id));
+  const fresh: UserCard[] = [];
+  for (const c of input.cards) {
+    if (fresh.length >= newLimit) break;
+    if (c.state !== 'new') continue;
+    const n = noteOfCardId(c.card_id);
+    if (usedNotes.has(n)) continue;
+    usedNotes.add(n);
+    fresh.push(c);
+  }
+  const main = [...dueOne, ...fresh].map((c) => c.card_id);
 
   const pool = easyPoolOrder(input.cards).map((c) => c.card_id);
   const out: string[] = [];

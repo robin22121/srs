@@ -1,4 +1,4 @@
-import { buildSession, easyPoolOrder, noteOfCardId, EASY_POOL_EVERY, SAME_NOTE_GAP } from './queue';
+import { buildSession, easyPoolOrder, noteOfCardId, EASY_POOL_EVERY } from './queue';
 import { newUserCard, type UserCard } from './review';
 
 const NOW = new Date(Date.UTC(2026, 0, 10, 9));
@@ -40,7 +40,7 @@ describe('buildSession', () => {
     expect(after).toEqual(['z', 'x', 'y']);
   });
 
-  describe('복습 고정 섞기·같은 단어 떼기', () => {
+  describe('복습 고정 섞기·한 단어당 하루 한 장', () => {
     const same = (n: number) => Array.from({ length: n }, (_, i) => rev(`en:w:w${String(i).padStart(2, '0')}:meaning_recall`, 0));
     const NEXT = new Date(NOW.getTime() + 86_400_000);
     const ids = (cards: UserCard[], now = NOW) => buildSession({ cards, now });
@@ -59,14 +59,48 @@ describe('buildSession', () => {
       expect(ids(next, NEXT)).not.toEqual(ids(cards));
     });
 
-    it('같은 단어 카드는 SAME_NOTE_GAP장 이상 떨어지고 연달아 나오지 않는다', () => {
-      const cards = [...same(18), rev('en:w:absorb:example_cloze', 0), rev('en:w:absorb:meaning_recall', 0)];
-      const s = ids(cards);
-      expect(s).toHaveLength(20);
-      const a = s.findIndex((x) => x.startsWith('en:w:absorb:'));
-      const b = s.length - 1 - [...s].reverse().findIndex((x) => x.startsWith('en:w:absorb:'));
-      expect(b - a - 1).toBeGreaterThanOrEqual(SAME_NOTE_GAP);
-      s.slice(1).forEach((x, i) => expect(noteOfCardId(x)).not.toBe(noteOfCardId(s[i])));
+    it('같은 단어 뜻·빈칸이 둘 다 오늘 예정이면 더 밀린 것 하나만 나온다', () => {
+      const cards = [rev('en:w:absorb:meaning_recall', 0), rev('en:w:absorb:example_cloze', -1)];
+      expect(ids(cards)).toEqual(['en:w:absorb:example_cloze']);
+    });
+
+    it('밀린 정도가 같으면 뜻 → 빈칸 → 유의어 순으로 하나', () => {
+      const k = (t: string) => rev(`en:w:absorb:${t}`, 0);
+      expect(ids([k('nuance_choice'), k('example_cloze'), k('meaning_recall')])).toEqual(['en:w:absorb:meaning_recall']);
+      expect(ids([k('nuance_choice'), k('example_cloze')])).toEqual(['en:w:absorb:example_cloze']);
+    });
+
+    it('미룬 카드는 날짜가 그대로여서 다음 학습일 회차에 나온다', () => {
+      const cards = [rev('en:w:absorb:meaning_recall', -1), rev('en:w:absorb:example_cloze', 0)];
+      expect(ids(cards)).toEqual(['en:w:absorb:meaning_recall']);
+      // 오늘 뜻 카드를 복습해 날짜가 미래로 갔다고 보면, 미룬 빈칸 카드가 다음 학습일에 후보가 된다
+      const after = [rev('en:w:absorb:meaning_recall', 5), cards[1]];
+      expect(ids(after, NEXT)).toEqual(['en:w:absorb:example_cloze']);
+    });
+
+    it('복습이 든 단어의 새 카드는 오늘 안 나오고 하루 새 카드 수도 깎지 않는다', () => {
+      const cards = [
+        rev('en:w:absorb:meaning_recall', 0), newUserCard('en:w:absorb:example_cloze'),
+        newUserCard('en:w:n1:meaning_recall'), newUserCard('en:w:n2:meaning_recall'),
+      ];
+      expect(buildSession({ cards, now: NOW, newPerDay: 2 })).toEqual(['en:w:absorb:meaning_recall', 'en:w:n1:meaning_recall', 'en:w:n2:meaning_recall']);
+    });
+
+    it('새 카드끼리 같은 단어면 첫 장만 나오고 한도는 실제 장수로 센다', () => {
+      const cards = [
+        newUserCard('en:w:a:meaning_recall'), newUserCard('en:w:a:example_cloze'),
+        newUserCard('en:w:b:meaning_recall'), newUserCard('en:w:c:meaning_recall'),
+      ];
+      expect(buildSession({ cards, now: NOW, newPerDay: 2 })).toEqual(['en:w:a:meaning_recall', 'en:w:b:meaning_recall']);
+    });
+
+    it('회차에 같은 단어 카드가 두 장 이상 없다', () => {
+      const cards = [
+        ...same(10), rev('en:w:absorb:example_cloze', 0), rev('en:w:absorb:meaning_recall', -1), rev('en:w:absorb:nuance_choice', 0),
+        ...Array.from({ length: 30 }, (_, i) => newUserCard(`en:w:n${i % 15}:k${i}`)),
+      ];
+      const notes = ids(cards).map(noteOfCardId);
+      expect(new Set(notes).size).toBe(notes.length);
     });
 
     it('밀린 카드(어제 학습일)가 오늘 것보다 먼저 나온다', () => {
@@ -75,15 +109,8 @@ describe('buildSession', () => {
       expect(s.slice(0, 2).sort()).toEqual(['en:w:old1:meaning_recall', 'en:w:old2:meaning_recall']);
     });
 
-    it('카드 2~3장이 전부 같은 단어여도 끝나고 장수가 유지된다', () => {
-      for (const n of [2, 3]) {
-        const cards = Array.from({ length: n }, (_, i) => rev(`en:w:x:k${i}`, 0));
-        expect(ids(cards).sort()).toEqual(cards.map((c) => c.card_id).sort());
-      }
-    });
-
-    it('새 카드 개수·전체 장수는 떼기 전과 같다', () => {
-      const cards = [...same(6), ...Array.from({ length: 30 }, (_, i) => newUserCard(`en:w:n${i % 15}:k${i}`))];
+    it('새 카드는 서로 다른 단어로 한도(20장)까지 채운다', () => {
+      const cards = [...same(6), ...Array.from({ length: 60 }, (_, i) => newUserCard(`en:w:n${i % 30}:k${i}`))];
       const s = ids(cards);
       expect(s).toHaveLength(6 + 20);
       expect(s.filter((x) => x.startsWith('en:w:n'))).toHaveLength(20);

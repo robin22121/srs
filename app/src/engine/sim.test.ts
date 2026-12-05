@@ -27,4 +27,10 @@ describe('모의 학습 200장 × 60일', () => {
     expect(day1).toHaveLength(20);
     expect(new Set(day1.map((l) => l.card_id)).size).toBe(20);
   });
+
+  it('층 카드 모델: 회차마다 같은 단어 카드가 두 장 이상 없고, 빈칸 카드가 새 카드로 열린다', () => {
+    const r = simulate({ layers: true, cards: 40, days: 30, easyPoolCards: 0 });
+    expect(r.days.every((d) => d.samePairs === 0)).toBe(true);
+    expect([...r.cards.keys()].some((id) => id.endsWith(':example_cloze') && r.cards.get(id)!.state !== 'new')).toBe(true);
+  });
 });
