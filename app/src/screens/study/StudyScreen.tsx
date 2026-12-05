@@ -23,6 +23,7 @@ import {
 } from './session';
 import { buildTodayPlan } from '../../home/today';
 import { LoadError } from '../LoadError';
+import { useLoadFailure } from '../../db/autoRetry';
 import { SwipeCard, type SwipeCardHandle } from './SwipeCard';
 
 const COACH_SESSIONS = 3;
@@ -58,6 +59,7 @@ export function StudyScreen() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const onLoadFail = useLoadFailure(setError, setRetry);
   const [queue, setQueue] = useState<StudyItem[]>([]);
   const [idx, setIdx] = useState(0);
   const [model, setModel] = useState<CardModel | null>(null);
@@ -103,7 +105,7 @@ export function StudyScreen() {
       const speakExample = ur.getSetting(AUTO_SPEAK_EXAMPLE_KEY) === '1';
       setLoaded({ dbs, userCards: new Map(cards.map((c) => [c.card_id, c])), techniques, speakExample });
       setQueue(initialQueue(ids));
-    })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
+    })().catch((e: unknown) => alive && onLoadFail(e));
     return () => { alive = false; stopAudio(); };
   }, [retry]);
 
@@ -269,12 +271,17 @@ export function StudyScreen() {
           <Text accessibilityRole="header" style={s.doneTitle}>오늘 학습 끝!</Text>
           <View style={s.doneBig}>
             <Text style={s.doneBigLabel}>오늘</Text>
-            <Text testID="done-count" style={s.doneBigNum}>{doneInfo?.done ?? 0}장</Text>
+            <Text testID="done-count" style={s.doneBigNum}>{doneInfo ? `${doneInfo.done}장` : ' '}</Text>
             <Text style={s.doneBigLabel}>외웠어요</Text>
           </View>
           <Text testID="done-missed" style={s.doneSub}>
-            {doneInfo && doneInfo.missed > 0 ? `${doneInfo.missed}장은 곧 다시 만나요` : '모두 기억하고 있어요'}
+            {!doneInfo ? ' ' : doneInfo.missed > 0 ? `${doneInfo.missed}장은 곧 다시 만나요` : '모두 기억하고 있어요'}
           </Text>
+          {hasPending ? (
+            <Pressable testID="undo-rate" accessibilityRole="button" onPress={undo} style={s.doneUndo}>
+              <Text style={s.undoText}>방금 평가 되돌리기</Text>
+            </Pressable>
+          ) : null}
           <View style={s.doneCard}>
             <Text style={s.doneHead}>숲에 새로 자란 것</Text>
             <View testID="done-grown" style={s.grownList}>
@@ -300,11 +307,6 @@ export function StudyScreen() {
           <Pressable testID="done-home" accessibilityRole="link" onPress={leave(() => router.replace('/'))} style={s.homeBtn}>
             <Text style={s.homeBtnText}>홈으로</Text>
           </Pressable>
-          {hasPending ? (
-            <Pressable testID="undo-rate" accessibilityRole="button" onPress={undo} style={s.doneUndo}>
-              <Text style={s.undoText}>방금 평가 되돌리기</Text>
-            </Pressable>
-          ) : null}
         </View>
       </View>
     );
@@ -321,11 +323,14 @@ export function StudyScreen() {
         <Text testID="study-progress" style={s.progressLabel}>{pos} / {queue.length}</Text>
       </View>
       <View style={s.topRow}>
-        {item.practice ? (
-          <Text testID="practice-badge" style={s.practice}>연습 · 다시 보기(기록 안 함)</Text>
-        ) : (
-          <Text style={s.practiceGhost}>오늘 {mainTotal}장</Text>
-        )}
+        {/* 되돌리기가 떠 있으면 오른쪽과 겹치지 않게 왼쪽 끝에 붙이고 글자를 줄인다 */}
+        <View style={hasPending ? s.topLeft : undefined}>
+          {item.practice ? (
+            <Text testID="practice-badge" style={s.practice}>{hasPending ? '연습' : '연습 · 다시 보기(기록 안 함)'}</Text>
+          ) : (
+            <Text style={s.practiceGhost}>오늘 {mainTotal}장</Text>
+          )}
+        </View>
         {hasPending ? (
           <Pressable testID="undo-rate" accessibilityRole="button" onPress={undo} style={s.undoTop}>
             <Text style={s.undoText}>방금 평가 되돌리기</Text>
@@ -398,6 +403,7 @@ const s = StyleSheet.create({
   },
   topRow: { height: 44, marginTop: 4, alignItems: 'center', justifyContent: 'center' },
   practiceGhost: { fontSize: 13, fontWeight: '700', color: colors.mute, paddingVertical: 4 },
+  topLeft: { position: 'absolute', left: 0, top: 0, bottom: 0, justifyContent: 'center' },
   undoTop: { position: 'absolute', right: 0, top: 0, bottom: 0, minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   doneUndo: { minHeight: 44, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   deck: { flex: 1, minHeight: 420, marginTop: 12, marginBottom: 10 },

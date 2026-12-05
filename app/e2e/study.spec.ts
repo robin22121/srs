@@ -316,3 +316,25 @@ test('완료 화면: 작은 화면(320×568)에서도 두 버튼이 보인다', 
   await expect(page.getByTestId('done-home')).toBeInViewport();
   await page.screenshot({ path: 'test-results/study-done-320.png' });
 });
+
+for (const w of [390, 320]) {
+  test(`연습 카드: 연습 배지와 되돌리기가 가로로 겹치지 않는다(${w})`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: w, height: 844 });
+    await page.goto('/settings?e2e=1');
+    await expect(page.getByTestId('perday-value')).toBeVisible({ timeout: 30_000 });
+    for (let i = 0; i < 4; i++) await page.getByTestId('perday-minus').click(); // 하루 새 카드 0장
+    await expect(page.getByTestId('perday-value')).toHaveText('0장');
+    await page.evaluate(() => (window as unknown as { __srsDebug: { seedUserCard: (i: string, p: object) => void } }).__srsDebug.seedUserCard('en:w:evolve:meaning_recall', {}));
+    await page.goto('/study?e2e=1');
+    await expect(page.getByTestId('card-word')).toHaveText('evolve', { timeout: 30_000 });
+    await expect(page.getByTestId('study-progress')).toHaveText(/^1 \/ 1$/);
+    await page.getByTestId('rate-dunno').click(); // 마지막 카드를 몰랐다 → 바로 연습 카드
+    await expect(page.getByTestId('practice-badge')).toBeVisible();
+    await expect(page.getByTestId('undo-rate')).toBeVisible();
+    const a = (await page.getByTestId(`practice-badge`).boundingBox())!;
+    const b = (await page.getByTestId('undo-rate').boundingBox())!;
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+    await page.screenshot({ path: `test-results/study-practice-undo-${w}.png` });
+  });
+}

@@ -8,6 +8,7 @@ import { userRepo } from '../src/db/user';
 import { isFirstRun, levelsWithWords } from '../src/home/firstRun';
 import { buildTodayPlan, getNewPerDay, START_LEVEL_KEY } from '../src/home/today';
 import { LoadError } from '../src/screens/LoadError';
+import { useLoadFailure } from '../src/db/autoRetry';
 import { streakDays, todayCounts, type TodayCounts } from '../src/home/stats';
 import { colors, fonts, radii } from '../src/theme';
 
@@ -35,6 +36,7 @@ export default function Home() {
   const [data, setData] = useState<HomeData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const onLoadFail = useLoadFailure(setError, setRetry);
 
   // 학습·진단 뒤 돌아오면 숫자를 다시 센다
   useFocusEffect(useCallback(() => {
@@ -51,7 +53,7 @@ export default function Home() {
       });
       const oneLevel = levelsWithWords(dbs.content.all<{ deck_id: string }>("SELECT DISTINCT deck_id FROM note WHERE subject_id = 'en'").map((r) => r.deck_id)).length === 1;
       if (alive) setData({ counts: todayCounts(plan.ids, plan.cards), streak: streakDays(logs, now), hasDiagnosis: plan.hasDiagnosis, firstRun, oneLevel, newPerDay: getNewPerDay(userRepo(dbs.user)) });
-    })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
+    })().catch((e: unknown) => alive && onLoadFail(e));
     return () => { alive = false; };
   }, [retry]));
 

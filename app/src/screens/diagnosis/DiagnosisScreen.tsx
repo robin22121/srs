@@ -16,6 +16,7 @@ import { getNewPerDay, START_LEVEL_KEY } from '../../home/today';
 import type { WordFields } from '../../subjects/english/templates';
 import { colors, fonts, radii } from '../../theme';
 import { LoadError } from '../LoadError';
+import { useLoadFailure } from '../../db/autoRetry';
 import { toDbUserCard, uuidV4 } from '../study/session';
 import {
   DIAG_PROGRESS_KEY, meaningCardId, notesToPool, parseDiagProgress, planDiagnosisWrites, serializeDiagProgress, toResponses,
@@ -37,6 +38,7 @@ export function DiagnosisScreen() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const onLoadFail = useLoadFailure(setError, setRetry);
   const [level, setLevel] = useState<DiagLevel | null>(null);
   const [picked, setPicked] = useState<DiagLevel | null>(null);
   const [saved, setSaved] = useState<DiagProgress | null>(null);
@@ -64,7 +66,7 @@ export function DiagnosisScreen() {
       }
       const progress = parseDiagProgress(userRepo(dbs.user).getSetting(DIAG_PROGRESS_KEY), DIAG_LEVELS.map((l) => l.deckId), DIAG_ITEM_COUNT);
       if (alive) { setLoaded({ dbs, pool, notes, saved: progress }); setSaved(progress); }
-    })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
+    })().catch((e: unknown) => alive && onLoadFail(e));
     return () => { alive = false; };
   }, [retry]);
 

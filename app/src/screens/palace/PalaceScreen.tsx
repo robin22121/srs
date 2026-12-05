@@ -10,6 +10,7 @@ import { userRepo } from '../../db/user';
 import type { WordFields } from '../../subjects/english/templates';
 import { boxColors, colors, fonts, radii } from '../../theme';
 import { LoadError } from '../LoadError';
+import { useLoadFailure } from '../../db/autoRetry';
 import { IsoPalace } from './IsoPalace';
 import type { PalaceItem, PalaceRenderer } from './PalaceRenderer';
 import { noteBox, STAGE_KO, stageLabel, type Box } from './stage';
@@ -48,6 +49,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
   const [picked, setPicked] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const onLoadFail = useLoadFailure(setError, setRetry);
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const focused = useRef(false);
 
@@ -68,7 +70,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
           setPicked(focus);
         }
       }
-    }).catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
+    }).catch((e: unknown) => alive && onLoadFail(e));
     return () => { alive = false; };
   }, [retry]);
 

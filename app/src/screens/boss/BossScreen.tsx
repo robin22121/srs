@@ -16,6 +16,7 @@ import { defaultHookId, isCorrectChoice } from '../../subjects/english/templates
 import { colors, fonts, radii } from '../../theme';
 import { afterRating, initialQueue, responseMs, toDbUserCard, uuidV4, writesLog, type StudyItem } from '../study/session';
 import { LoadError } from '../LoadError';
+import { useLoadFailure } from '../../db/autoRetry';
 import { loadModel } from '../study/StudyScreen';
 import { SwipeCard, type SwipeCardHandle } from '../study/SwipeCard';
 
@@ -28,6 +29,7 @@ export function BossScreen() {
   const [none, setNone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const onLoadFail = useLoadFailure(setError, setRetry);
   const [queue, setQueue] = useState<StudyItem[]>([]);
   const [idx, setIdx] = useState(0);
   const [hp, setHp] = useState(0);
@@ -83,7 +85,7 @@ export function BossScreen() {
         setHp(0);
       }
       setResult(res);
-    })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
+    })().catch((e: unknown) => alive && onLoadFail(e));
     return () => { alive = false; };
   }, [retry]);
 

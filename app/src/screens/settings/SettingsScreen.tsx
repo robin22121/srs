@@ -17,6 +17,7 @@ import { DEFAULT_NEW_PER_DAY } from '../../engine';
 import { getNewPerDay, NEW_PER_DAY_KEY, NEW_PER_DAY_MAX } from '../../home/today';
 import { colors, fonts, radii } from '../../theme';
 import { LoadError } from '../LoadError';
+import { useLoadFailure } from '../../db/autoRetry';
 
 const STEP = 5;
 const fmt = (b: BackupSummary) => `카드 ${b.cards}장 · 학습 기록 ${b.logs}건 · 진단 ${b.diagnoses}회`;
@@ -45,6 +46,7 @@ export function SettingsScreen() {
   const [restoring, setRestoring] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const onLoadFail = useLoadFailure(setError, setRetry);
   const [hasDiag, setHasDiag] = useState(false);
   const [lostLogs, setLostLogs] = useState(0);
 
@@ -59,7 +61,7 @@ export function SettingsScreen() {
       setLastBackup(userRepo(d.user).getSetting(LAST_BACKUP_KEY) ?? null);
       setPrevAt(preImportAt(d.user));
       setHasDiag(!!userRepo(d.user).latestDiagnosis());
-    }).catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
+    }).catch((e: unknown) => alive && onLoadFail(e));
     return () => { alive = false; };
   }, [retry]);
 
