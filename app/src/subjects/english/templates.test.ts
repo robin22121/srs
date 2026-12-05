@@ -94,9 +94,14 @@ describe('seededShuffle / defaultHookId', () => {
     expect([...out].sort()).toEqual(src);
     expect(src).toEqual([1, 2, 3, 4, 5, 6]);
   });
-  test('저장된 고리가 active 면 그것, 아니면 첫 고리', () => {
-    expect(defaultHookId(['a#h1', 'a#h2'], 'a#h2')).toBe('a#h2');
-    expect(defaultHookId(['a#h1', 'a#h2'], 'a#h9')).toBe('a#h1');
+  test('저장된 고리가 active 면 그것, 없으면 소리 → 장면 → 첫 고리', () => {
+    const root = { id: 'a#h1', technique_id: 'root_affix' };
+    const scene = { id: 'a#h2', technique_id: 'visualization' };
+    const sound = { id: 'a#h3', technique_id: 'keyword_sound' };
+    expect(defaultHookId([root, scene, sound], 'a#h2')).toBe('a#h2'); // 저장된 선택 우선
+    expect(defaultHookId([root, scene, sound], 'a#h9')).toBe('a#h3'); // 소리 있음
+    expect(defaultHookId([root, scene], null)).toBe('a#h2'); // 장면만
+    expect(defaultHookId([root], null)).toBe('a#h1'); // 어근만
     expect(defaultHookId([], null)).toBeNull();
   });
 });

@@ -123,8 +123,9 @@ export function buildNuanceChoice(f: WordFields, seed: string): NuanceChoice | n
 export const isCorrectChoice = (c: NuanceChoice, picked: string) =>
   picked.trim().toLowerCase() === c.correct.trim().toLowerCase();
 
-/** 고르는 고리 기본값: 저장된 선택이 아직 active 면 그것, 아니면 첫 고리. */
-export function defaultHookId(hookIds: readonly string[], chosen: string | null): string | null {
-  if (chosen && hookIds.includes(chosen)) return chosen;
-  return hookIds[0] ?? null;
+/** 고르는 고리 기본값: 저장된 선택이 아직 active 면 그것 → 소리 고리 첫 번째 → 장면 고리 첫 번째 → 첫 고리. */
+export function defaultHookId(hooks: readonly { id: string; technique_id: string }[], chosen: string | null): string | null {
+  if (chosen && hooks.some((h) => h.id === chosen)) return chosen;
+  const pick = (t: string) => hooks.find((h) => h.technique_id === t);
+  return (pick('keyword_sound') ?? pick('visualization') ?? hooks[0])?.id ?? null;
 }

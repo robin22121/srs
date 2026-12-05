@@ -113,7 +113,7 @@ export function simulate(opts: SimOptions = {}): SimResult {
       seen.set(id, t);
 
       const hintsUsed: 0 | 1 | 2 = recalled && rng() > p ? (rng() < 0.5 ? 1 : 2) : 0;
-      const ans: SwipeAnswer = { knew: recalled, hintsUsed, responseMs: Math.round(1000 + rng() * 5000) };
+      const ans: SwipeAnswer = { knew: recalled, hintsUsed, responseMs: Math.round(1000 + rng() * 5000), firstSeen: c.state === 'new' };
       const rating = mapRating(ans);
       if (rating === Rating.Again) stat.again++;
       const r = applyReview(

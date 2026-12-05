@@ -53,7 +53,6 @@ export default function Home() {
 
   const hero = (
     <View style={[s.hero, wide && s.heroWide]}>
-      <Text style={s.kicker}>오늘의 복습</Text>
       {!data ? (
         <ActivityIndicator color={colors.accent} style={{ alignSelf: 'flex-start', marginVertical: 18 }} />
       ) : (
@@ -66,9 +65,11 @@ export default function Home() {
           </Text>
         </>
       )}
-      <Pressable testID="home-start" accessibilityRole="link" onPress={() => router.push(!left && data ? '/place' : '/study')} style={[s.cta, !left && data && s.ctaQuiet]}>
-        <Text style={s.ctaText}>{left || !data ? '학습 시작' : '숲 둘러보기'}</Text>
-      </Pressable>
+      {left || !data ? (
+        <Pressable testID="home-start" accessibilityRole="link" onPress={() => router.push('/study')} style={s.cta}>
+          <Text style={s.ctaText}>학습 시작</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 
@@ -84,7 +85,7 @@ export default function Home() {
   );
 
   return (
-    <ScrollView style={s.root} contentContainerStyle={[s.scroll, wide && s.scrollWide, { paddingTop: (wide ? 64 : 56) + insets.top }]}>
+    <ScrollView style={s.root} contentContainerStyle={[s.scroll, wide && s.scrollWide, { paddingTop: Math.max(wide ? 64 : 56, insets.top + 16) }]}>
       <View style={s.top}>
         <View>
           <Text accessibilityRole="header" style={s.title}>오늘 할 양</Text>
@@ -124,14 +125,12 @@ const s = StyleSheet.create({
     borderBottomWidth: 6, borderColor: colors.edge, boxShadow: `0 22px 40px ${colors.shadow}`,
   },
   heroWide: { padding: 32, paddingBottom: 28 },
-  kicker: { fontSize: 14, color: colors.mute, fontWeight: '600' },
   heroTitle: { fontSize: fonts.heroTitle, fontWeight: '800', color: colors.ink, letterSpacing: -0.6, lineHeight: 39 },
   heroSub: { fontSize: fonts.body, color: colors.mute },
   cta: {
     marginTop: 18, height: 60, borderRadius: radii.button, backgroundColor: colors.btnTop, borderBottomWidth: 5,
     borderColor: colors.btnEdge, alignItems: 'center', justifyContent: 'center',
   },
-  ctaQuiet: { backgroundColor: colors.chip, borderColor: colors.edge },
   ctaText: { fontSize: 19, fontWeight: '800', color: colors.btnInk },
   quickCol: { gap: 12 },
   quick: {

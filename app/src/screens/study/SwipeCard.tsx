@@ -25,6 +25,11 @@ interface Props {
   foot?: ReactNode;
 }
 
+/** 가려진 면은 화면 읽기(iOS·Android·웹)에서도 숨긴다. */
+const hide = (on: boolean) => on
+  ? { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const, 'aria-hidden': true }
+  : {};
+
 export function SwipeCard({ ref, flipped, canKnow, onRate, onSwipeUp, front, back, foot }: Props) {
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
@@ -92,11 +97,11 @@ export function SwipeCard({ ref, flipped, canKnow, onRate, onSwipeUp, front, bac
   return (
     <GestureDetector gesture={pan}>
       <Animated.View testID="study-card" style={[st.wrap, outer]}>
-        <Animated.View style={[st.face, frontStyle]} pointerEvents={flipped ? 'none' : 'auto'}>
+        <Animated.View style={[st.face, frontStyle]} pointerEvents={flipped ? 'none' : 'auto'} {...hide(flipped)}>
           {front}
           {foot}
         </Animated.View>
-        <Animated.View style={[st.face, backStyle]} pointerEvents={flipped ? 'auto' : 'none'}>
+        <Animated.View style={[st.face, backStyle]} pointerEvents={flipped ? 'auto' : 'none'} {...hide(!flipped)}>
           {back}
         </Animated.View>
         <Animated.View pointerEvents="none" style={[st.stamp, st.stampYes, yes]}>

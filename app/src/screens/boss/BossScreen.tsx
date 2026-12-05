@@ -50,9 +50,14 @@ export function BossScreen() {
       installE2eDebug(dbs.user, dbs.content);
       const ur = userRepo(dbs.user);
       const now = new Date();
+      const thisWeekStart = isoWeekStart(isoWeekId(now));
+      const thisWeekEnd = new Date(thisWeekStart.getFullYear(), thisWeekStart.getMonth(), thisWeekStart.getDate() + 7);
       const opened = openWeeklyBattle(
-        { getBattle: ur.getBossBattle, insertBattle: ur.insertBossBattle },
-        { logs: ur.listAllReviewLog(), userCards: ur.listUserCards() },
+        { getBattle: ur.getBossBattle, insertBattle: ur.insertBossBattle, updateBattleCards: ur.updateBossBattleCards },
+        {
+          logs: ur.listAllReviewLog(), userCards: ur.listUserCards(),
+          weekBossLogCount: ur.listBossLogsBetween(thisWeekStart.toISOString(), thisWeekEnd.toISOString()).length,
+        },
         now,
       );
       if (!alive) return;
@@ -89,7 +94,7 @@ export function BossScreen() {
     const m = loadModel(fight.dbs, fight.techniques, item.cardId);
     setModel(m);
     setHints(0); setFlipped(false); setPicked(null);
-    setHookId(defaultHookId(m.hooks.map((h) => h.id), fight.userCards.get(item.cardId)?.chosen_hook_id ?? null));
+    setHookId(defaultHookId(m.hooks, fight.userCards.get(item.cardId)?.chosen_hook_id ?? null));
     shownAt.current = Date.now();
     revealedAt.current = null;
   }, [fight, item, idx]);
@@ -111,7 +116,7 @@ export function BossScreen() {
     if (writesLog(item)) {
       const hintsUsed = Math.min(hints, MAX_HINTS) as 0 | 1 | 2;
       const ms = responseMs(shownAt.current, revealedAt.current, ratedAt);
-      const rating = mapRating({ knew, hintsUsed, responseMs: ms });
+      const rating = mapRating({ knew, hintsUsed, responseMs: ms, firstSeen: fight.userCards.get(item.cardId)!.state === 'new' });
       const prev = fight.userCards.get(item.cardId)!;
       const { state, log } = applyReview(prev, {
         card_id: item.cardId, hook_id: hookId, layer: model.layer, rating, hints_used: hintsUsed, response_ms: ms, source: 'boss',

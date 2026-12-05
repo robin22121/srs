@@ -17,13 +17,15 @@ export interface SwipeAnswer {
   knew: boolean;
   hintsUsed: 0 | 1 | 2;
   responseMs: number;
+  /** 처음 보는 카드(상태 new)인가. 처음 보는 카드는 Easy 없이 Good까지만. */
+  firstSeen: boolean;
 }
 
-/** 몰랐다→Again / 힌트2·힌트1 후 알았다→Hard / 힌트 없이→Good / 힌트 없이 3초 미만→Easy. */
+/** 몰랐다→Again / 힌트2·힌트1 후 알았다→Hard / 힌트 없이→Good / 힌트 없이 3초 미만→Easy(처음 보는 카드는 Good). */
 export function mapRating(a: SwipeAnswer): RatingValue {
   if (!a.knew) return Rating.Again;
   if (a.hintsUsed > 0) return Rating.Hard;
-  return a.responseMs < EASY_MAX_RESPONSE_MS ? Rating.Easy : Rating.Good;
+  return !a.firstSeen && a.responseMs < EASY_MAX_RESPONSE_MS ? Rating.Easy : Rating.Good;
 }
 
 /** 상자 경계(일): stability <3→1, <10→2, <30→3, ≥30→4. */

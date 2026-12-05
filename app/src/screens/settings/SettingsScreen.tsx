@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import manifest from '../../../assets/content/manifest.json';
 import { AUTO_SPEAK_EXAMPLE_KEY } from '../../audio/player';
 import { audioMap } from '../../content/audioMap';
-import { exportBackup, importBackup, parseBackup, summarize, type BackupSummary } from '../../backup/backup';
+import { exportBackup, importBackup, parseBackup, preImportAt, restorePreImport, summarize, type BackupSummary } from '../../backup/backup';
 import { backupFileName, canCopy, copyBackup, pickBackupText, saveBackup } from '../../backup/io';
 import { installE2eDebug } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
@@ -19,6 +19,7 @@ import { colors, fonts, radii } from '../../theme';
 
 const STEP = 5;
 const fmt = (b: BackupSummary) => `카드 ${b.cards}장 · 학습 기록 ${b.logs}건 · 진단 ${b.diagnoses}회`;
+const LAST_BACKUP_KEY = 'last_backup_at';
 
 /** ISO 시각 → 기기 현지 시각 "년-월-일 시:분". */
 const localTime = (iso: string) => {
@@ -38,6 +39,9 @@ export function SettingsScreen() {
   const [speakExample, setSpeakExample] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [lastBackup, setLastBackup] = useState<string | null>(null);
+  const [prevAt, setPrevAt] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,6 +52,8 @@ export function SettingsScreen() {
       setDbs(d);
       setPerDay(getNewPerDay(userRepo(d.user)));
       setSpeakExample(userRepo(d.user).getSetting(AUTO_SPEAK_EXAMPLE_KEY) === '1');
+      setLastBackup(userRepo(d.user).getSetting(LAST_BACKUP_KEY) ?? null);
+      setPrevAt(preImportAt(d.user));
     }).catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
   }, []);
@@ -70,17 +76,24 @@ export function SettingsScreen() {
 
   const backupText = () => JSON.stringify(exportBackup(dbs!.user, manifest.bundle_version));
 
+  const markBackedUp = () => {
+    const at = new Date().toISOString();
+    userRepo(dbs!.user).setSetting(LAST_BACKUP_KEY, at);
+    setLastBackup(at);
+  };
+
   const doExport = async () => {
     try {
       const text = backupText();
       const info = summarize(JSON.parse(text));
-      await saveBackup(text, backupFileName());
-      report(true, `내보냈어요: ${fmt(info)}`);
+      const how: string = await saveBackup(text, backupFileName());
+      markBackedUp();
+      report(true, how === 'shared' ? '공유 창을 열었어요 — 저장할 곳을 골라 주세요' : `내보냈어요: ${fmt(info)}`);
     } catch (e) { fail(e); }
   };
 
   const doCopy = async () => {
-    try { await copyBackup(backupText()); report(true, '백업 내용을 클립보드에 복사했어요'); } catch (e) { fail(e); }
+    try { await copyBackup(backupText()); markBackedUp(); report(true, '백업 내용을 클립보드에 복사했어요'); } catch (e) { fail(e); }
   };
 
   const doPick = async () => {
@@ -98,8 +111,22 @@ export function SettingsScreen() {
       const info = importBackup(dbs.user, pending.text);
       setPerDay(getNewPerDay(userRepo(dbs.user)));
       setPending(null);
-      report(true, `가져왔어요: ${fmt(info)}`);
+      setLastBackup(userRepo(dbs.user).getSetting(LAST_BACKUP_KEY) ?? null);
+      setPrevAt(preImportAt(dbs.user));
+      report(true, `가져왔어요: ${fmt(info)}${info.recalculated > 0 ? ` · ${info.recalculated}장의 복습 일정을 다시 계산했어요` : ''}`);
     } catch (e) { setPending(null); fail(e); }
+  };
+
+  const doRestore = () => {
+    if (!dbs) return;
+    try {
+      const info = restorePreImport(dbs.user);
+      setPerDay(getNewPerDay(userRepo(dbs.user)));
+      setLastBackup(userRepo(dbs.user).getSetting(LAST_BACKUP_KEY) ?? null);
+      setPrevAt(preImportAt(dbs.user));
+      setRestoring(false);
+      report(true, `가져오기 전 기록으로 되돌렸어요: ${fmt(info)}`);
+    } catch (e) { setRestoring(false); fail(e); }
   };
 
   if (error) return <View style={s.root}><Text style={s.err}>열기 실패: {error}</Text></View>;
@@ -138,6 +165,7 @@ export function SettingsScreen() {
       <View style={s.card}>
         <Text style={s.h}>백업</Text>
         <Text style={s.sub}>학습 기록과 카드 상태를 파일 하나로 저장해요. 다른 기기로 옮기거나 되돌릴 때 써요.</Text>
+        <Text testID="backup-last" style={s.hint}>{lastBackup ? `마지막 백업: ${localTime(lastBackup)}` : '아직 백업한 적 없어요'}</Text>
         <View style={s.btnRow}>
           <Pressable testID="backup-export" accessibilityRole="button" onPress={doExport} style={[s.btn, s.primary]}>
             <Text style={[s.btnText, { color: colors.btnInk }]}>내보내기</Text>
@@ -155,13 +183,35 @@ export function SettingsScreen() {
           <View style={s.confirm} testID="import-confirm">
             <Text style={s.confirmTitle}>이 백업으로 바꿀까요?</Text>
             <Text style={s.sub}>{fmt(pending.info)}</Text>
-            <Text style={s.sub}>저장 시각 {localTime(pending.info.exportedAt)} </Text>
+            <Text style={s.sub}>저장 시각 {localTime(pending.info.exportedAt)}</Text>
             <Text style={s.warn}>지금 기기의 학습 기록과 카드 상태는 이 백업으로 교체돼요.</Text>
             <View style={s.btnRow}>
               <Pressable testID="import-apply" accessibilityRole="button" onPress={doImport} style={[s.btn, s.warm]}>
                 <Text style={[s.btnText, { color: colors.warmInk }]}>바꾸기</Text>
               </Pressable>
               <Pressable testID="import-cancel" accessibilityRole="button" onPress={() => setPending(null)} style={[s.btn, s.plain]}>
+                <Text style={s.btnText}>취소</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+        {prevAt ? (
+          <View style={s.btnRow}>
+            <Pressable testID="backup-restore-prev" accessibilityRole="button" onPress={() => setRestoring(true)} style={[s.btn, s.plain]}>
+              <Text style={s.btnText}>가져오기 전으로 되돌리기</Text>
+            </Pressable>
+            <Text style={s.hint}>보관 시각 {localTime(prevAt)}</Text>
+          </View>
+        ) : null}
+        {restoring ? (
+          <View style={s.confirm} testID="restore-confirm">
+            <Text style={s.confirmTitle}>가져오기 전 기록으로 되돌릴까요?</Text>
+            <Text style={s.warn}>지금 기기의 학습 기록과 카드 상태는 가져오기 전 기록으로 교체돼요.</Text>
+            <View style={s.btnRow}>
+              <Pressable testID="restore-apply" accessibilityRole="button" onPress={doRestore} style={[s.btn, s.warm]}>
+                <Text style={[s.btnText, { color: colors.warmInk }]}>되돌리기</Text>
+              </Pressable>
+              <Pressable testID="restore-cancel" accessibilityRole="button" onPress={() => setRestoring(false)} style={[s.btn, s.plain]}>
                 <Text style={s.btnText}>취소</Text>
               </Pressable>
             </View>

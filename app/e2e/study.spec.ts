@@ -8,8 +8,8 @@ interface LogRow { card_id: string; rating: number; hints_used: number; response
 const reviewLog = (page: Page) =>
   page.evaluate(() => (window as unknown as { __srsDebug: { reviewLog: () => unknown[] } }).__srsDebug.reviewLog()) as Promise<LogRow[]>;
 
-/** 엔진 규칙(§2.3)을 테스트 쪽에서 독립적으로 적은 것. */
-const expected = (knew: boolean, hints: number, ms: number) => (!knew ? 1 : hints > 0 ? 2 : ms < 3000 ? 4 : 3);
+/** 엔진 규칙(§2.3)을 테스트 쪽에서 독립적으로 적은 것. 이 스펙의 카드는 모두 처음 보는 카드라 Easy(4)가 없다. */
+const expected = (knew: boolean, hints: number, _ms: number) => (!knew ? 1 : hints > 0 ? 2 : 3);
 
 // 카드 i 의 계획: 힌트 수, 알았다 여부
 const used: number[] = []; // 카드별 실제로 연 힌트 수
@@ -45,7 +45,7 @@ test('웹 마우스 끌기: 왼쪽=몰랐다, 오른쪽=알았다', async ({ pag
   await expect(page.getByTestId('study-progress')).toHaveText(/^2 \/ /);
   await drag(180);
   await expect(page.getByTestId('study-progress')).toHaveText(/^3 \/ /);
-  await expect.poll(async () => (await reviewLog(page)).map((r) => r.rating)).toEqual([1, 4]);
+  await expect.poll(async () => (await reviewLog(page)).map((r) => r.rating)).toEqual([1, 3]); // 처음 보는 카드는 빨라도 Easy 없음
 });
 
 test('힌트 사다리: evolve 는 1단계 뒤 "정답 보기"', async ({ page }) => {
@@ -165,7 +165,9 @@ test('학습 10장 → review_log 10행, 몰랐다 카드는 끝에 연습(기�
       // 남은 단계가 없으면 reveal-btn 이 없고 hint-btn 이 "정답 보기"다
       if (await page.getByTestId('reveal-btn').count()) await page.getByTestId('reveal-btn').click();
       else await page.getByTestId('hint-btn').click();
+      const defaultHook = await page.getByTestId('hook-option').nth(0).innerText(); // 고른 고리가 맨 앞
       await page.getByTestId('hook-option').nth(1).click();
+      await expect(page.getByTestId('hook-option').nth(0)).not.toHaveText(defaultHook);
       await page.screenshot({ path: 'test-results/study-back.png' });
     }
     await page.getByTestId(p.knew ? 'rate-know' : 'rate-dunno').click();
@@ -181,7 +183,7 @@ test('학습 10장 → review_log 10행, 몰랐다 카드는 끝에 연습(기�
     expect(r.response_ms).toBeGreaterThanOrEqual(0);
   });
   expect(new Set(rows.map((r) => r.card_id)).size).toBe(10);
-  expect(rows[4].hook_id).toMatch(/#h2$/);
+  expect(rows[4].hook_id).toMatch(/#h\d+$/);
 
   // 남은 본 회차 카드는 모두 알았다 → 그 뒤 연습 카드(몰랐다 했던 것)가 나온다
   const againIds = rows.filter((r) => r.rating === 1).map((r) => r.card_id);

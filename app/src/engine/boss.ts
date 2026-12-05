@@ -6,6 +6,7 @@
  *   ① 그 기간에 '몰랐다(Again)'가 한 번이라도 있었거나 ② 지금 상자가 1~2번인 카드.
  *   진단 기록·easy_pool·미시작(new)·보류 카드는 제외. 정렬: Again 횟수 많은 순 → 낮은 상자 → card_id. 상한 BOSS_CAP.
  * - 한 주에 한 번: 그 주 행이 이미 있으면 새로 뽑지 않고 그대로 돌려준다(주가 바뀌면 새 행, 옛 행은 그대로).
+ *   단 그 주 보스를 아직 한 장도 풀지 않았으면(boss 기록 0건·result 없음·hp가 처음 값) 열 때마다 다시 고른다.
  */
 import type { ReviewLogRow, UserCard } from './review';
 
@@ -26,6 +27,7 @@ export interface BossBattleRow {
 export interface BossStore {
   getBattle(weekId: string): BossBattleRow | undefined;
   insertBattle(row: BossBattleRow): void;
+  updateBattleCards(weekId: string, cardIdsJson: string, hp: number): void;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -80,12 +82,20 @@ export function pickBossCards(input: {
  */
 export function openWeeklyBattle(
   store: BossStore,
-  input: Omit<Parameters<typeof pickBossCards>[0], 'now'>,
+  input: Omit<Parameters<typeof pickBossCards>[0], 'now'> & { weekBossLogCount?: number },
   now: Date,
 ): { battle: BossBattleRow; created: boolean } | null {
   const weekId = isoWeekId(now);
   const existing = store.getBattle(weekId);
-  if (existing) return { battle: existing, created: false };
+  if (existing) {
+    const untouched = (input.weekBossLogCount ?? 0) === 0 && existing.result === null
+      && existing.hp === (JSON.parse(existing.card_ids_json) as string[]).length;
+    if (!untouched) return { battle: existing, created: false };
+    const picked = pickBossCards({ ...input, now });
+    if (picked.length === 0) return { battle: existing, created: false };
+    store.updateBattleCards(weekId, JSON.stringify(picked), picked.length);
+    return { battle: { ...existing, card_ids_json: JSON.stringify(picked), hp: picked.length }, created: false };
+  }
   const ids = pickBossCards({ ...input, now });
   if (ids.length === 0) return null;
   const battle: BossBattleRow = { week_id: weekId, card_ids_json: JSON.stringify(ids), hp: ids.length, result: null, completed_at: null };

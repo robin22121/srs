@@ -15,7 +15,7 @@
     "export:web": "expo export -p web",
     "export:web:e2e": "node scripts/export-web-e2e.mjs",
     "serve:dist": "node scripts/serve-dist.mjs",
-    "test:e2e": "playwright test",
+    "test:e2e": "node scripts/export-web-e2e.mjs && playwright test",
     "build:preview:android": "eas build --platform android --profile preview",
     "build:prod": "eas build --platform all --profile production"
   },

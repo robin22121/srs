@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { nodeDriver, migrateUserDb, userRepo, type ReviewLog } from "../db";
 import { applyReview, newUserCard, Rating, type RatingValue } from "../engine";
-import { exportBackup, hashData, importBackup, parseBackup, wipeUserData } from "./backup";
+import { exportBackup, hashData, importBackup, parseBackup, PRE_IMPORT_KEY, preImportAt, restorePreImport, wipeUserData } from "./backup";
 import { sha256Hex } from "./sha256";
 
 const hasTrigger = (d: ReturnType<typeof nodeDriver>) =>
@@ -87,11 +87,12 @@ test("손상·불일치 백업은 거부하고 기존 데이터를 건드리지 
   tampered.data.review_log[0].rating = 1;
   assert.throws(() => parseBackup(JSON.stringify(tampered)), /해시/);
 
-  // 해시를 맞춰도 user_card 가 로그 재생과 다르면 거부(가져오기 전 대조)
+  // 해시를 맞춰도 기록 없는 학습 상태는 거부(쉬운 문구 + detail 에 원문)
   const forged = structuredClone(good);
-  forged.data.user_card[1].reps += 5;
+  forged.data.user_card.push({ ...forged.data.user_card[0], card_id: "en:w:ghost:meaning_recall", state: "review", reps: 3 });
   forged.sha256 = hashData(forged.data);
-  assert.throws(() => importBackup(d, JSON.stringify(forged)), /재생/);
+  assert.throws(() => importBackup(d, JSON.stringify(forged)), (e: Error & { detail?: string }) =>
+    /맞지 않아 가져올 수 없어요\(카드 1장\)/.test(e.message) && !/en:w:/.test(e.message) && /기록 없는 학습 상태/.test(e.detail ?? ""));
   assert.equal(exportBackup(d, "b").sha256, snapshot);
 });
 
@@ -121,4 +122,52 @@ test("first_launch_at 은 한 번만 쓰이고 백업에 실려 가져오기로 
   assert.equal(u.getSetting("first_launch_at"), undefined);
   importBackup(d, text);
   assert.equal(u.getSetting("first_launch_at"), "2026-12-05T01:02:03.000Z");
+});
+
+test("카드 상태 숫자만 어긋난 백업은 기록 재생값으로 맞춰 가져온다(recalculated)", () => {
+  const { d, u } = seededDb();
+  const good = exportBackup(d, "b");
+  const forged = structuredClone(good);
+  forged.data.user_card[1].reps += 5;
+  forged.data.user_card[2].stability += 1;
+  forged.sha256 = hashData(forged.data);
+  const info = importBackup(d, JSON.stringify(forged));
+  assert.equal(info.recalculated, 2);
+  const after = exportBackup(d, "b");
+  assert.deepEqual(after.data.user_card, good.data.user_card, "카드 상태가 기록 재생값(원래 값)과 같아진다");
+  assert.equal(u.getSetting("new_per_day"), "15");
+  assert.equal(importBackup(d, JSON.stringify(good)).recalculated, 0);
+});
+
+test("가져오기 → 되돌리기: 기록 해시가 가져오기 전과 같고, 보관본은 백업에 실리지 않는다", () => {
+  const { d, u } = seededDb();
+  const mine = exportBackup(d, "b");
+  const other = structuredClone(mine);
+  other.data.user_card = other.data.user_card.slice(0, 10);
+  other.data.review_log = other.data.review_log.filter((l) => other.data.user_card.some((c) => c.card_id === l.card_id));
+  other.data.setting = other.data.setting.filter((x) => x.key !== "new_per_day");
+  other.sha256 = hashData(other.data);
+
+  assert.equal(preImportAt(d), null);
+  importBackup(d, JSON.stringify(other));
+  assert.equal(u.listUserCards().length, 10);
+  assert.ok(preImportAt(d), "보관 시각이 있다");
+  const during = exportBackup(d, "b");
+  assert.ok(!during.data.setting.some((x) => x.key === PRE_IMPORT_KEY), "보관본은 백업에 없다");
+
+  restorePreImport(d);
+  assert.equal(exportBackup(d, "b").sha256, mine.sha256);
+  assert.equal(preImportAt(d), null, "되돌린 뒤 보관본은 지워진다");
+  assert.throws(() => restorePreImport(d), /되돌릴 기록이 없어요/);
+  assert.equal(u.getSetting("content_bundle_version"), "abc");
+});
+
+test("가져오기가 실패하면 되돌리기 보관본도 생기지 않는다", () => {
+  const { d } = seededDb();
+  const good = exportBackup(d, "b");
+  const dup = structuredClone(good);
+  dup.data.review_log.push({ ...dup.data.review_log[0], source: "diagnosis", rating: 2, reviewed_at: "2030-01-01T00:00:00.000Z" });
+  dup.sha256 = hashData(dup.data);
+  assert.throws(() => importBackup(d, JSON.stringify(dup)));
+  assert.equal(preImportAt(d), null);
 });

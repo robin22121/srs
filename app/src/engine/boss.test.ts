@@ -8,6 +8,7 @@ class FakeStore {
   rows = new Map<string, BossBattleRow>();
   getBattle = (w: string) => this.rows.get(w);
   insertBattle = (r: BossBattleRow) => { if (this.rows.has(r.week_id)) throw new Error('dup'); this.rows.set(r.week_id, r); };
+  updateBattleCards = (w: string, json: string, hp: number) => { this.rows.set(w, { ...this.rows.get(w)!, card_ids_json: json, hp }); };
 }
 
 describe('isoWeekId / isoWeekStart', () => {
@@ -77,8 +78,8 @@ describe('openWeeklyBattle: 주 경계를 넘기는 고정 시계', () => {
     expect(first.battle.hp).toBe(2);
     const old = { ...first.battle };
 
-    // 같은 주에 다시 열면 같은 전투(후보가 바뀌어도 다시 뽑지 않는다)
-    const again = openWeeklyBattle(store, { logs: [...logs, L('z', 1, sunday)], userCards: [...userCards, U('z', 1)] }, new Date(2026, 9, 25, 23, 59))!;
+    // 같은 주에 다시 열면 같은 전투(한 장이라도 풀었으면 후보가 바뀌어도 다시 뽑지 않는다)
+    const again = openWeeklyBattle(store, { logs: [...logs, L('z', 1, sunday)], userCards: [...userCards, U('z', 1)], weekBossLogCount: 1 }, new Date(2026, 9, 25, 23, 59))!;
     expect(again.created).toBe(false);
     expect(again.battle).toEqual(old);
 
@@ -89,6 +90,34 @@ describe('openWeeklyBattle: 주 경계를 넘기는 고정 시계', () => {
     expect(JSON.parse(next.battle.card_ids_json)).toEqual(['a', 'z', 'b']);
     expect([...store.rows.keys()]).toEqual(['2026-W43', '2026-W44']);
     expect(store.rows.get('2026-W43')).toEqual(old); // 옛 전투 불변
+  });
+  test('아직 한 장도 풀지 않았으면 열 때마다 묶음을 다시 고른다(주 초 1장 → 기록이 늘면 커진다)', () => {
+    const store = new FakeStore();
+    const first = openWeeklyBattle(store, { logs: [logs[0]], userCards: [userCards[0]] }, sunday)!;
+    expect(JSON.parse(first.battle.card_ids_json)).toEqual(['a']);
+    expect(first.battle.hp).toBe(1);
+    const second = openWeeklyBattle(store, { logs, userCards, weekBossLogCount: 0 }, new Date(2026, 9, 25, 23))!;
+    expect(second.created).toBe(false);
+    expect(JSON.parse(second.battle.card_ids_json)).toEqual(['a', 'b']);
+    expect(second.battle.hp).toBe(2);
+    expect(store.rows.get('2026-W43')).toEqual(second.battle);
+  });
+  test('한 장이라도 풀었거나 결과가 있거나 hp가 줄었으면 그대로 둔다', () => {
+    const store = new FakeStore();
+    openWeeklyBattle(store, { logs: [logs[0]], userCards: [userCards[0]] }, sunday);
+    const before = { ...store.rows.get('2026-W43')! };
+    const played = openWeeklyBattle(store, { logs, userCards, weekBossLogCount: 1 }, sunday)!;
+    expect(played.battle).toEqual(before);
+    store.rows.set('2026-W43', { ...before, result: 'tried' });
+    expect(openWeeklyBattle(store, { logs, userCards, weekBossLogCount: 0 }, sunday)!.battle.card_ids_json).toBe(before.card_ids_json);
+    store.rows.set('2026-W43', { ...before, hp: 0 });
+    expect(openWeeklyBattle(store, { logs, userCards, weekBossLogCount: 0 }, sunday)!.battle.card_ids_json).toBe(before.card_ids_json);
+  });
+  test('다시 고른 후보가 0이면 기존 행을 그대로 둔다', () => {
+    const store = new FakeStore();
+    openWeeklyBattle(store, { logs: [logs[0]], userCards: [userCards[0]] }, sunday);
+    const before = { ...store.rows.get('2026-W43')! };
+    expect(openWeeklyBattle(store, { logs: [], userCards: [], weekBossLogCount: 0 }, sunday)!.battle).toEqual(before);
   });
   test('후보가 없으면 행을 만들지 않는다', () => {
     const store = new FakeStore();

@@ -81,7 +81,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
         <Link href="/boss" style={s.bossLink} testID="boss-link">이번 주 보스전 ›</Link>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.zones}>
           {zones.map((z, i) => (
-            <Pressable key={z.deck.id} testID={`zone-${z.deck.id}`} onPress={() => { setZoneIdx(i); setGrove(0); setPicked(null); setRevealed(false); }}
+            <Pressable key={z.deck.id} testID={`zone-${z.deck.id}`} accessibilityRole="button" onPress={() => { setZoneIdx(i); setGrove(0); setPicked(null); setRevealed(false); }}
               style={[s.zone, i === zoneIdx && s.zoneOn]}>
               <Text style={[s.zoneText, i === zoneIdx && s.zoneTextOn]}>{z.deck.name}</Text>
             </Pressable>
@@ -93,7 +93,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
         {groveCount > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.zones}>
             {Array.from({ length: groveCount }, (_, g) => (
-              <Pressable key={g} testID={`grove-${g}`} onPress={() => { setGrove(g); setPicked(null); setRevealed(false); }}
+              <Pressable key={g} testID={`grove-${g}`} accessibilityRole="button" onPress={() => { setGrove(g); setPicked(null); setRevealed(false); }}
                 style={[s.zone, g === grove && s.zoneOn]}>
                 <Text style={[s.zoneText, g === grove && s.zoneTextOn]}>{`${g * GROVE + 1}–${Math.min((g + 1) * GROVE, zone.notes.length)}`}</Text>
               </Pressable>
@@ -120,7 +120,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
           </View>
           <Text style={s.word}>{sel.item.word}</Text>
           {!revealed ? (
-            <Pressable testID="palace-reveal" onPress={() => setRevealed(true)} style={s.ask}>
+            <Pressable testID="palace-reveal" accessibilityRole="button" onPress={() => setRevealed(true)} style={s.ask}>
               <Text style={s.askText}>무슨 뜻일까요? 눌러서 확인</Text>
             </Pressable>
           ) : (

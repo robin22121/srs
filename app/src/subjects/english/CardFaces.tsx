@@ -108,7 +108,9 @@ export function FrontFace({
         </View>
       ) : null}
       <View style={s.hints}>
-        <Text testID="hint1" style={s.hint1}>{clueLabel(m.hooks)} · {f.hint1}</Text>
+        {m.template === 'meaning_recall' ? (
+          <Text testID="hint1" style={s.hint1}>{clueLabel(m.hooks)} · {f.hint1}</Text>
+        ) : null}
         {f.hints.slice(0, hints).map((h, i) => (
           <View key={i} testID={`hint${i + 2}`} style={s.hintRow}>
             <Text style={s.hintKind}>{HINT_LABEL[h.kind]}</Text>
@@ -157,10 +159,29 @@ export function BackFace({
       <View style={s.meanRow}>
         <Text style={s.posChip}>{f.pos}</Text>
         {m.freqStar > 0 ? (
-          <Text testID="card-stars" accessibilityLabel={`수능 빈출도 별 ${m.freqStar}개`} style={s.stars}>{'★'.repeat(m.freqStar)}</Text>
+          <Text testID="card-stars" accessibilityLabel={`수능 빈출도 별 ${m.freqStar}개`} style={s.stars}>{`수능 ${'★'.repeat(m.freqStar)}`}</Text>
         ) : null}
         <Text testID="card-meaning" style={s.mean}>{f.meanings.join(', ')}</Text>
       </View>
+      <Text style={s.hookK}>암기 고리 · 마음에 드는 고리를 고르세요</Text>
+      {[...m.hooks.filter((h) => h.id === hookId), ...m.hooks.filter((h) => h.id !== hookId)].map((h) => {
+        const on = h.id === hookId;
+        return (
+          <View key={h.id} style={s.hookWrap}>
+          <Pressable
+            testID="hook-option" accessibilityRole="radio" accessibilityState={{ checked: on }}
+            onPress={() => onHook(h.id)} style={[s.hook, on && s.hookOn]}
+          >
+            <View style={s.hookTechRow}>
+              <Text style={s.hookTech}>{h.techniqueName}{on ? ' · 내 고리' : ''}</Text>
+              {h.etymology === 'mnemonic' ? <Text testID="hook-mnemonic" style={s.mnemonicTag}>연상용</Text> : null}
+            </View>
+            <Text style={s.hookText}>{h.text}</Text>
+          </Pressable>
+          {h.technique_id === 'root_affix' && f.roots?.length ? <RootsBlock roots={f.roots} /> : null}
+          </View>
+        );
+      })}
       {f.examples.map((ex, i) => {
         const exCloze = clozeBlank(ex.en, f.word);
         return (
@@ -182,25 +203,6 @@ export function BackFace({
       {f.antonyms.length > 0 ? (
         <Text testID="antonyms-block" style={s.antonyms}>반의어 · {f.antonyms.join(', ')}</Text>
       ) : null}
-      <Text style={s.hookK}>암기 고리 · 마음에 드는 고리를 고르세요</Text>
-      {m.hooks.map((h) => {
-        const on = h.id === hookId;
-        return (
-          <View key={h.id} style={s.hookWrap}>
-          <Pressable
-            testID="hook-option" accessibilityRole="radio" accessibilityState={{ checked: on }}
-            onPress={() => onHook(h.id)} style={[s.hook, on && s.hookOn]}
-          >
-            <View style={s.hookTechRow}>
-              <Text style={s.hookTech}>{h.techniqueName}{on ? ' · 내 고리' : ''}</Text>
-              {h.etymology === 'mnemonic' ? <Text testID="hook-mnemonic" style={s.mnemonicTag}>연상용</Text> : null}
-            </View>
-            <Text style={s.hookText}>{h.text}</Text>
-          </Pressable>
-          {h.technique_id === 'root_affix' && f.roots?.length ? <RootsBlock roots={f.roots} /> : null}
-          </View>
-        );
-      })}
     </ScrollView>
   );
 }

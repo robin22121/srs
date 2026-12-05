@@ -2,16 +2,19 @@
   "cli": { "version": ">= 12.0.0", "appVersionSource": "local" },
   "build": {
     "development": {
+      "node": "24.14.1",
       "developmentClient": true,
       "distribution": "internal",
       "env": { "EXPO_PUBLIC_DEV_MENU": "1" }
     },
     "preview": {
+      "node": "24.14.1",
       "distribution": "internal",
       "env": { "EXPO_PUBLIC_DEV_MENU": "1" },
       "android": { "buildType": "apk" }
     },
     "production": {
+      "node": "24.14.1",
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" }
     }

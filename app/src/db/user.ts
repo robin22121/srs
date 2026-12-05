@@ -53,6 +53,9 @@ export function userRepo(db: Driver) {
         [b.week_id, b.card_ids_json, b.hp, b.result, b.completed_at]),
     updateBossBattle: (weekId: string, hp: number, result: string | null, completedAt: string | null) =>
       db.run("UPDATE boss_battle SET hp = ?, result = ?, completed_at = ? WHERE week_id = ?", [hp, result, completedAt, weekId]),
+    /** 아직 한 장도 풀지 않은 이번 주 보스의 묶음·HP를 다시 고른 값으로 바꾼다. */
+    updateBossBattleCards: (weekId: string, cardIdsJson: string, hp: number) =>
+      db.run("UPDATE boss_battle SET card_ids_json = ?, hp = ? WHERE week_id = ?", [cardIdsJson, hp, weekId]),
     listBossBattles: () => db.all<BossBattleDb>("SELECT * FROM boss_battle ORDER BY week_id"),
     /** [fromIso, toIso) 사이의 boss 로그(이어하기용). */
     listBossLogsBetween: (fromIso: string, toIso: string) =>

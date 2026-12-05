@@ -105,7 +105,7 @@ export function StudyScreen() {
     setFlipped(false);
     setPicked(null);
     const uc = loaded.userCards.get(item.cardId);
-    setHookId(defaultHookId(m.hooks.map((h) => h.id), uc?.chosen_hook_id ?? null));
+    setHookId(defaultHookId(m.hooks, uc?.chosen_hook_id ?? null));
     shownAt.current = Date.now();
     revealedAt.current = null;
   }, [loaded, item, idx]);
@@ -138,7 +138,7 @@ export function StudyScreen() {
       const prev = loaded.userCards.get(item.cardId)!;
       const { state, log } = applyReview(prev, {
         card_id: item.cardId, hook_id: hookId, layer: model.layer,
-        rating: mapRating({ knew, hintsUsed, responseMs: ms }), hints_used: hintsUsed, response_ms: ms, source: 'study',
+        rating: mapRating({ knew, hintsUsed, responseMs: ms, firstSeen: prev.state === 'new' }), hints_used: hintsUsed, response_ms: ms, source: 'study',
       }, { now: () => new Date(ratedAt), uuid: () => uuidV4() });
       const db = loaded.dbs.user;
       const ur = userRepo(db);

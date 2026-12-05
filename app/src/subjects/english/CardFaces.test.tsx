@@ -65,9 +65,12 @@ test('힌트 사다리: 열린 개수만큼 hints[] 가 순서대로 보인다',
   expect(screen.getByText('achieve, complete')).toBeTruthy();
 });
 
-test('다른 템플릿도 같은 규칙: hint1 상시, 힌트는 hints[] 만', async () => {
-  await render(<FrontFace m={model('example_cloze')} hints={1} picked={null} onPick={() => {}} />);
-  expect(screen.getByTestId('hint1')).toBeTruthy();
+test('빈칸·유의어 카드 앞면에는 실마리(hint1)가 없고, 힌트 사다리는 그대로', async () => {
+  const { rerender } = await render(<FrontFace m={model('example_cloze')} hints={1} picked={null} onPick={() => {}} />);
+  expect(screen.queryByTestId('hint1')).toBeNull();
+  await rerender(<FrontFace m={model('nuance_choice')} hints={0} picked={null} onPick={() => {}} />);
+  expect(screen.queryByTestId('hint1')).toBeNull();
+  await rerender(<FrontFace m={model('example_cloze')} hints={1} picked={null} onPick={() => {}} />);
   expect(screen.getByTestId('hint2')).toBeTruthy();
   expect(screen.queryByTestId('hint3')).toBeNull();
   expect(screen.queryByTestId('card-scene')).toBeNull();
@@ -155,10 +158,10 @@ test('뒷면 ★ 수는 freqStar 와 같고 0 이면 표시가 없고 앞면에�
   const { rerender } = await render(<FrontFace m={model('meaning_recall')} hints={0} picked={null} onPick={() => {}} />);
   expect(screen.queryByTestId('card-stars')).toBeNull();
   await rerender(back(model('meaning_recall')));
-  expect(screen.getByTestId('card-stars').props.children).toBe('★★');
+  expect(screen.getByTestId('card-stars').props.children).toBe('수능 ★★');
   expect(screen.getByLabelText('수능 빈출도 별 2개')).toBeTruthy();
   await rerender(back({ ...model('meaning_recall'), freqStar: 3 }));
-  expect(screen.getByTestId('card-stars').props.children).toBe('★★★');
+  expect(screen.getByTestId('card-stars').props.children).toBe('수능 ★★★');
   await rerender(back({ ...model('meaning_recall'), freqStar: 0 }));
   expect(screen.queryByTestId('card-stars')).toBeNull();
 });
@@ -173,4 +176,14 @@ test("뒷면: etymology 가 'mnemonic' 인 고리에만 '연상용' 꼬리표", 
   expect(screen.getAllByTestId('hook-option')).toHaveLength(3);
   expect(screen.getAllByTestId('hook-mnemonic')).toHaveLength(1);
   expect(screen.getByText('연상용')).toBeTruthy();
+});
+
+test('뒷면 순서: 고리 블록이 예문·유의어보다 먼저, 고른 고리가 맨 앞', async () => {
+  await render(<BackFace m={model('meaning_recall')} picked={null} hookId="en:w:accomplish#h2" onHook={() => {}} />);
+  const dump = JSON.stringify(screen.toJSON());
+  const at = (t: string) => dump.indexOf(t);
+  expect(at('암기 고리')).toBeGreaterThan(at('성취하다, 해내다'));
+  expect(at('고리2')).toBeLessThan(at('고리1'));
+  expect(at('고리1')).toBeLessThan(at('마감 전에'));
+  expect(at('마감 전에')).toBeLessThan(at('유의어 ·'));
 });
