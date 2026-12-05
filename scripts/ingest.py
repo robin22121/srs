@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pymupdf
 
-from kb_common import BOOKS_CSV, BOOKS_DIR, CHUNKS_DIR, TECHNIQUES_JSON, load_json
+from kb_common import BOOKS_CSV, BOOKS_DIR, CHUNKS_DIR, load_tag_keywords, tag_text
 
 TARGET_CHARS = 900   # 청크 목표 길이(글자)
 MIN_PAGE_CHARS = 30  # 이보다 짧으면 텍스트 레이어가 없는 쪽으로 본다
@@ -37,21 +37,6 @@ def load_books():
                 key = (row.get("file") or "").strip() or row["id"].strip()
                 books[key] = row
     return books
-
-
-def load_tag_keywords():
-    techniques = load_json(TECHNIQUES_JSON)["techniques"]
-    return {t["id"]: [k.lower() for k in t["keywords"]] for t in techniques}
-
-
-def tag_text(text, tag_keywords):
-    lowered = text.lower()
-    scores = {}
-    for tech_id, keywords in tag_keywords.items():
-        hits = sum(lowered.count(k) for k in keywords)
-        if hits:
-            scores[tech_id] = hits
-    return dict(sorted(scores.items(), key=lambda kv: -kv[1]))
 
 
 def page_paragraphs(page):

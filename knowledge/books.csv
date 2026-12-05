@@ -1,3 +1,5 @@
 id,title,author,publisher,status,file
-miracle_memorization,기적의 암기법,정계원,유노북스,owned,
+miracle_memorization,기적의 암기법,정계원,유노북스,owned,miracle_memorization/notes-*.md
 how_to_remember,어떻게 기억할 것인가,군터 카르스텐,,owned,
+etymology_wordbook,제목 미확인 영어 어원 어휘 학습서(295~306쪽 발췌),미확인,,partial,etymology_wordbook/notes-*.md
+kmsa_intro_course,기억력스포츠 입문교육과정 강의노트,KMSA(기억력스포츠협회),,owned,kmsa_intro_course/notes-*.md
