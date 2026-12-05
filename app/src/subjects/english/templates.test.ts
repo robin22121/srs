@@ -1,5 +1,5 @@
 import {
-  BLANK, buildExampleCloze, buildNuanceChoice, clozeBlank, defaultHookId, hashSeed, isCorrectChoice,
+  BLANK, buildClozeChoices, buildExampleCloze, buildNuanceChoice, clozeBlank, defaultHookId, hashSeed, isCorrectChoice,
   seededShuffle, type WordFields,
 } from './templates';
 
@@ -103,5 +103,37 @@ describe('seededShuffle / defaultHookId', () => {
     expect(defaultHookId([root, scene], null)).toBe('a#h2'); // 장면만
     expect(defaultHookId([root], null)).toBe('a#h1'); // 어근만
     expect(defaultHookId([], null)).toBeNull();
+  });
+});
+
+describe('buildClozeChoices', () => {
+  const pool = [
+    { word: 'accomplish', pos: '동' }, { word: 'achieve', pos: '동' }, { word: 'fail', pos: '동' }, { word: 'partial', pos: '형' },
+    { word: 'accompany', pos: '동' }, { word: 'borrow', pos: '동' }, { word: 'invite', pos: '동' }, { word: 'Garden', pos: '명' },
+    { word: 'sunset', pos: '명' }, { word: 'borrow', pos: '동' }, { word: 'deliver', pos: '동' },
+  ];
+  const f = fields({ antonyms: ['fail'], roots: [{ root: 'part', gloss: '부분', words: [{ word: 'partial', meaning: '부분적인' }] }] });
+
+  test('보기 4개 서로 다름, 정답 1개, 표제어 그대로', () => {
+    const c = buildClozeChoices(f, pool, 's');
+    expect(c).toHaveLength(4);
+    expect(new Set(c).size).toBe(4);
+    expect(c.filter((x) => x === 'accomplish')).toHaveLength(1);
+  });
+  test('유의어·반의어·같은 어근·앞 4글자 같은 단어는 빼고, 같은 품사를 먼저 쓴다', () => {
+    for (const seed of ['a', 'b', 'c', 'd', 'e']) {
+      const c = buildClozeChoices(f, pool, seed);
+      for (const bad of ['achieve', 'fail', 'partial', 'accompany']) expect(c).not.toContain(bad);
+      expect([...c].sort()).toEqual(['accomplish', 'borrow', 'deliver', 'invite']);
+    }
+  });
+  test('같은 품사가 모자라면 다른 품사로 채운다', () => {
+    const c = buildClozeChoices(f, [{ word: 'borrow', pos: '동' }, { word: 'garden', pos: '명' }, { word: 'sunset', pos: '명' }], 's');
+    expect([...c].sort()).toEqual(['accomplish', 'borrow', 'garden', 'sunset']);
+  });
+  test('같은 씨앗이면 같은 결과, 씨앗이 다르면 자리가 바뀐다', () => {
+    expect(buildClozeChoices(f, pool, 'x')).toEqual(buildClozeChoices(f, [...pool], 'x'));
+    const orders = new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((s) => buildClozeChoices(f, pool, s).join('|')));
+    expect(orders.size).toBeGreaterThan(1);
   });
 });

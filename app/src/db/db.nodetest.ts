@@ -8,6 +8,8 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { nodeDriver, migrateUserDb, getUserVersion, userRepo, contentRepo, type UserCard, type ReviewLog } from "./index";
+import { buildClozeChoices } from "../subjects/english/templates";
+import type { WordFields } from "../subjects/english/templates";
 import { bossChoices, bossMeaning, meaningPieces, type BossChoiceWord } from "../engine";
 
 const root = resolve(__dirname, "../../..");
@@ -157,4 +159,39 @@ test("§4.7 보스전 보기: 콘텐츠 전 단어 × 여러 주·판에서 성�
   console.log(`[boss-choices] 검사 ${checked}건(단어 ${pool.length} × 주 2 × 판 4) · 품사 채움(다른 품사 섞임) ${posFallback}건 · 판이 바뀌어도 정답 자리 같은 단어 ${sameSlot} · 배열 전체가 같은 경우 ${sameArrangement}`);
   assert.equal(sameSlot, 0);
   assert.equal(sameArrangement, 0);
+});
+
+test("빈칸 카드 보기: 콘텐츠 전 빈칸 카드 노트에서 성질 확인", () => {
+  const c = contentRepo(nodeDriver(new DatabaseSync(join(root, "app/assets/content/content.db"), { readOnly: true })));
+  const notes = c.listNotesBySubject("en");
+  const pool = notes.map((n) => { const f = JSON.parse(n.fields_json) as WordFields; return { word: f.word, pos: f.pos }; });
+  const withCloze = new Set(c.listCardsBySubject("en").filter((cd) => cd.template === "example_cloze").map((cd) => cd.note_id));
+  const lower = (x: string) => x.trim().toLowerCase();
+  let checked = 0, posFallback = 0;
+  for (const n of notes) {
+    if (!withCloze.has(n.id)) continue;
+    const f = JSON.parse(n.fields_json) as WordFields;
+    const banned = new Set([...(f.nuance?.synonyms ?? []), ...f.antonyms, ...(f.roots ?? []).flatMap((r) => r.words.map((w) => w.word))].map(lower));
+    for (const day of [100, 101]) {
+      const seed = `${n.id}:example_cloze#${day}`;
+      const ch = buildClozeChoices(f, pool, seed);
+      checked++;
+      assert.deepEqual(buildClozeChoices(f, [...pool], seed), ch, `${f.word}: 같은 씨앗 → 같은 결과`);
+      assert.equal(ch.length, 4, `${f.word}: 보기 4개`);
+      assert.equal(new Set(ch.map(lower)).size, 4, `${f.word}: 서로 다름`);
+      assert.equal(ch.filter((x) => lower(x) === lower(f.word)).length, 1, `${f.word}: 정답 1개`);
+      let fell = false;
+      for (const x of ch) {
+        if (lower(x) === lower(f.word)) continue;
+        assert.ok(!banned.has(lower(x)), `${f.word}: 유의어·반의어·같은 어근 '${x}'`);
+        assert.notEqual(lower(x).slice(0, 4), lower(f.word).slice(0, 4), `${f.word}: 앞 4글자 같은 '${x}'`);
+        const p = pool.find((w) => lower(w.word) === lower(x));
+        assert.ok(p, `${f.word}: 오답 '${x}'은 콘텐츠 단어`);
+        if (p.pos !== f.pos) fell = true;
+      }
+      if (fell) posFallback++;
+    }
+  }
+  assert.ok(checked > 0);
+  console.log(`[cloze-choices] 빈칸 카드 노트 ${checked / 2}개 × 학습일 2 = ${checked}건 · 다른 품사로 채운 ${posFallback}건`);
 });

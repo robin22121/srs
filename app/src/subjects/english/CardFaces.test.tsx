@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { BackFace, FrontFace, IntroFace, type CardModel } from './CardFaces';
-import { buildExampleCloze, buildNuanceChoice, clueLabel, type WordFields } from './templates';
+import { buildClozeChoices, buildExampleCloze, buildNuanceChoice, clueLabel, type WordFields } from './templates';
 
 const mockPlay = jest.fn((_src: number) => true);
 // accomplish 는 단어·예문1 음성만, 그 밖 노트는 음성 없음.
@@ -34,6 +34,9 @@ const H2 = 'en:w:accomplish#h2';
 const model = (template: CardModel['template']): CardModel => ({
   cardId: `en:w:accomplish:${template}`, noteId: 'en:w:accomplish', template, layer: 'meaning', fields: f, hooks, freqStar: 2,
   cloze: template === 'example_cloze' ? buildExampleCloze(f) : null,
+  clozeChoices: template === 'example_cloze'
+    ? buildClozeChoices(f, [{ word: 'borrow', pos: '동' }, { word: 'invite', pos: '동' }, { word: 'garden', pos: '명' }, { word: 'sunset', pos: '명' }], 'seed')
+    : null,
   nuance: template === 'nuance_choice' ? buildNuanceChoice(f, 'seed') : null,
 });
 
@@ -278,4 +281,36 @@ test('기본 고리가 첫 고리가 아니면 소개 면에 실마리가 없다
   await render(<IntroFace m={m} hookId={H2} />);
   expect(screen.getByTestId('intro-hook')).toHaveTextContent('시각화고리2');
   expect(screen.queryByText(/compl = 채우다/)).toBeNull();
+});
+
+test('example_cloze: 보기 4개(표제어 포함), 고르면 onPick, 고른 뒤 정답 초록·틀림 빨강', async () => {
+  const onPick = jest.fn();
+  const m = model('example_cloze');
+  expect(m.clozeChoices).toHaveLength(4);
+  const { rerender } = await render(<FrontFace m={m} hints={0} picked={null} onPick={onPick} hookId={H1} />);
+  expect(screen.getAllByTestId('choice-option')).toHaveLength(4);
+  await fireEvent.press(screen.getByText('borrow'));
+  expect(onPick).toHaveBeenCalledWith('borrow');
+  await rerender(<FrontFace m={m} hints={0} picked="borrow" onPick={onPick} hookId={H1} />);
+  expect(screen.getAllByTestId('choice-option').every((o) => o.props.accessibilityState?.disabled || o.props.disabled)).toBe(true);
+});
+
+test('example_cloze 뒷면: 틀린 보기는 "아쉬워요", 맞으면 "맞았어요"', async () => {
+  const { rerender } = await render(<BackFace m={model('example_cloze')} picked="borrow" hookId={null} onHook={() => {}} />);
+  expect(screen.getByText('아쉬워요 — 정답은 accomplish')).toBeTruthy();
+  await rerender(<BackFace m={model('example_cloze')} picked="accomplish" hookId={null} onHook={() => {}} />);
+  expect(screen.getByText('맞았어요')).toBeTruthy();
+});
+
+test('뒷면 파생어: 접혀 있다가 "더 보기"로 펼침, 비면 줄이 없다', async () => {
+  const m = { ...model('meaning_recall'), fields: { ...f, derived: ['accomplishment (명) 성취', 'accomplished (형) 능숙한'] } };
+  const { rerender } = await render(<BackFace m={m} picked={null} hookId={null} onHook={() => {}} />);
+  expect(screen.getByTestId('derived-more')).toBeTruthy();
+  expect(screen.queryByTestId('derived-list')).toBeNull();
+  await fireEvent.press(screen.getByTestId('derived-more'));
+  expect(screen.getByTestId('derived-list')).toBeTruthy();
+  expect(screen.getByText('같은 가족 단어')).toBeTruthy();
+  expect(screen.getByText('accomplishment (명) 성취')).toBeTruthy();
+  await rerender(<BackFace m={model('meaning_recall')} picked={null} hookId={null} onHook={() => {}} />);
+  expect(screen.queryByTestId('derived-more')).toBeNull();
 });

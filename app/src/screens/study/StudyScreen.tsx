@@ -12,7 +12,8 @@ import { userRepo, type ReviewLog } from '../../db/user';
 import { applyReview, mapRating, startOfStudyDayIso, studyDay, type Layer, type UserCard } from '../../engine';
 import { BackFace, FrontFace, IntroFace, type CardModel, type CoverKey, type Covers } from '../../subjects/english/CardFaces';
 import {
-  buildExampleCloze, buildNuanceChoice, defaultHookId, isCorrectChoice, type Template, type WordFields,
+  buildClozeChoices, buildExampleCloze, buildNuanceChoice, defaultHookId, isClozeCorrect, isCorrectChoice,
+  type ClozePoolWord, type Template, type WordFields,
 } from '../../subjects/english/templates';
 import { boxColors, colors, fonts, radii } from '../../theme';
 import { STAGE_KO } from '../palace/stage';
@@ -60,9 +61,10 @@ interface Pending {
   db: AppDbs['user']; state: UserCard; log: ReviewLog; prev: UserCard; cardId: string; idx: number; knew: boolean;
 }
 
-interface Loaded { dbs: AppDbs; userCards: Map<string, UserCard>; techniques: Map<string, string>; speakExample: boolean }
+interface Loaded { dbs: AppDbs; userCards: Map<string, UserCard>; techniques: Map<string, string>; speakExample: boolean; pool: ClozePoolWord[] }
 
-export function loadModel(dbs: AppDbs, techniques: Map<string, string>, cardId: string): CardModel {
+/** day = 오늘 학습일 번호(빈칸 보기 자리가 날마다 바뀌게 씨앗에 넣는다). */
+export function loadModel(dbs: AppDbs, techniques: Map<string, string>, cardId: string, pool: readonly ClozePoolWord[], day: number): CardModel {
   const cr = contentRepo(dbs.content);
   const card = cr.getCard(cardId)!;
   const note = cr.getNote(card.note_id)!;
@@ -74,6 +76,7 @@ export function loadModel(dbs: AppDbs, techniques: Map<string, string>, cardId: 
   return {
     cardId, noteId: note.id, template, layer: card.layer as Layer, fields, hooks, freqStar: note.freq_star,
     cloze: template === 'example_cloze' ? buildExampleCloze(fields) : null,
+    clozeChoices: template === 'example_cloze' ? buildClozeChoices(fields, pool, `${cardId}#${day}`) : null,
     nuance: template === 'nuance_choice' ? buildNuanceChoice(fields, cardId) : null,
   };
 }
@@ -138,7 +141,11 @@ export function StudyScreen() {
       const techniques = new Map(cr.listTechniques().map((t) => [t.id, t.name_ko]));
       if (!alive) return;
       const speakExample = ur.getSetting(AUTO_SPEAK_EXAMPLE_KEY) === '1';
-      setLoaded({ dbs, userCards: new Map(cards.map((c) => [c.card_id, c])), techniques, speakExample });
+      const pool = cr.listNotesBySubject('en').map((n): ClozePoolWord => {
+        const f = JSON.parse(n.fields_json) as WordFields;
+        return { word: f.word, pos: f.pos };
+      });
+      setLoaded({ dbs, userCards: new Map(cards.map((c) => [c.card_id, c])), techniques, speakExample, pool });
       setQueue(buildStudyQueue(ids, cards, new Set(featured)));
     })().catch((e: unknown) => alive && onLoadFail(e));
     return () => { alive = false; stopAudio(); };
@@ -196,7 +203,7 @@ export function StudyScreen() {
   // 카드가 바뀔 때 상태 초기화
   useEffect(() => {
     if (!loaded || !item) { setModel(null); return; }
-    const m = loadModel(loaded.dbs, loaded.techniques, item.cardId);
+    const m = loadModel(loaded.dbs, loaded.techniques, item.cardId, loaded.pool, studyDay(Date.now()));
     setModel(m);
     setHints(0);
     setCovers({ scene: false, hint1: false });
@@ -226,7 +233,9 @@ export function StudyScreen() {
     reveal();
   }, [reveal]);
 
-  const canKnow = !(model?.nuance && picked !== null && !isCorrectChoice(model.nuance, picked));
+  const canKnow = !(picked !== null && model && (
+    (model.nuance && !isCorrectChoice(model.nuance, picked)) || (model.clozeChoices && !isClozeCorrect(model.fields, picked))
+  ));
 
   const rate = useCallback((knewIn: boolean, ratedAt: number) => {
     if (!loaded || !item || !model) return;

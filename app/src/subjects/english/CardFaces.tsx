@@ -5,7 +5,7 @@ import { audioFor, play } from '../../audio/player';
 import type { AudioKind } from '../../content/audioMap';
 import type { Hook } from '../../db/content';
 import { colors, radii } from '../../theme';
-import { BLANK, clozeBlank, clueLabel, isCorrectChoice, type ClozePrompt, type NuanceChoice, type Template, type WordFields } from './templates';
+import { BLANK, clozeBlank, clueLabel, isClozeCorrect, isCorrectChoice, type ClozePrompt, type NuanceChoice, type Template, type WordFields } from './templates';
 
 export interface HookView extends Hook { techniqueName: string }
 
@@ -18,6 +18,8 @@ export interface CardModel {
   hooks: HookView[];
   freqStar: number;
   cloze: ClozePrompt | null;
+  /** 빈칸 카드의 보기 4개(표제어 포함). 빈칸 카드가 아니면 null. */
+  clozeChoices: string[] | null;
   nuance: NuanceChoice | null;
 }
 
@@ -97,6 +99,29 @@ export function IntroFace({ m, hookId }: { m: CardModel; hookId: string | null }
   );
 }
 
+/** 눌러 고르는 보기(유의어 카드·빈칸 카드 공용). 고르면 잠기고 정답은 초록, 틀린 선택은 빨강. */
+function Choices({ choices, picked, onPick, isRight }: {
+  choices: string[]; picked: string | null; onPick: (c: string) => void; isRight: (c: string) => boolean;
+}) {
+  return (
+    <View style={s.choices}>
+      {choices.map((c) => {
+        const chosen = picked === c;
+        const ok = picked !== null && isRight(c);
+        return (
+          <Pressable
+            key={c} testID="choice-option" accessibilityRole="button" disabled={picked !== null}
+            onPress={() => onPick(c)}
+            style={[s.choice, ok && s.choiceOk, chosen && !ok && s.choiceBad]}
+          >
+            <Text style={s.choiceText}>{c}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export function FrontFace({
   m, hints, picked, onPick, hookId, reviewFace = false, covers, onCover,
 }: {
@@ -148,27 +173,14 @@ export function FrontFace({
         <View style={s.center}>
           <BlankSentence text={m.cloze.text} />
           <Text style={s.ko}>{m.cloze.ko}</Text>
+          {m.clozeChoices ? <Choices choices={m.clozeChoices} picked={picked} onPick={onPick} isRight={(c) => isClozeCorrect(f, c)} /> : null}
         </View>
       ) : null}
       {m.template === 'nuance_choice' && m.nuance ? (
         <View style={s.center}>
           <BlankSentence text={m.nuance.text} />
           <Text style={s.ko}>{m.nuance.ko}</Text>
-          <View style={s.choices}>
-            {m.nuance.choices.map((c) => {
-              const chosen = picked === c;
-              const ok = picked !== null && isCorrectChoice(m.nuance!, c);
-              return (
-                <Pressable
-                  key={c} testID="choice-option" accessibilityRole="button" disabled={picked !== null}
-                  onPress={() => onPick(c)}
-                  style={[s.choice, ok && s.choiceOk, chosen && !ok && s.choiceBad]}
-                >
-                  <Text style={s.choiceText}>{c}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Choices choices={m.nuance.choices} picked={picked} onPick={onPick} isRight={(c) => isCorrectChoice(m.nuance!, c)} />
         </View>
       ) : null}
       <View style={s.hints}>
@@ -211,10 +223,13 @@ export function BackFace({
   m, picked, hookId, onHook,
 }: { m: CardModel; picked: string | null; hookId: string | null; onHook: (id: string) => void }) {
   const f = m.fields;
-  const right = m.nuance && picked !== null ? isCorrectChoice(m.nuance, picked) : null;
+  const right = picked === null ? null
+    : m.nuance ? isCorrectChoice(m.nuance, picked)
+    : m.clozeChoices ? isClozeCorrect(f, picked) : null;
   // 자리 순서는 카드를 열 때 고른 고리 기준으로 한 번만 정한다(펼친 뒤 다른 고리를 골라도 안 바뀐다).
   const openedWith = useRef(hookId);
   const [expanded, setExpanded] = useState(false);
+  const [derivedOpen, setDerivedOpen] = useState(false);
   const first = m.hooks.find((h) => h.id === openedWith.current) ?? m.hooks[0];
   const rest = m.hooks.filter((h) => h !== first);
   const current = m.hooks.find((h) => h.id === hookId) ?? first;
@@ -278,6 +293,20 @@ export function BackFace({
       ) : null}
       {f.antonyms.length > 0 ? (
         <Text testID="antonyms-block" style={s.antonyms}>반의어 · {f.antonyms.join(', ')}</Text>
+      ) : null}
+      {f.derived?.length ? (
+        <View>
+          <Pressable testID="derived-more" accessibilityRole="button" accessibilityState={{ expanded: derivedOpen }}
+            onPress={() => setDerivedOpen((v) => !v)} style={s.hookMore}>
+            <Text style={s.hookMoreText}>{derivedOpen ? '접기' : '더 보기'}</Text>
+          </Pressable>
+          {derivedOpen ? (
+            <View testID="derived-list" style={s.derived}>
+              <Text style={s.rootsK}>같은 가족 단어</Text>
+              {f.derived.map((d) => <Text key={d} style={s.derivedItem}>{d}</Text>)}
+            </View>
+          ) : null}
+        </View>
       ) : null}
     </ScrollView>
   );
@@ -343,6 +372,8 @@ const s = StyleSheet.create({
   hookMore: { alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 4 },
   hookMoreText: { fontSize: 13, fontWeight: '800', color: colors.accentInk },
   roots: { paddingHorizontal: 12, paddingVertical: 8, gap: 6, borderRadius: 12, backgroundColor: colors.surf2 },
+  derived: { paddingHorizontal: 12, paddingVertical: 8, gap: 4, borderRadius: 12, backgroundColor: colors.surf2 },
+  derivedItem: { fontSize: 14, color: colors.ink },
   rootsK: { fontSize: 11, fontWeight: '800', color: colors.mute },
   rootRow: { gap: 4 },
   rootHead: { fontSize: 14, fontWeight: '800', color: colors.accentInk },

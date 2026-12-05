@@ -127,6 +127,40 @@ export function buildNuanceChoice(f: WordFields, seed: string): NuanceChoice | n
 export const isCorrectChoice = (c: NuanceChoice, picked: string) =>
   picked.trim().toLowerCase() === c.correct.trim().toLowerCase();
 
+/** 빈칸 카드 보기 후보가 되는 다른 단어(표제어·품사). */
+export interface ClozePoolWord { word: string; pos: string }
+
+const CLOZE_CHOICES = 4;
+const lowerKey = (s: string) => s.trim().toLowerCase();
+
+/**
+ * example_cloze 보기: 정답(표제어) + 다른 단어 3개, 모두 표제어 그대로. 같은 씨앗이면 같은 결과.
+ * 다른 단어는 같은 품사에서 고르고(3개가 안 되면 품사 무관하게 채운다), 문장에 들어맞을 수 있는 말은 뺀다:
+ * 이 단어의 유의어·반의어·같은 어근 단어, 표제어와 철자가 같거나 앞 4글자가 같은 단어.
+ */
+export function buildClozeChoices(f: WordFields, pool: readonly ClozePoolWord[], seed: string): string[] {
+  const head = lowerKey(f.word);
+  const banned = new Set<string>([
+    ...(f.nuance?.synonyms ?? []), ...f.antonyms, ...(f.roots ?? []).flatMap((r) => r.words.map((w) => w.word)),
+  ].map(lowerKey));
+  const seen = new Set<string>([head]);
+  const ok: ClozePoolWord[] = [];
+  for (const w of pool) {
+    const k = lowerKey(w.word);
+    if (seen.has(k) || banned.has(k) || k.slice(0, 4) === head.slice(0, 4)) continue;
+    seen.add(k);
+    ok.push(w);
+  }
+  const s = hashSeed(seed);
+  const mixed = seededShuffle(ok, s);
+  const same = mixed.filter((w) => w.pos === f.pos);
+  const other = mixed.filter((w) => w.pos !== f.pos);
+  const picks = [...same, ...other].slice(0, CLOZE_CHOICES - 1).map((w) => w.word.trim());
+  return seededShuffle([f.word.trim(), ...picks], s ^ 0x9e3779b9);
+}
+
+export const isClozeCorrect = (f: WordFields, picked: string) => lowerKey(picked) === lowerKey(f.word);
+
 /** 고르는 고리 기본값: 저장된 선택이 아직 active 면 그것 → 소리 고리 첫 번째 → 장면 고리 첫 번째 → 첫 고리. */
 export function defaultHookId(hooks: readonly { id: string; technique_id: string }[], chosen: string | null): string | null {
   if (chosen && hooks.some((h) => h.id === chosen)) return chosen;
