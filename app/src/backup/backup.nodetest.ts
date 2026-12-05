@@ -124,6 +124,20 @@ test("first_launch_at 은 한 번만 쓰이고 백업에 실려 가져오기로 
   assert.equal(u.getSetting("first_launch_at"), "2026-12-05T01:02:03.000Z");
 });
 
+test("숲에서 고리만 바꾼 카드(chosen_hook_id)는 내보내기 → 가져오기 뒤에도 유지된다", () => {
+  const { d, u } = seededDb();
+  u.upsertUserCard({ ...u.getUserCard("en:w:word3:meaning_recall")!, card_id: "en:w:word3:example_cloze", state: "new", reps: 0, lapses: 0, due: null, last_review: null, box: 1 });
+  u.setChosenHookForNote("en:w:word3", "en:w:word3#h9");
+  assert.equal(u.getUserCard("en:w:word3:meaning_recall")!.chosen_hook_id, "en:w:word3#h9");
+  assert.equal(u.getUserCard("en:w:word3:example_cloze")!.chosen_hook_id, "en:w:word3#h9", "같은 단어의 다른 카드도 바뀐다");
+  assert.notEqual(u.getUserCard("en:w:word30:meaning_recall")!.chosen_hook_id, "en:w:word3#h9", "다른 단어는 그대로");
+  const text = JSON.stringify(exportBackup(d, "b"));
+  wipeUserData(d);
+  importBackup(d, text);
+  assert.equal(u.getUserCard("en:w:word3:meaning_recall")!.chosen_hook_id, "en:w:word3#h9");
+  assert.equal(u.getUserCard("en:w:word3:example_cloze")!.chosen_hook_id, "en:w:word3#h9");
+});
+
 test("카드 상태 숫자만 어긋난 백업은 기록 재생값으로 맞춰 가져온다(recalculated)", () => {
   const { d, u } = seededDb();
   const good = exportBackup(d, "b");

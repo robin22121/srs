@@ -44,6 +44,24 @@ export function userRepo(db: Driver) {
     /** since(ISO) 이후의 학습(study) 기록의 카드·평가 — 오늘 학습 요약(완료 화면)용. */
     listStudyRatingsSince: (sinceIso: string) =>
       db.all<{ card_id: string; rating: 1 | 2 | 3 | 4 }>("SELECT card_id, rating FROM review_log WHERE source = 'study' AND reviewed_at >= ?", [sinceIso]),
+    /** 진단이 아닌 평가 기록이 있는 카드의 가장 이른 평가 시각(숲의 '내 나무'와 그 순서용). */
+    listFirstEvalByCard: () =>
+      db.all<{ card_id: string; first_at: string }>(
+        "SELECT card_id, MIN(reviewed_at) AS first_at FROM review_log WHERE source != 'diagnosis' GROUP BY card_id"),
+    /** 그 단어(note)의 user_card 행 전부의 고른 고리만 바꾼다(한 트랜잭션). 숲에서 평가 없이 고리만 고를 때. */
+    setChosenHookForNote: (noteId: string, hookId: string) => {
+      const prefix = `${noteId}:`;
+      db.exec("BEGIN");
+      try {
+        db.run(
+          "UPDATE user_card SET chosen_hook_id = ? WHERE substr(card_id, 1, ?) = ? AND instr(substr(card_id, ?), ':') = 0",
+          [hookId, prefix.length, prefix, prefix.length + 1]);
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+    },
     insertDiagnosis: (d: DiagnosisRow) =>
       db.run("INSERT INTO diagnosis (id,taken_at,level_chosen,theta,items_json) VALUES (?,?,?,?,?)",
         [d.id, d.taken_at, d.level_chosen, d.theta, d.items_json]),
