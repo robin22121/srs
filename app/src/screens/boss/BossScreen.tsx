@@ -134,7 +134,7 @@ export function BossScreen() {
       if (rating >= 2) knewNow += 1;
     }
     // 본 시도에서 알았거나(→ 쓰러뜨림) 연습이 끝나면 HP 1 감소. 본 시도에서 몰랐으면 연습이 뒤에 붙는다.
-    const defeated = item.practice || knew;
+    const defeated = item.kind === 'practice' || knew;
     const nextHp = defeated ? hp - 1 : hp;
     let res: string | null = null;
     if (nextHp === 0) {
@@ -201,7 +201,7 @@ export function BossScreen() {
   return (
     <View style={[s.root, pad]}>
       {header}
-      {item.practice ? <Text testID="practice-badge" style={s.practice}>연습 · 다시 보기(기록 안 함)</Text> : <View style={{ height: 30 }} />}
+      {item.kind === 'practice' ? <Text testID="practice-badge" style={s.practice}>연습 · 다시 보기(기록 안 함)</Text> : <View style={{ height: 30 }} />}
       <View style={s.deck}>
         {model && model.cardId === item.cardId ? (
           <SwipeCard

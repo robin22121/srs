@@ -42,6 +42,14 @@ test("user.db: 빈 DB -> v1 마이그레이션 -> CRUD", () => {
   u.appendReviewLog({ ...log, id: "c", reviewed_at: "2026-10-23T09:01:00Z" });
   assert.equal(u.countNewIntroducedSince("2026-10-23T00:00:00Z"), 1);
   assert.equal(u.countNewIntroducedSince("2026-10-21T00:00:00Z"), 2);
+  // 오늘 학습 평가: 카드·평가·시각을 시각 순으로(완료 화면의 카드별 마지막 평가용), 다른 출처는 빼고
+  u.appendReviewLog({ ...log, id: "d", rating: 1, reviewed_at: "2026-10-23T08:59:00Z" });
+  u.appendReviewLog({ ...log, id: "e", source: "boss", reviewed_at: "2026-10-23T09:02:00Z" });
+  assert.deepEqual(u.listStudyRatingsSince("2026-10-23T00:00:00Z").map((r) => ({ ...r })), [
+    { card_id: card.card_id, rating: 1, reviewed_at: "2026-10-23T08:59:00Z" },
+    { card_id: "en:w:zero:meaning_recall", rating: 3, reviewed_at: "2026-10-23T09:00:00Z" },
+    { card_id: card.card_id, rating: 3, reviewed_at: "2026-10-23T09:01:00Z" },
+  ]);
 
   assert.equal(u.getSetting("daily_new"), undefined);
   u.setSetting("daily_new", "10");

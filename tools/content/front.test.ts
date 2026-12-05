@@ -191,3 +191,28 @@ test("번들 fields_json 에 scene·hints·antonyms, 통계 일치", () => {
   assert.equal(manifest.front_stats.hint1_blank, blanks);
   assert.ok(nulls > 0);
 });
+
+test("F-12 소개 면 원본: 모든 노트에 intro_scene(고른 고리의 image_prompt)·intro_hint1(원본 hint1), 거른 카드(graduate)도 있다", () => {
+  const { dbPath } = buildBundle(mkdtempSync(join(tmpdir(), "srs-front-")));
+  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const byId = new Map((db.prepare("SELECT id, fields_json j FROM note").all() as any[]).map((r) => [r.id, JSON.parse(r.j)] as const));
+  let checked = 0, sceneFiltered = 0, hint1Filtered = 0;
+  for (const file of inputFiles()) {
+    for (const { text } of readJsonl(file)) {
+      const c = JSON.parse(text);
+      const f = byId.get(c.id);
+      assert.ok(f, c.id);
+      assert.equal(f.intro_scene, assembleFront(c).rawScene, c.word);
+      assert.ok(typeof f.intro_scene === "string" && f.intro_scene.length > 0, c.word);
+      assert.equal(f.intro_hint1, c.hint1, c.word);
+      if (f.scene === null) sceneFiltered++;
+      if (f.hint1 === "" && c.hint1 !== "") hint1Filtered++;
+      checked++;
+    }
+  }
+  assert.equal(checked, byId.size);
+  assert.ok(sceneFiltered > 0 && hint1Filtered > 0);
+  const g = [...byId.values()].find((f) => f.word === "graduate");
+  assert.equal(g.scene, null);
+  assert.ok(g.intro_scene.length > 0);
+});

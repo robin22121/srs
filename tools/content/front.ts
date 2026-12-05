@@ -15,6 +15,8 @@ interface FrontCard {
 export interface Front {
   /** 뜻 낱말이 노출되면 null(가리지 않고 통째로 뺀다). */
   scene: string | null;
+  /** 거르기 전 장면 문장(scene 이 고르는 고리의 image_prompt). 소개 면용(F-12). */
+  rawScene: string;
   hints: Hint[];
   /** 뜻 노출 사유: scene 에서 걸린 조각, 제외된 hints 단계 */
   sceneLeak: string[];
@@ -124,5 +126,5 @@ export function assembleFront(c: FrontCard): Front {
     if (l.length) droppedHints.push({ kind: h.kind, leaks: l });
     else hints.push(h);
   }
-  return { scene, hints, sceneLeak, droppedHints, hint1Leak: leaks(c.hint1) };
+  return { scene, rawScene: hook.image_prompt, hints, sceneLeak, droppedHints, hint1Leak: leaks(c.hint1) };
 }

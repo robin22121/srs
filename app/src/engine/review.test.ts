@@ -1,6 +1,7 @@
 import { Rating, type RatingValue } from './rules';
 import { applyReview, newUserCard, replay, type ReviewLogRow, type ReviewSource, type UserCard } from './review';
 import { mulberry32 } from './sim';
+import { studyDay, studyDayStartMs } from './studyDay';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 0, 5, 9);
@@ -58,6 +59,59 @@ describe('applyReview', () => {
   it('진단 Easy 아닌 답은 상태를 바꾸지 않는다', () => {
     const c = newUserCard('a');
     expect(applyReview(c, ev('a', Rating.Again, 'diagnosis'), deps(T0)).state).toEqual(c);
+  });
+});
+
+describe('F-11 처음 보는 카드의 첫 학습 평가 → 다음 학습일', () => {
+  // T0 = 2026-01-05 09:00Z = 한국 18:00 → 학습일 studyDay(T0), 다음 학습일 시작 = 다음 날 04:00 KST
+  const nextDayStart = new Date(studyDayStartMs(studyDay(T0) + 1)).toISOString();
+
+  it.each([Rating.Again, Rating.Hard, Rating.Good])('평가 %p → 복습 날짜만 다음 학습일, 안정도·난이도·상자는 라이브러리 값', (rating) => {
+    const { state, log } = applyReview(newUserCard('a'), ev('a', rating), deps(T0));
+    expect(state.due).toBe(nextDayStart);
+    expect(state.state).toBe('review');
+    expect(state.reps).toBe(1);
+    expect(log.elapsed_days).toBe(0);
+    // 라이브러리 값 그대로인지: 같은 평가를 진단 아닌 '보스전' 출처(규칙 밖)로 준 결과와 비교
+    const lib = applyReview(newUserCard('a'), ev('a', rating, 'boss'), deps(T0)).state;
+    expect(state.stability).toBe(lib.stability);
+    expect(state.difficulty).toBe(lib.difficulty);
+    expect(state.box).toBe(lib.box);
+    expect(state.lapses).toBe(lib.lapses);
+  });
+
+  it('바뀌기 전 간격과 실제로 다르다(알았다 = 라이브러리로는 다음 학습일보다 뒤)', () => {
+    const lib = applyReview(newUserCard('a'), ev('a', Rating.Good, 'boss'), deps(T0)).state;
+    expect(Date.parse(lib.due!)).toBeGreaterThan(Date.parse(nextDayStart));
+  });
+
+  it('두 번째 평가부터는 라이브러리 간격', () => {
+    const first = applyReview(newUserCard('a'), ev('a', Rating.Good), deps(T0)).state;
+    const t = T0 + DAY;
+    const second = applyReview(first, ev('a', Rating.Good), deps(t)).state;
+    const viaBoss = applyReview(first, ev('a', Rating.Good, 'boss'), deps(t)).state;
+    expect(second.due).toBe(viaBoss.due);
+    expect(Date.parse(second.due!)).toBeGreaterThan(studyDayStartMs(studyDay(t) + 1));
+  });
+
+  it('보스전 출처·쉬운 카드(easy_pool) 편입 경로는 바꾸지 않는다', () => {
+    const boss = applyReview(newUserCard('a'), ev('a', Rating.Good, 'boss'), deps(T0)).state;
+    expect(boss.due).not.toBe(nextDayStart);
+    const pool = applyReview(newUserCard('a'), ev('a', Rating.Easy, 'diagnosis'), deps(T0)).state;
+    const joined = applyReview(pool, ev('a', Rating.Again), deps(T0)).state;
+    const joinedBoss = applyReview(pool, ev('a', Rating.Again, 'boss'), deps(T0)).state;
+    expect(joined).toEqual(joinedBoss);
+  });
+
+  it('기록 재생 = 저장 상태', () => {
+    const logs: ReviewLogRow[] = [];
+    let c = newUserCard('a');
+    for (const [i, r] of [Rating.Hard, Rating.Good, Rating.Again, Rating.Good].entries()) {
+      const out = applyReview(c, ev('a', r), deps(T0 + i * 3 * DAY, `l${i}`));
+      c = out.state;
+      logs.push(out.log);
+    }
+    expect(replay(logs).get('a')).toEqual(c);
   });
 });
 

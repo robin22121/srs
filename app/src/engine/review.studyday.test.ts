@@ -49,7 +49,7 @@ describe('간격 계산은 학습일 차이로 (7차 M-2·M-3)', () => {
 
   it('복습 날짜 = 그 학습일이 시작하는 시각(시·분이 실리지 않는다), 실제 시각은 그대로', () => {
     const { state, log } = rate(newUserCard('a'), Rating.Good, kst('2026-12-07T22:13:00'));
-    expect(state.due).toBe(new Date(kst('2026-12-10T04:00:00')).toISOString()); // 새 카드 Good = 3일
+    expect(state.due).toBe(new Date(kst('2026-12-08T04:00:00')).toISOString()); // 새 카드 첫 평가 = 다음 학습일(F-11)
     expect(state.last_review).toBe(new Date(kst('2026-12-07T22:13:00')).toISOString());
     expect(log.reviewed_at).toBe(state.last_review);
   });

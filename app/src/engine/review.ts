@@ -108,6 +108,7 @@ function toFsrsCard(c: UserCard, today: number): Card {
  * - diagnosis + new + Easy → easy_pool (FSRS 미적용)
  * - diagnosis 그 밖 → 상태 변화 없음(기록만)
  * - easy_pool + Again → FSRS 첫 학습으로 편입 / easy_pool + Hard 이상 → 풀에 남고 last_review 갱신(순환 대기열 맨 뒤)
+ * - new + study → FSRS 값, 단 복습 날짜는 다음 학습일(F-11)
  * - 그 외 → FSRS 일정
  */
 export function applyLog(c: UserCard, log: ReviewLogRow): UserCard {
@@ -127,6 +128,8 @@ export function applyLog(c: UserCard, log: ReviewLogRow): UserCard {
 
   const today = studyDay(Date.parse(at));
   const { card } = scheduler.next(toFsrsCard(c, today), studyDayAsUtcNoon(today), log.rating as Grade);
+  // F-11: 처음 보는 카드의 첫 학습 평가는 평가와 무관하게 다음 학습일에 다시(안정도·난이도·상자는 라이브러리 값 그대로).
+  const days = c.state === 'new' && log.source === 'study' ? 1 : card.scheduled_days;
   return {
     card_id: c.card_id,
     state: 'review',
@@ -134,7 +137,7 @@ export function applyLog(c: UserCard, log: ReviewLogRow): UserCard {
     stability: card.stability,
     difficulty: card.difficulty,
     // 라이브러리의 due는 가짜 축의 값 → 간격 일수만 받아 '그 학습일이 시작하는 시각'으로 저장(M-3).
-    due: new Date(studyDayStartMs(today + card.scheduled_days)).toISOString(),
+    due: new Date(studyDayStartMs(today + days)).toISOString(),
     reps: card.reps,
     lapses: card.lapses,
     last_review: at,

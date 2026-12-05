@@ -41,9 +41,10 @@ export function userRepo(db: Driver) {
       db.get<{ n: number }>(
         `SELECT COUNT(*) AS n FROM (SELECT card_id FROM review_log WHERE source = 'study'
            GROUP BY card_id HAVING MIN(reviewed_at) >= ?)`, [sinceIso])!.n,
-    /** since(ISO) 이후의 학습(study) 기록의 카드·평가 — 오늘 학습 요약(완료 화면)용. */
+    /** since(ISO) 이후의 학습(study) 기록의 카드·평가·시각(시각 순) — 오늘 학습 요약(완료 화면)용. */
     listStudyRatingsSince: (sinceIso: string) =>
-      db.all<{ card_id: string; rating: 1 | 2 | 3 | 4 }>("SELECT card_id, rating FROM review_log WHERE source = 'study' AND reviewed_at >= ?", [sinceIso]),
+      db.all<{ card_id: string; rating: 1 | 2 | 3 | 4; reviewed_at: string }>(
+        "SELECT card_id, rating, reviewed_at FROM review_log WHERE source = 'study' AND reviewed_at >= ? ORDER BY reviewed_at, id", [sinceIso]),
     /** 진단이 아닌 평가 기록이 있는 카드의 가장 이른 평가 시각(숲의 '내 나무'와 그 순서용). */
     listFirstEvalByCard: () =>
       db.all<{ card_id: string; first_at: string }>(

@@ -15,7 +15,7 @@ import { ROOT, loadStages, loadTechniques, loadFrontBlock, stageKey, readJsonl }
 import { validateFiles } from "./validate.ts";
 import { assembleFront } from "./front.ts";
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 const DECKS = [
   { id: "en:s0", name: "기초 점검" }, { id: "en:s1", name: "고1 필수" },
   { id: "en:s2", name: "고2 핵심" }, { id: "en:s3", name: "고3·수능 실전" },
@@ -124,10 +124,12 @@ export function buildBundle(outDir: string, files = inputFiles()) {
     const hint1Blank = front.hint1Leak.length > 0 || frontBlock.hint1.has(c.word);
     if (hint1Blank) frontStats.hint1_blank++;
     // image_prompt·hooks·부가 키(model/batch/review)는 fields_json 에 넣지 않는다. scene 은 image_prompt 한 줄(뜻 낱말이 노출되면 null), hint1 이 노출되면 빈 글
+    // intro_scene·intro_hint1 = 거르기 전 원본(소개 면은 뜻을 보여 주는 면이라 거르지 않는다, F-12)
     const fields = {
       word: c.word, pos: c.pos, meanings: c.meanings, target_type: c.target_type, hint1: hint1Blank ? "" : c.hint1, hint2: c.hint2,
       examples: c.examples, collocations: c.collocations, nuance: c.nuance, derived: c.derived,
       scene: front.scene, hints: front.hints, antonyms: c.antonyms ?? [],
+      intro_scene: front.rawScene, intro_hint1: c.hint1,
       ...(c.roots ? { roots: c.roots } : {}),
     };
     insNote.run(c.id, "en", `en:s${n.stage}`, "word", n.sortKey, n.stars, difficultyB(n.stage, n.stars),

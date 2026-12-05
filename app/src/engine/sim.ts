@@ -4,10 +4,22 @@
  *   회상 확률 p = 0.9^(경과일/S). 맞히면 S *= 1+1.5k, 틀리면 S = max(0.5, 0.4S)(정답을 봤으므로 다시 앎).
  *   처음 보는 카드: 25% 확률로 이미 앎(S=4k), 아니면 첫 노출 뒤 S=k.
  *   easy_pool 카드(진단 Easy): S=60k.
+ * learner='intro'(기본, 새 카드 면 C0): 학습 회차 = buildStudyQueue(소개·확인). 위 모델에 다음만 더한다.
+ *   소개(기록 없음) = 첫 노출(위 '처음 보는 카드' 규칙으로 S 시작). 확인(기록) = 평가를 고정 분포로 뽑고 S 는 바꾸지 않는다.
+ *   복습 면의 덮인 칸: 알았는데 힌트를 안 쓴 평가도 COVER_OPEN_P 확률로 칸을 열어 '힌트 쓴 뒤'(Hard).
+ * learner='old': 소개·확인 없이 새 카드도 바로 평가(새 카드 면 이전 모델).
  */
 import { mapRating, Rating, type SwipeAnswer } from './rules';
 import { applyReview, newUserCard, type ReviewLogRow, type UserCard } from './review';
 import { buildSession } from './queue';
+import { buildStudyQueue, INTRO_GAP } from '../screens/study/session';
+
+/** 확인 항목의 평가 분포(C0 가정): 몰랐다 / 힌트 쓴 뒤 알았다 / 힌트 없이 알았다. 정답 확률 = 1 - 몰랐다. */
+export const CHECK_DIST = { again: 0.15, hard: 0.25, good: 0.6 } as const;
+/** 복습 면에서 덮인 칸(장면·실마리)을 여는 확률(C0 가정). 열면 '힌트 쓴 뒤'. */
+export const COVER_OPEN_P = 0.3;
+
+type SimRating = ReturnType<typeof mapRating>;
 
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -26,6 +38,8 @@ export interface SimOptions {
   newPerDay?: number;
   easyPoolCards?: number;
   seed?: number;
+  /** 학습자 모델: intro(소개·확인·덮인 칸, 기본) / old(새 카드 면 이전). */
+  learner?: 'intro' | 'old';
 }
 
 export interface DayStat {
@@ -55,7 +69,8 @@ export function simulate(opts: SimOptions = {}): SimResult {
   let seq = 0;
   const uuid = () => `sim-${(++seq).toString().padStart(8, '0')}`;
 
-  const ids = Array.from({ length: N }, (_, i) => `c${String(i).padStart(3, '0')}`);
+  const intro = (opts.learner ?? 'intro') === 'intro';
+  const ids = Array.from({ length: N }, (_, i) => `c${String(i).padStart(3, '0')}:meaning_recall`);
   const cards = new Map<string, UserCard>(ids.map((id) => [id, newUserCard(id)]));
   const ease = new Map(ids.map((id) => [id, 0.5 + 1.3 * rng()]));
   const S = new Map<string, number>();
@@ -89,14 +104,43 @@ export function simulate(opts: SimOptions = {}): SimResult {
     return d;
   };
 
+  const log = (c: UserCard, id: string, t: number, rating: SimRating, hintsUsed: 0 | 1 | 2, responseMs: number) => {
+    const r = applyReview(
+      c,
+      { card_id: id, hook_id: 'h1', layer: 'meaning', rating, hints_used: hintsUsed, response_ms: responseMs, source: 'study' },
+      { now: () => new Date(t), uuid },
+    );
+    cards.set(id, r.state);
+    logs.push(r.log);
+  };
+
   for (let day = 0; day < D; day++) {
     const dayStart = START + day * DAY_MS;
     const session = buildSession({ cards: [...cards.values()], now: new Date(dayStart), newPerDay: opts.newPerDay ?? 20 });
     const stat: DayStat = { day: day + 1, total: session.length, due: 0, fresh: 0, pool: 0, again: 0 };
-    session.forEach((id, i) => {
+    const items = intro ? buildStudyQueue(session, [...cards.values()]) : session.map((cardId) => ({ cardId, kind: 'review' as const }));
+    items.forEach(({ cardId: id, kind }, i) => {
       const t = dayStart + i * 15_000;
       const c = cards.get(id)!;
       const k = ease.get(id)!;
+      if (kind === 'practice') return;
+      if (kind === 'intro') {
+        // 소개 = 첫 노출(기록 없음)
+        stat.fresh++;
+        S.set(id, rng() < 0.25 ? 4 * k : k);
+        seen.set(id, t);
+        return;
+      }
+      if (kind === 'check') {
+        // 확인 = 고정 분포로 평가(기억 모델 S 는 그대로)
+        const u = rng();
+        const knew = u >= CHECK_DIST.again;
+        const hintsUsed: 0 | 1 = knew && u < CHECK_DIST.again + CHECK_DIST.hard ? 1 : 0;
+        const rating = mapRating({ knew, hintsUsed, responseMs: 4000, firstSeen: true });
+        if (rating === Rating.Again) stat.again++;
+        log(c, id, t, rating, hintsUsed, 4000);
+        return;
+      }
       if (c.state === 'new') stat.fresh++;
       else if (c.state === 'easy_pool') stat.pool++;
       else stat.due++;
@@ -112,17 +156,12 @@ export function simulate(opts: SimOptions = {}): SimResult {
       else S.set(id, recalled ? S.get(id)! * (1 + 1.5 * k) : Math.max(0.5, 0.4 * S.get(id)!));
       seen.set(id, t);
 
-      const hintsUsed: 0 | 1 | 2 = recalled && rng() > p ? (rng() < 0.5 ? 1 : 2) : 0;
+      let hintsUsed: 0 | 1 | 2 = recalled && rng() > p ? (rng() < 0.5 ? 1 : 2) : 0;
+      if (intro && recalled && hintsUsed === 0 && rng() < COVER_OPEN_P) hintsUsed = 1;
       const ans: SwipeAnswer = { knew: recalled, hintsUsed, responseMs: Math.round(1000 + rng() * 5000), firstSeen: c.state === 'new' };
       const rating = mapRating(ans);
       if (rating === Rating.Again) stat.again++;
-      const r = applyReview(
-        c,
-        { card_id: id, hook_id: 'h1', layer: 'meaning', rating, hints_used: hintsUsed, response_ms: ans.responseMs, source: 'study' },
-        { now: () => new Date(t), uuid },
-      );
-      cards.set(id, r.state);
-      logs.push(r.log);
+      log(c, id, t, rating, hintsUsed, ans.responseMs);
     });
     days.push(stat);
     if ((day + 1) % 7 === 0 || day === D - 1) weekly.push({ week: Math.ceil((day + 1) / 7), dayEnd: day + 1, dist: dist() });
@@ -132,8 +171,17 @@ export function simulate(opts: SimOptions = {}): SimResult {
 
 export function formatReport(r: SimResult, opts: SimOptions = {}): string {
   const lines: string[] = [];
+  const intro = (opts.learner ?? 'intro') === 'intro';
   lines.push(`W5 모의 학습: ${opts.cards ?? 200}장 × ${opts.days ?? 60}일, 새 카드 ${opts.newPerDay ?? 20}/일, easy_pool ${opts.easyPoolCards ?? 20}장, seed ${opts.seed ?? 42}`);
   lines.push('학습자 모델: p=0.9^(경과일/S), 맞히면 S*=1+1.5k, 틀리면 S=max(0.5,0.4S), k~U[0.5,1.8], 처음 25% 이미 앎');
+  lines.push('규칙: 새 카드 첫 학습 평가 → 다음 학습일(F-11)');
+  if (intro) {
+    lines.push(`새 카드 면(C0): 새 카드는 소개(기록 없음, 첫 노출) → 같은 회차 확인(기록, 소개 뒤 다른 항목 ${INTRO_GAP}개 뒤, 모자라면 회차 끝). `
+      + `확인 평가 분포 몰랐다 ${CHECK_DIST.again} / 힌트 쓴 뒤 ${CHECK_DIST.hard} / 힌트 없이 ${CHECK_DIST.good}(정답 ${1 - CHECK_DIST.again}), 확인은 S 를 바꾸지 않음`);
+    lines.push(`복습 면 덮인 칸: 알았고 힌트를 안 쓴 평가도 ${COVER_OPEN_P} 확률로 칸을 열어 '힌트 쓴 뒤'`);
+  } else {
+    lines.push('학습자: 옛 모델(소개·확인·덮인 칸 없음)');
+  }
   lines.push('');
   lines.push('주별 상자 분포 (주 끝 시점)');
   lines.push('week  day  new  pool  box1  box2  box3  box4');
@@ -155,5 +203,38 @@ export function formatReport(r: SimResult, opts: SimOptions = {}): string {
   lines.push(`일일 total: ${s(tot)}`);
   lines.push(`일일 due 복습: ${s(due)}`);
   lines.push(`전체 study 로그 ${studyLogs.length}행, Again 비율 ${(againRate * 100).toFixed(1)}%`);
+  lines.push(`요약: ${formatSummary(summarize(r))}`);
   return lines.join('\n') + '\n';
 }
+
+export interface SimSummary {
+  maxDay: number; day30: number; day60: number; totalReviews: number; totalAgain: number;
+  /** 마지막 날 끝 [new, easy_pool, box1..box4] */
+  lastDist: number[]; box4Ratio: number;
+  /** 카드별 두 번째 학습 기록(= 첫 실제 복습, 첫 평가 다음 학습일 이후)의 '몰랐다' 비율 */
+  firstReviewAgainRate: number;
+}
+
+export function summarize(r: SimResult): SimSummary {
+  const at = (d: number) => r.days.find((x) => x.day === d)?.total ?? 0;
+  const study = r.logs.filter((l) => l.source === 'study');
+  const nth = new Map<string, number>();
+  let second = 0, secondAgain = 0;
+  for (const l of study) {
+    const n = (nth.get(l.card_id) ?? 0) + 1;
+    nth.set(l.card_id, n);
+    if (n === 2) { second++; if (l.rating === Rating.Again) secondAgain++; }
+  }
+  const lastDist = r.weekly[r.weekly.length - 1]?.dist ?? [];
+  const n = lastDist.reduce((a, b) => a + b, 0);
+  return {
+    maxDay: Math.max(...r.days.map((d) => d.total)), day30: at(30), day60: at(60),
+    totalReviews: study.length, totalAgain: study.filter((l) => l.rating === Rating.Again).length,
+    lastDist, box4Ratio: n ? (lastDist[5] ?? 0) / n : 0, firstReviewAgainRate: second ? secondAgain / second : 0,
+  };
+}
+
+export const formatSummary = (s: SimSummary) =>
+  `하루 최대 ${s.maxDay} / 30일째 ${s.day30} / 60일째 ${s.day60} / 60일 합계 복습 ${s.totalReviews} / 합계 몰랐다 ${s.totalAgain}`
+  + ` / 60일째 상자[new,pool,1,2,3,4] ${s.lastDist.join(',')} (4번 ${(s.box4Ratio * 100).toFixed(1)}%)`
+  + ` / 첫 실제 복습 몰랐다 ${(s.firstReviewAgainRate * 100).toFixed(1)}%`;

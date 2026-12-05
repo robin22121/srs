@@ -322,7 +322,7 @@ export function StudyScreen() {
     );
   }
 
-  const mainTotal = queue.filter((q) => !q.practice).length;
+  const mainTotal = queue.filter((q) => q.kind !== 'practice').length;
   const pos = Math.min(idx + 1, queue.length);
   const hintLabel = hints >= maxHints ? '정답 보기' : hints === 0 ? '힌트 보기' : '힌트 하나 더';
 
@@ -335,7 +335,7 @@ export function StudyScreen() {
       <View style={s.topRow}>
         {/* 되돌리기가 떠 있으면 오른쪽과 겹치지 않게 왼쪽 끝에 붙이고 글자를 줄인다 */}
         <View style={hasPending ? s.topLeft : undefined}>
-          {item.practice ? (
+          {item.kind === 'practice' ? (
             <Text testID="practice-badge" style={s.practice}>{hasPending ? '연습' : '연습 · 다시 보기(기록 안 함)'}</Text>
           ) : (
             <Text style={s.practiceGhost}>오늘 {mainTotal}장</Text>

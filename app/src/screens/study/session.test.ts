@@ -1,7 +1,7 @@
 import type { Card } from '../../db/content';
 import type { UserCard } from '../../db/user';
 import {
-  addRatingStats, afterRating, doneCounts, eligibleCards, grownInSession, undoChange, type BoxChange, initialQueue, orderCardsByStartLevel, responseMs, noteUndone, reratePolicy, undoAfterRating, undoRatingStats, uuidV4, writesLog,
+  addRatingStats, afterRating, buildStudyQueue, doneCounts, INTRO_GAP, type StudyItem, eligibleCards, grownInSession, undoChange, type BoxChange, initialQueue, orderCardsByStartLevel, responseMs, noteUndone, reratePolicy, undoAfterRating, undoRatingStats, uuidV4, writesLog,
 } from './session';
 
 const card = (note: string, template: string, unlock_box: number): Card => ({
@@ -35,10 +35,77 @@ describe('대기열', () => {
     q = afterRating(q, 0, false);
     q = afterRating(q, 1, true);
     expect(q).toEqual([
-      { cardId: 'x', practice: false }, { cardId: 'y', practice: false }, { cardId: 'x', practice: true },
+      { cardId: 'x', kind: 'review' }, { cardId: 'y', kind: 'review' }, { cardId: 'x', kind: 'practice' },
     ]);
     expect(q.map(writesLog)).toEqual([true, true, false]);
     expect(afterRating(q, 2, false)).toHaveLength(3);
+  });
+});
+
+describe('buildStudyQueue (F-2 소개·확인, F-5 대표 카드)', () => {
+  const m = (w: string) => `${w}:meaning_recall`;
+  const fresh = (...ws: string[]) => ws.map((w) => ({ card_id: m(w), state: 'new' as const }));
+  const rev = (...ws: string[]) => ws.map((w) => ({ card_id: m(w), state: 'review' as const }));
+  const show = (q: StudyItem[]) => q.map((i) => `${i.kind[0]}:${i.cardId.split(':')[0]}`);
+  /** 확인 항목마다 (소개와 확인 사이 다른 항목 수) */
+  const gaps = (q: StudyItem[]) => q.flatMap((it, i) =>
+    it.kind === 'check' ? [i - q.findIndex((x) => x.kind === 'intro' && x.cardId === it.cardId) - 1] : []);
+
+  test('새 카드 1장뿐 → 소개 바로 뒤 확인(간격 0)', () => {
+    expect(show(buildStudyQueue([m('a')], fresh('a')))).toEqual(['i:a', 'c:a']);
+  });
+
+  test('새 카드 3장뿐 → 남은 항목이 모자라 확인은 회차 끝(소개 순서대로)', () => {
+    expect(show(buildStudyQueue(['a', 'b', 'c'].map(m), fresh('a', 'b', 'c')))).toEqual(['i:a', 'i:b', 'i:c', 'c:a', 'c:b', 'c:c']);
+  });
+
+  test('새 카드 20장 → 확인 20개, 모두 소개 뒤 INTRO_GAP 개 뒤(끝에 몰린 것만 짧음), 소개·확인 기록 규칙', () => {
+    const ws = Array.from({ length: 20 }, (_, i) => `w${i}`);
+    const q = buildStudyQueue(ws.map(m), fresh(...ws));
+    expect(q).toHaveLength(40);
+    expect(q.filter((i) => i.kind === 'intro')).toHaveLength(20);
+    expect(q.filter((i) => i.kind === 'check').map((i) => i.cardId)).toEqual(ws.map(m));
+    expect(q.filter(writesLog)).toHaveLength(20); // 기록은 확인 20개만
+    expect(show(q).slice(0, 8)).toEqual(['i:w0', 'i:w1', 'i:w2', 'i:w3', 'i:w4', 'i:w5', 'c:w0', 'c:w1']);
+    const g = gaps(q);
+    expect(g.slice(0, 18).every((x) => x === INTRO_GAP)).toBe(true);
+    expect(g.slice(18)).toEqual([1, 1]); // 마지막 두 장은 회차 끝
+    expect(show(q).slice(-2)).toEqual(['c:w18', 'c:w19']);
+  });
+
+  test('복습과 섞이면 복습도 1개로 센다', () => {
+    const ids = ['r1', 'r2', 'n1', 'n2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'].map(m);
+    const q = buildStudyQueue(ids, [...rev('r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'), ...fresh('n1', 'n2')]);
+    expect(show(q)).toEqual(['r:r1', 'r:r2', 'i:n1', 'i:n2', 'r:r3', 'r:r4', 'r:r5', 'r:r6', 'c:n1', 'c:n2', 'r:r7', 'r:r8']);
+    expect(gaps(q)).toEqual([INTRO_GAP, INTRO_GAP]);
+  });
+
+  test('대표 카드는 소개 바로 뒤 확인, 나머지 새 카드는 평소대로', () => {
+    const ids = ['f1', 'f2', 'f3', 'n4', 'n5', 'r1', 'r2', 'r3', 'r4', 'r5'].map(m);
+    const q = buildStudyQueue(ids, [...fresh('f1', 'f2', 'f3', 'n4', 'n5'), ...rev('r1', 'r2', 'r3', 'r4', 'r5')], new Set(['f1', 'f2', 'f3'].map(m)));
+    expect(show(q)).toEqual([
+      'i:f1', 'c:f1', 'i:f2', 'c:f2', 'i:f3', 'c:f3', 'i:n4', 'i:n5', 'r:r1', 'r:r2', 'r:r3', 'r:r4', 'c:n4', 'c:n5', 'r:r5',
+    ]);
+  });
+
+  test('뜻 카드가 아닌 새 카드·쉬운 카드·상태를 모르는 카드는 그대로 평가 항목', () => {
+    const q = buildStudyQueue(['a:example_cloze', m('p'), m('x')], [
+      { card_id: 'a:example_cloze', state: 'new' }, { card_id: m('p'), state: 'easy_pool' },
+    ]);
+    expect(q.map((i) => i.kind)).toEqual(['review', 'review', 'review']);
+  });
+
+  test('확인에서 몰랐다 → 끝에 연습, 되돌리면 그 연습만 떨어짐 / 소개는 대기열을 바꾸지 않음', () => {
+    const q0 = buildStudyQueue([m('a'), m('b')], fresh('a', 'b'));
+    expect(show(q0)).toEqual(['i:a', 'i:b', 'c:a', 'c:b']);
+    expect(afterRating(q0, 0, false)).toEqual(q0); // 소개
+    const q1 = afterRating(q0, 2, false);
+    expect(q1).toEqual([...q0, { cardId: m('a'), kind: 'practice' }]);
+    const q2 = afterRating(q1, 3, false);
+    expect(undoAfterRating(q2, 3, false)).toEqual(q1);
+    expect(undoAfterRating(q1, 2, false)).toEqual(q0);
+    expect(afterRating(q0, 2, true)).toEqual(q0);
+    expect(q1.map(writesLog)).toEqual([false, false, true, true, false]);
   });
 });
 
@@ -55,14 +122,14 @@ describe('평가 되돌리기', () => {
     expect(undoAfterRating(q1, 0, false)).toEqual(q0);
   });
   test('연습 카드 항목은 건드리지 않는다', () => {
-    const q = [{ cardId: 'x', practice: false }, { cardId: 'x', practice: true }];
+    const q: StudyItem[] = [{ cardId: 'x', kind: 'review' }, { cardId: 'x', kind: 'practice' }];
     expect(undoAfterRating(q, 1, false)).toEqual(q);
   });
   test('되돌린 뒤 다시 평가 → 정상', () => {
     const q0 = initialQueue(['x', 'y']);
     const back = undoAfterRating(afterRating(q0, 0, false), 0, false);
     expect(afterRating(back, 0, true)).toEqual(q0);
-    expect(afterRating(back, 0, false)).toEqual([...q0, { cardId: 'x', practice: true }]);
+    expect(afterRating(back, 0, false)).toEqual([...q0, { cardId: 'x', kind: 'practice' }]);
   });
   test('통계 되돌리기', () => {
     const s0 = { logged: 2, knew: 1, again: 1 };
@@ -137,14 +204,23 @@ describe('grownInSession', () => {
   });
 });
 
-describe('doneCounts', () => {
-  it('몰랐다가 아닌 평가 수와 몰랐다 카드 수(같은 카드는 한 번)', () => {
-    const logs = [{ card_id: 'a', rating: 3 }, { card_id: 'b', rating: 1 }, { card_id: 'b', rating: 1 }, { card_id: 'c', rating: 2 }];
-    expect(doneCounts(logs, null)).toEqual({ done: 2, missed: 1 });
+describe('doneCounts (F-8 카드별 마지막 평가)', () => {
+  const at = (min: number) => `2026-12-07T1${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}:00.000Z`;
+  it('고정 기록 묶음: 같은 카드 두 번, 힌트 쓴 것, 몰랐다, 쥐고 있는 평가', () => {
+    const logs = [
+      { card_id: 'a', rating: 1, reviewed_at: at(1) }, { card_id: 'a', rating: 3, reviewed_at: at(5) }, // 몰랐다 → 알았다 = 알았다(힌트 없이)
+      { card_id: 'b', rating: 3, reviewed_at: at(2) }, { card_id: 'b', rating: 1, reviewed_at: at(6) }, // 알았다 → 몰랐다 = 몰랐다
+      { card_id: 'c', rating: 2, reviewed_at: at(3) }, // 힌트 쓴 뒤
+      { card_id: 'd', rating: 4, reviewed_at: at(4) }, // 쉽게
+      { card_id: 'e', rating: 3, reviewed_at: at(7) }, // 쥐고 있는 평가로 몰랐다가 됨
+    ];
+    expect(doneCounts(logs, null)).toEqual({ done: 4, noHint: 3, missed: 2 });
+    expect(doneCounts(logs, { card_id: 'e', rating: 1 })).toEqual({ done: 3, noHint: 2, missed: 3 });
+    expect(doneCounts(logs, { card_id: 'f', rating: 2 })).toEqual({ done: 5, noHint: 3, missed: 2 });
   });
-  it('쥐고 있는 마지막 평가를 더한다', () => {
-    expect(doneCounts([{ card_id: 'a', rating: 3 }], { card_id: 'b', rating: 4 })).toEqual({ done: 2, missed: 0 });
-    expect(doneCounts([{ card_id: 'a', rating: 3 }], { card_id: 'b', rating: 1 })).toEqual({ done: 1, missed: 1 });
+  it('마지막 평가는 reviewed_at 순(입력 순서가 섞여도)', () => {
+    const logs = [{ card_id: 'a', rating: 3, reviewed_at: at(9) }, { card_id: 'a', rating: 1, reviewed_at: at(1) }];
+    expect(doneCounts(logs, null)).toEqual({ done: 1, noHint: 1, missed: 1 });
   });
-  it('기록이 없으면 0', () => expect(doneCounts([], null)).toEqual({ done: 0, missed: 0 }));
+  it('기록이 없으면 0', () => expect(doneCounts([], null)).toEqual({ done: 0, noHint: 0, missed: 0 }));
 });

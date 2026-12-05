@@ -1,4 +1,5 @@
 // 오늘 세션 만들기(학습 화면·홈 공통) + 설정값 읽기·쓰기.
+import { noteIdOf } from '../content/schema';
 import { contentRepo, type Card } from '../db/content';
 import type { AppDbs } from '../db/open';
 import { userRepo, type UserCard as DbUserCard } from '../db/user';
@@ -19,7 +20,24 @@ export function getNewPerDay(users: ReturnType<typeof userRepo>): number {
   return Number.isInteger(n) && n >= 0 && n <= NEW_PER_DAY_MAX ? n : DEFAULT_NEW_PER_DAY;
 }
 
-export interface TodayPlan { cards: UserCard[]; ids: string[]; hasDiagnosis: boolean }
+/** 대표 카드 3단어(F-13, 순서 그대로). 리그 고리로 교체되면 다시 고른다. */
+export const FEATURED_WORDS = ['era', 'glance', 'harvest'] as const;
+export const FEATURED_CARD_IDS = FEATURED_WORDS.map((w) => `${noteIdOf(w)}:meaning_recall`);
+
+/**
+ * 대표 카드(F-5): featuredIds 중 아직 처음 보는(state new) 카드를 카드 목록 맨 앞으로 끌어온다(나머지 순서 그대로).
+ * buildSession 이 새 카드를 이 순서로 하루 한도만큼 뽑으므로 대표 카드가 오늘 새 카드의 맨 앞이 되고 한도 안에 든다.
+ * 목록에 없는 카드(번들에 없는 단어)는 건너뛴다. featured = 끌어온 카드 id(순서대로).
+ */
+export function pullFeatured(cards: readonly UserCard[], featuredIds: readonly string[]): { cards: UserCard[]; featured: string[] } {
+  const byId = new Map(cards.map((c) => [c.card_id, c]));
+  const featured = featuredIds.filter((id) => byId.get(id)?.state === 'new');
+  const set = new Set(featured);
+  return { cards: [...featured.map((id) => byId.get(id)!), ...cards.filter((c) => !set.has(c.card_id))], featured };
+}
+
+/** featured = 오늘 회차에 든 대표 카드 id(소개 바로 뒤 확인, buildStudyQueue 의 featured 로 넘긴다). */
+export interface TodayPlan { cards: UserCard[]; ids: string[]; hasDiagnosis: boolean; featured: string[] }
 
 /** 새 카드 순서대로 정렬한 과목 카드(진단 → 시작 수준 → 원래 순서). */
 function orderedSubjectCards(dbs: AppDbs): { ordered: Card[]; hasDiagnosis: boolean } {
@@ -40,11 +58,11 @@ function orderedSubjectCards(dbs: AppDbs): { ordered: Card[]; hasDiagnosis: bool
 export function buildTodayPlan(dbs: AppDbs, now: Date): TodayPlan {
   const ur = userRepo(dbs.user);
   const { ordered, hasDiagnosis } = orderedSubjectCards(dbs);
-  const cards = eligibleCards(ordered, ur.listUserCards());
+  const { cards, featured } = pullFeatured(eligibleCards(ordered, ur.listUserCards()), FEATURED_CARD_IDS);
   const ids = buildSession({
     cards, now, newPerDay: getNewPerDay(ur), newIntroducedToday: ur.countNewIntroducedSince(startOfStudyDayIso(now)),
   });
-  return { cards, ids, hasDiagnosis };
+  return { cards, ids, hasDiagnosis, featured: featured.filter((id) => ids.includes(id)) };
 }
 
 /**
