@@ -1,5 +1,5 @@
 // 앞면 문자열 조립(scene·hints) + 뜻 노출 검사(D8). build.ts·validate.ts·테스트 공용.
-// 노출 = 뜻 낱말 줄기(meaningStems) 포함 또는 examples[*].ko 문장 전체 포함. 카드 형식 검사(schema.leakedPhrases)와는 별개.
+// 노출 = 뜻 낱말 줄기(meaningStems)·용언 활용 꼴 포함 또는 examples[*].ko 문장 전체 포함. 카드 형식 검사(schema.leakedPhrases)와는 별개.
 
 export type HintKind = "blank" | "synonyms" | "antonyms";
 export interface Hint { kind: HintKind; text: string }
@@ -45,14 +45,7 @@ export function meaningStems(meanings: string[]): string[] {
   return [...out];
 }
 
-// 1글자 낱말 앞뒤 경계: 앞은 공백·따옴표·괄호, 뒤는 공백·문장부호·끝 또는 조사(으 는 '으로' 첫 글자)
-const BEFORE = /[\s"'“”‘’(\[「『]/;
-const AFTER = /[\s.,!?;:…~"'“”‘’)\]」』·—-]/;
-const JOSA = "가이를을은는의에도와과로만까처부들으";
-// 1글자 낱말로 보는 조각을 뗄 때 쓴 조사(이것으로 뗀 경우 또는 떼지 않은 경우만 1글자 낱말 규칙을 쓴다)
-const SINGLE_ENDINGS = ["으로", "에서", "에게", "까지", "부터", "처럼", "만큼", "로", "에"];
-const NO_STEM = new Set(["하", "되", "시키", "이"]);
-const SUFFIX1 = ["어", "아", "여", "고", "는", "은", "을", "지", "게", "며", "면", "자", "니", "서", "도", "기", "음"];
+const NO_STEM = new Set(["시키"]);
 
 const isHangul = (ch: string | undefined) => !!ch && ch >= "가" && ch <= "힣";
 const split = (ch: string) => { const n = ch.charCodeAt(0) - 0xac00; return { cho: Math.floor(n / 588), jung: Math.floor(n / 28) % 21, jong: n % 28 }; };
@@ -60,11 +53,10 @@ const join = (cho: number, jung: number, jong: number) => String.fromCharCode(0x
 const JUNG = { ㅏ: 0, ㅓ: 4, ㅕ: 6, ㅗ: 8, ㅘ: 9, ㅜ: 13, ㅝ: 14, ㅡ: 18, ㅣ: 20 };
 const JONG = { ㄴ: 4, ㄹ: 8, ㅆ: 20 };
 
-/** 용언 어간 S(다 앞부분)로 만드는 활용 꼴: 던지→던져·던졌, 구르→굴러, 쓰→써, 배우→배워, 보→봐, 접→접어·접는 */
+/** 용언 어간 S(다 앞부분)로 만드는 활용 꼴: 던지→던져·던졌, 구르→굴러, 배우→배워, 모으→모아. 어간이 한 글자면 빈 배열 */
 export function verbForms(S: string): string[] {
-  if (!S || NO_STEM.has(S)) return [];
-  const out = new Set<string>();
-  if (S.length >= 2) out.add(S);
+  if (S.length < 2 || NO_STEM.has(S)) return [];
+  const out = new Set<string>([S]);
   const last = S[S.length - 1]!;
   if (!isHangul(last)) return [...out];
   const head = S.slice(0, -1);
@@ -85,50 +77,28 @@ export function verbForms(S: string): string[] {
       }
     }
   }
-  if (S.length === 1) {
-    for (const e of SUFFIX1) out.add(S + e);
-    if (jong === 0) for (const j of [JONG.ㅆ, JONG.ㄴ, JONG.ㄹ]) out.add(join(cho, jung, j));
-  }
   return [...out];
 }
 
-/** 뜻 칸들에서 노출 검사용 조각을 뽑는다: subs=글에 그대로 들어 있으면 노출, singles=1글자 낱말(경계 규칙으로 검사) */
-export function meaningForms(meanings: string[]): { subs: string[]; singles: string[] } {
+/** 뜻 칸들에서 노출 검사용 조각을 뽑는다: 줄기 + 어간이 2글자 이상인 용언의 활용 꼴. 어간 한 글자 동사·1글자 낱말은 글자 규칙에서 빼고 front_scene_block.csv(읽어서 거름)에 맡긴다. */
+export function meaningForms(meanings: string[]): string[] {
   const subs = new Set<string>(meaningStems(meanings));
-  const singles = new Set<string>();
   for (const m of meanings) {
     for (const part of m.split(/[,·/;]/)) {
       const piece = part.replace(/\([^)]*\)/g, "").replace(/[~〜…]/g, " ").trim();
       if (!piece) continue;
       for (const c of new Set<string>([piece, ...piece.split(/\s+/)])) {
-        if (!c) continue;
-        if (c.endsWith("다") && c.length >= 2) { for (const f of verbForms(c.slice(0, -1))) subs.add(f); continue; }
-        const end = SINGLE_ENDINGS.filter((e) => c.endsWith(e)).sort((a, b) => b.length - a.length)[0];
-        const stem = end ? c.slice(0, c.length - end.length).trim() : c;
-        if (stem.length === 1 && isHangul(stem) && (end || !ENDINGS.some((e) => c.endsWith(e)))) singles.add(stem);
+        if (c.endsWith("다") && c.length >= 2) for (const f of verbForms(c.slice(0, -1))) subs.add(f);
       }
     }
   }
-  return { subs: [...subs], singles: [...singles] };
+  return [...subs];
 }
 
-/** 1글자 낱말이 글에서 낱말 첫 글자로 쓰이고 바로 뒤가 공백·부호·끝·조사이면 true */
-export function hasSingleWord(text: string, ch: string): boolean {
-  for (let i = text.indexOf(ch); i >= 0; i = text.indexOf(ch, i + 1)) {
-    const before = i === 0 || BEFORE.test(text[i - 1]!);
-    const next = text[i + ch.length];
-    if (before && (next === undefined || AFTER.test(next) || JOSA.includes(next))) return true;
-  }
-  return false;
-}
-
-/** 앞면 글에 노출된 조각(줄기·활용 꼴·1글자 낱말 또는 예문 번역 전체). 없으면 빈 배열. */
+/** 앞면 글에 노출된 조각(줄기·활용 꼴 또는 예문 번역 전체). 없으면 빈 배열. */
 export function frontLeaks(text: string, c: Pick<FrontCard, "meanings" | "examples">): string[] {
-  const { subs, singles } = meaningForms(c.meanings);
-  const phrases = [...subs, ...c.examples.map((e) => e.ko)];
-  const hit = phrases.filter((p) => p.length > 0 && text.includes(p));
-  for (const w of singles) if (hasSingleWord(text, w)) hit.push(w);
-  return [...new Set(hit)];
+  const phrases = [...meaningForms(c.meanings), ...c.examples.map((e) => e.ko)];
+  return [...new Set(phrases.filter((p) => p.length > 0 && text.includes(p)))];
 }
 
 export function assembleFront(c: FrontCard): Front {

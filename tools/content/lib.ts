@@ -53,12 +53,18 @@ export function loadStages(path = STAGES_CSV): Map<string, StageRow> {
 }
 export const stageKey = (word: string) => word.toLowerCase().replaceAll(" ", "");
 
-// 읽어서 거른 앞면 장면 목록(content/english/front_scene_block.csv). 파일이 없으면 빈 목록.
+// 읽어서 거른 앞면 목록(content/english/front_scene_block.csv, 넷째 열 target = scene|hint1). 파일이 없으면 빈 목록.
 export const SCENE_BLOCK_CSV = resolve(ROOT, "content/english/front_scene_block.csv");
-export function loadSceneBlock(path = SCENE_BLOCK_CSV): { words: Set<string>; raw: string } {
-  if (!existsSync(path)) return { words: new Set(), raw: "" };
-  const raw = readFileSync(path, "utf8");
-  return { words: new Set(parseCsv(raw).map((r) => r.word!)), raw };
+export function loadFrontBlock(path = SCENE_BLOCK_CSV): { scene: Set<string>; hint1: Set<string>; words: Set<string>; raw: string } {
+  const out = { scene: new Set<string>(), hint1: new Set<string>(), words: new Set<string>(), raw: "" };
+  if (!existsSync(path)) return out;
+  out.raw = readFileSync(path, "utf8");
+  for (const r of parseCsv(out.raw)) {
+    if (r.target !== "scene" && r.target !== "hint1") throw new Error(`front_scene_block.csv: '${r.word}' 의 target 이 scene·hint1 이 아님: '${r.target}'`);
+    out[r.target].add(r.word!);
+    out.words.add(r.word!);
+  }
+  return out;
 }
 
 export function readJsonl(path: string): { line: number; text: string }[] {

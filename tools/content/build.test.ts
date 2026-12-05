@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { buildBundle, inputFiles } from "./build.ts";
 import { assembleFront } from "./front.ts";
-import { loadSceneBlock, readJsonl } from "./lib.ts";
+import { loadFrontBlock, readJsonl } from "./lib.ts";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "srs-build-"));
 
@@ -35,8 +35,8 @@ test("행 수 = 카드 수·템플릿 수, image_prompt 없음", () => {
 });
 
 test("읽어서 거른 목록: 목록의 표제어는 scene null, 나머지는 글자 규칙 결과 그대로", () => {
-  const { words } = loadSceneBlock();
-  assert.ok(words.has("committee") && words.has("pork"));
+  const { scene: words, hint1 } = loadFrontBlock();
+  assert.ok(words.has("committee") && words.has("pork") && hint1.has("bin"));
   const cards = inputFiles().flatMap((f) => readJsonl(f).map((r) => JSON.parse(r.text)));
   const { dbPath, manifest } = buildBundle(tmp());
   const db = new DatabaseSync(dbPath, { readOnly: true });
@@ -47,6 +47,8 @@ test("읽어서 거른 목록: 목록의 표제어는 scene null, 나머지는 �
       assert.equal(f.scene, null, c.word);
       if (assembleFront(c).scene !== null) read++;
     } else assert.equal(f.scene, assembleFront(c).scene, c.word);
+    if (hint1.has(c.word)) assert.equal(f.hint1, "", c.word);
+    else assert.equal(f.hint1, assembleFront(c).hint1Leak.length ? "" : c.hint1, c.word);
   }
   assert.equal(manifest.front_stats.scene_null_read, read);
 });

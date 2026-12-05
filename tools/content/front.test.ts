@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { buildBundle, inputFiles } from "./build.ts";
-import { assembleFront, frontLeaks, hasSingleWord, meaningForms, meaningStems, verbForms } from "./front.ts";
+import { assembleFront, frontLeaks, meaningForms, meaningStems, verbForms } from "./front.ts";
 import { readJsonl } from "./lib.ts";
 
 const base = () => ({
@@ -74,14 +74,11 @@ test("뜻 낱말이 든 실제 장면 6개는 가리지 않고 null", () => {
 });
 
 const MISSED_SCENES: [string, string[], string][] = [
-  ["fold", ["접다", "(팔짱을) 끼다"], "학생이 통화를 끝낸 폴더폰을 탁 접어 교복 주머니에 넣는 장면"],
   ["cast", ["던지다", "배역을 맡기다"], "영화감독이 의자에서 일어나 배우에게 대본을 휙 던져 주는 장면"],
   ["roll", ["구르다", "굴리다"], "식탁에서 떨어진 롤케이크가 돌돌 굴러 바닥을 가로질러 가는 장면"],
-  ["rat", ["쥐(큰 쥐)"], "실험실 미로 속에서 흰 쥐가 모퉁이를 돌며 치즈 쪽으로 달려가는 장면"],
-  ["aside", ["옆으로", "따로"], "아이가 지폐 몇 장을 골라 옆에 놓인 저금통에 쏙 밀어 넣는 장면"],
 ];
 
-test("활용 꼴·1글자 명사로 새던 실제 장면 5개는 null", () => {
+test("활용 꼴(어간 2글자 이상)로 새던 실제 장면 2개는 null", () => {
   for (const [word, meanings, scene] of MISSED_SCENES) {
     const c = base(); c.word = word; c.meanings = meanings; c.hooks[1]!.image_prompt = scene;
     const f = assembleFront(c);
@@ -95,35 +92,25 @@ test("용언 활용 꼴 생성", () => {
   has("던지", "던져", "던졌");
   has("구르", "굴러", "굴렀");
   has("굴리", "굴려", "굴렸");
-  has("접", "접어", "접는", "접고");
-  has("쓰", "써", "썼");
   has("배우", "배워", "배웠");
-  has("보", "봐", "봤");
   has("모으", "모아", "모어");
   has("고르", "골라");
   assert.deepEqual(verbForms("하"), []); // 뜻 없는 보조 어간
   assert.deepEqual(verbForms("시키"), []);
-  assert.ok(!verbForms("접").includes("접")); // 1글자 어간 자체는 포함 검사에 쓰지 않는다
-  assert.ok(meaningForms(["던지다"]).subs.includes("던져"));
+  assert.deepEqual(verbForms("접"), []); // 어간 한 글자 동사는 글자 규칙에서 빼고 front_scene_block.csv 에 맡긴다
+  assert.deepEqual(verbForms("주"), []);
+  assert.ok(meaningForms(["던지다"]).includes("던져"));
+  assert.ok(!meaningForms(["접다"]).includes("접어"));
 });
 
-test("1글자 명사 경계: 낱말 첫 글자 + 공백·부호·끝·조사", () => {
-  assert.equal(hasSingleWord("실험실에서 흰 쥐가 모퉁이를 돌며", "쥐"), true);
-  assert.equal(hasSingleWord("쥐어짜는 장면", "쥐"), false);
-  assert.equal(hasSingleWord("저금통 옆에 놓인", "옆"), true);
-  assert.equal(hasSingleWord("옆으로 비켜서며", "옆"), true);
-  assert.equal(hasSingleWord("가운데 쥐", "쥐"), true);
-  assert.equal(hasSingleWord("생쥐가 달린다", "쥐"), false); // 낱말 첫 글자가 아님
-  const rat = { meanings: ["쥐(큰 쥐)"], examples: [] };
-  assert.deepEqual(frontLeaks("쥐어짜는 장면", rat), []);
-  assert.deepEqual(frontLeaks("흰 쥐가 달린다", rat), ["쥐"]);
-  const aside = { meanings: ["옆으로", "따로"], examples: [] };
-  assert.deepEqual(frontLeaks("옆에 놓인 저금통", aside), ["옆"]);
+test("1글자 낱말·어간 한 글자 동사는 글자 규칙에서 검사하지 않는다(목록이 맡음)", () => {
+  assert.deepEqual(frontLeaks("흰 쥐가 달린다", { meanings: ["쥐(큰 쥐)"], examples: [] }), []);
+  assert.deepEqual(frontLeaks("폴더폰을 탁 접어", { meanings: ["접다"], examples: [] }), []);
 });
 
 test("뜻 조각의 '에서·에·까지' 등 조사는 떼고 줄기로 검사", () => {
   assert.ok(meaningStems(["학교에서"]).includes("학교"));
-  assert.deepEqual(meaningForms(["집으로"]).singles, ["집"]);
+  assert.ok(!meaningForms(["집으로"]).includes("집")); // 1글자로 떼어지면 줄기로 쓰지 않는다
 });
 
 test("뜻 낱말이 없는 장면은 그대로 유지", () => {
@@ -176,6 +163,14 @@ test("700장 전수: 앞면 문자열에 뜻 줄기·examples.ko 없음", () => 
     }
   }
   assert.deepEqual(bad, []);
+});
+
+test("목록(front_scene_block.csv) 경유: fold·rat·aside 장면은 번들에서 null", () => {
+  const { dbPath } = buildBundle(mkdtempSync(join(tmpdir(), "srs-front-")));
+  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const rows = db.prepare("SELECT fields_json j FROM note").all() as any[];
+  const byWord = new Map(rows.map((r) => { const f = JSON.parse(r.j); return [f.word, f] as const; }));
+  for (const w of ["fold", "rat", "aside"]) assert.equal(byWord.get(w)?.scene, null, w);
 });
 
 test("번들 fields_json 에 scene·hints·antonyms, 통계 일치", () => {
