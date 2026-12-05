@@ -133,6 +133,16 @@ test("뜻 낱말이 없는 장면은 그대로 유지", () => {
   assert.equal(assembleFront(c).scene, c.hooks[1]!.image_prompt);
 });
 
+test("힌트 사다리는 느슨한 검사: 뜻 줄기가 들어 있어도 단계 유지, 뜻 칸 전체면 제외", () => {
+  const c = base();
+  c.meanings = ["유일한", "독특한"];
+  c.antonyms = ["독특한 것"]; // 뜻 칸 전체 '독특한' 포함 → 제외
+  c.nuance = { synonyms: ["unique", "유일 (줄기만)"], text: "x" }; // 줄기 '유일' 만 → 유지
+  const f = assembleFront(c);
+  assert.deepEqual(f.hints.map((h) => h.kind), ["blank", "synonyms"]);
+  assert.deepEqual(f.droppedHints.map((d) => d.kind), ["antonyms"]);
+});
+
 test("뜻 노출: scene 은 null, hints 는 그 단계만 제외, hint1 은 걸림 표시", () => {
   const c = base();
   c.meanings = ["둥지", "둥"];
@@ -153,10 +163,16 @@ test("700장 전수: 앞면 문자열에 뜻 줄기·examples.ko 없음", () => 
   const bad: string[] = [];
   for (const c of cards) {
     const f = assembleFront(c);
-    const front = [...(f.scene ? [f.scene] : []), ...(f.hint1Leak.length ? [] : [c.hint1]), ...f.hints.map((h) => h.text)];
+    const front = [...(f.scene ? [f.scene] : []), ...(f.hint1Leak.length ? [] : [c.hint1])];
     for (const t of front) {
       const l = frontLeaks(t, c);
       if (l.length) bad.push(`${c.id}: '${t}' ⊃ ${l.join(",")}`);
+    }
+    // 힌트 사다리는 느슨한 검사: 뜻 칸 글자열 전체·예문 번역 전체만 없으면 된다
+    for (const h of f.hints) {
+      for (const p of [...c.meanings, ...c.examples.map((e: any) => e.ko)]) {
+        if (p.trim() && h.text.includes(p.trim())) bad.push(`${c.id}: 힌트 '${h.text}' ⊃ ${p}`);
+      }
     }
   }
   assert.deepEqual(bad, []);

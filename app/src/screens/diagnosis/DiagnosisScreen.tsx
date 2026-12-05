@@ -201,15 +201,21 @@ export function DiagnosisScreen() {
   }
 
   if (!level && shownPick) {
+    // 수준이 하나뿐이면 '바로 시작'이 위, 둘 이상에서 고른 뒤에는 진단이 위
+    const go = (
+      <Pressable testID="diag-go" accessibilityRole="button" onPress={() => { saveAutoPick(); start(shownPick); }} style={[s.option, s.wide]}>
+        <Text style={s.optionText}>{onlyLevel ? '10문제 풀고 시작 (1분쯤)' : '10문제로 내 자리 찾기 (1분쯤)'}</Text>
+      </Pressable>
+    );
+    const skip = (
+      <Pressable testID="diag-skip" accessibilityRole="button" onPress={() => { saveAutoPick(); router.replace('/study'); }} style={[s.option, s.wide]}>
+        <Text style={s.optionText}>{onlyLevel ? '바로 시작' : '건너뛰고 바로 시작'}</Text>
+      </Pressable>
+    );
     return (
       <View style={[s.root, pad, s.center]}>
-        <Text accessibilityRole="header" style={s.title}>{onlyLevel ? '내 자리부터 찾아볼까요?' : `${shownPick.name}에서 시작해요`}</Text>
-        <Pressable testID="diag-go" accessibilityRole="button" onPress={() => { saveAutoPick(); start(shownPick); }} style={[s.option, s.wide]}>
-          <Text style={s.optionText}>10문제로 내 자리 찾기 (1분쯤)</Text>
-        </Pressable>
-        <Pressable testID="diag-skip" accessibilityRole="button" onPress={() => { saveAutoPick(); router.replace('/study'); }} style={[s.option, s.wide]}>
-          <Text style={s.optionText}>건너뛰고 바로 시작</Text>
-        </Pressable>
+        <Text accessibilityRole="header" style={s.title}>{onlyLevel ? '어떻게 시작할까요?' : `${shownPick.name}에서 시작해요`}</Text>
+        {onlyLevel ? <>{skip}{go}</> : <>{go}{skip}</>}
       </View>
     );
   }

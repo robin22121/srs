@@ -1,5 +1,5 @@
 // validate.ts · build.ts 공용: 저장소 경로, techniques.json, word_stages.csv, jsonl 읽기
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -52,6 +52,14 @@ export function loadStages(path = STAGES_CSV): Map<string, StageRow> {
   return m;
 }
 export const stageKey = (word: string) => word.toLowerCase().replaceAll(" ", "");
+
+// 읽어서 거른 앞면 장면 목록(content/english/front_scene_block.csv). 파일이 없으면 빈 목록.
+export const SCENE_BLOCK_CSV = resolve(ROOT, "content/english/front_scene_block.csv");
+export function loadSceneBlock(path = SCENE_BLOCK_CSV): { words: Set<string>; raw: string } {
+  if (!existsSync(path)) return { words: new Set(), raw: "" };
+  const raw = readFileSync(path, "utf8");
+  return { words: new Set(parseCsv(raw).map((r) => r.word!)), raw };
+}
 
 export function readJsonl(path: string): { line: number; text: string }[] {
   return readFileSync(path, "utf8").replace(/^﻿/, "").split(/\r?\n/)

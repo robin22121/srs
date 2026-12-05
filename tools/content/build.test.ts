@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { buildBundle, inputFiles } from "./build.ts";
+import { assembleFront } from "./front.ts";
+import { loadSceneBlock, readJsonl } from "./lib.ts";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "srs-build-"));
 
@@ -30,4 +32,21 @@ test("행 수 = 카드 수·템플릿 수, image_prompt 없음", () => {
     assert.equal(j.choices.length, 4);
     assert.equal(new Set(j.choices).size, 4);
   }
+});
+
+test("읽어서 거른 목록: 목록의 표제어는 scene null, 나머지는 글자 규칙 결과 그대로", () => {
+  const { words } = loadSceneBlock();
+  assert.ok(words.has("committee") && words.has("pork"));
+  const cards = inputFiles().flatMap((f) => readJsonl(f).map((r) => JSON.parse(r.text)));
+  const { dbPath, manifest } = buildBundle(tmp());
+  const db = new DatabaseSync(dbPath, { readOnly: true });
+  let read = 0;
+  for (const c of cards) {
+    const f = JSON.parse((db.prepare("SELECT fields_json j FROM note WHERE id=?").get(c.id) as any).j);
+    if (words.has(c.word)) {
+      assert.equal(f.scene, null, c.word);
+      if (assembleFront(c).scene !== null) read++;
+    } else assert.equal(f.scene, assembleFront(c).scene, c.word);
+  }
+  assert.equal(manifest.front_stats.scene_null_read, read);
 });

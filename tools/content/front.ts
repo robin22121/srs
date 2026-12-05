@@ -133,6 +133,9 @@ export function frontLeaks(text: string, c: Pick<FrontCard, "meanings" | "exampl
 
 export function assembleFront(c: FrontCard): Front {
   const leaks = (t: string) => frontLeaks(t, c);
+  // 힌트 사다리(눌러야 나오고 평가가 깎이는 단계)는 느슨한 검사: 뜻 칸 글자열 전체 또는 예문 번역 문장 전체가 들어 있을 때만 뺀다
+  // (app/src/content/schema.ts leakedPhrases 와 같은 규칙). 엄격한 검사는 scene·hint1 에만 쓴다.
+  const ladderLeaks = (t: string) => [...c.meanings, ...c.examples.map((e) => e.ko)].map((m) => m.trim()).filter((m) => m && t.includes(m));
 
   const hook = c.hooks.find((h) => h.technique === "visualization") ?? c.hooks[0]!;
   const sceneLeak = leaks(hook.image_prompt);
@@ -147,7 +150,7 @@ export function assembleFront(c: FrontCard): Front {
   const hints: Hint[] = [];
   const droppedHints: Front["droppedHints"] = [];
   for (const h of cand) {
-    const l = leaks(h.text);
+    const l = ladderLeaks(h.text);
     if (l.length) droppedHints.push({ kind: h.kind, leaks: l });
     else hints.push(h);
   }

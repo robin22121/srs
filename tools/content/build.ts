@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { DatabaseSync } from "node:sqlite";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { ROOT, loadStages, loadTechniques, stageKey, readJsonl } from "./lib.ts";
+import { ROOT, loadStages, loadTechniques, loadSceneBlock, stageKey, readJsonl } from "./lib.ts";
 import { validateFiles } from "./validate.ts";
 import { assembleFront } from "./front.ts";
 
@@ -84,8 +84,12 @@ export function buildBundle(outDir: string, files = inputFiles()) {
   notes.forEach((n, i) => (n.sortKey = i + 1));
 
   const counts = { notes: notes.length, hooks: 0, cards: 0, diag_items: notes.length };
+  const sceneBlock = loadSceneBlock();
+  const cardWords = new Set(notes.map((n) => n.card.word));
+  for (const w of sceneBlock.words) if (!cardWords.has(w)) console.warn(`경고: front_scene_block.csv 의 '${w}' 는 카드에 없음`);
   const bundleVersion = sha256(files.map((f) => readFileSync(f, "utf8")).join("\0")
-    + readFileSync(resolve(ROOT, "data/vocab/word_stages.csv"), "utf8")).slice(0, 12);
+    + readFileSync(resolve(ROOT, "data/vocab/word_stages.csv"), "utf8")
+    + "\0" + sceneBlock.raw).slice(0, 12);
 
   mkdirSync(outDir, { recursive: true });
   const dbPath = join(outDir, "content.db");
@@ -104,10 +108,12 @@ export function buildBundle(outDir: string, files = inputFiles()) {
   const insNote = db.prepare("INSERT INTO note VALUES (?,?,?,?,?,?,?,?,?)");
   const insHook = db.prepare("INSERT INTO hook VALUES (?,?,?,?,?,?)");
   const insCard = db.prepare("INSERT INTO card VALUES (?,?,?,?,?)");
-  const frontStats = { scene_null: 0, hints_len: [0, 0, 0, 0], hints_dropped: 0, hints_dropped_cards: 0, hint1_blank: 0, hints_empty: 0 };
+  const frontStats = { scene_null: 0, scene_null_read: 0, hints_len: [0, 0, 0, 0], hints_dropped: 0, hints_dropped_cards: 0, hint1_blank: 0, hints_empty: 0 };
   for (const n of notes) {
     const c = n.card;
     const front = assembleFront(c);
+    // 사람이 읽어서 거른 표제어(목록)는 글자 규칙을 통과했어도 장면을 뺀다
+    if (front.scene !== null && sceneBlock.words.has(c.word)) { front.scene = null; frontStats.scene_null_read++; }
     if (front.scene === null) frontStats.scene_null++;
     frontStats.hints_len[front.hints.length]!++;
     frontStats.hints_dropped += front.droppedHints.length;
@@ -221,7 +227,7 @@ function main() {
   console.log(JSON.stringify(manifest, null, 2));
   const fs = manifest.front_stats;
   console.log(`hints 길이 0/1/2/3 = ${fs.hints_len.join("/")}`);
-  console.log(`앞면 뜻 노출: 장면 뺌 ${fs.scene_null}장 / 힌트 단계 뺌 ${fs.hints_dropped}개(카드 ${fs.hints_dropped_cards}장) / 실마리 비움 ${fs.hint1_blank}장 (전체 ${manifest.counts.notes}장)`);
+  console.log(`앞면 뜻 노출: 장면 뺌 ${fs.scene_null}장 (글자 규칙 ${fs.scene_null - fs.scene_null_read}장 + 읽어서 거름 ${fs.scene_null_read}장) / 힌트 단계 뺌 ${fs.hints_dropped}개(카드 ${fs.hints_dropped_cards}장) / 실마리 비움 ${fs.hint1_blank}장 (전체 ${manifest.counts.notes}장)`);
   console.log(`힌트가 전부 빠진 카드(hints 빈 배열): ${fs.hints_empty}장`);
   if (opt("--sample")) printSample(dbPath, notes, Number(opt("--sample")), Number(opt("--seed") ?? 1));
 }

@@ -6,12 +6,12 @@ import { installE2eDebug, isE2e } from '../src/db/debug';
 import { getAppDbs } from '../src/db/open';
 import { userRepo } from '../src/db/user';
 import { isFirstRun, levelsWithWords } from '../src/home/firstRun';
-import { buildTodayPlan, START_LEVEL_KEY } from '../src/home/today';
+import { buildTodayPlan, getNewPerDay, START_LEVEL_KEY } from '../src/home/today';
 import { LoadError } from '../src/screens/LoadError';
 import { streakDays, todayCounts, type TodayCounts } from '../src/home/stats';
 import { colors, fonts, radii } from '../src/theme';
 
-interface HomeData { counts: TodayCounts; streak: number; hasDiagnosis: boolean; firstRun: boolean; oneLevel: boolean }
+interface HomeData { counts: TodayCounts; streak: number; hasDiagnosis: boolean; firstRun: boolean; oneLevel: boolean; newPerDay: number }
 
 function QuickButton({ href, label, sub, testID }: { href: Href; label: string; sub?: string; testID: string }) {
   const router = useRouter();
@@ -50,7 +50,7 @@ export default function Home() {
         hasDiagnosis: plan.hasDiagnosis, logCount: logs.length, startLevel: userRepo(dbs.user).getSetting(START_LEVEL_KEY),
       });
       const oneLevel = levelsWithWords(dbs.content.all<{ deck_id: string }>("SELECT DISTINCT deck_id FROM note WHERE subject_id = 'en'").map((r) => r.deck_id)).length === 1;
-      if (alive) setData({ counts: todayCounts(plan.ids, plan.cards), streak: streakDays(logs, now), hasDiagnosis: plan.hasDiagnosis, firstRun, oneLevel });
+      if (alive) setData({ counts: todayCounts(plan.ids, plan.cards), streak: streakDays(logs, now), hasDiagnosis: plan.hasDiagnosis, firstRun, oneLevel, newPerDay: getNewPerDay(userRepo(dbs.user)) });
     })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
   }, [retry]));
@@ -64,8 +64,8 @@ export default function Home() {
         <ActivityIndicator color={colors.accent} style={{ alignSelf: 'flex-start', marginVertical: 18 }} />
       ) : data.firstRun ? (
         <>
-          <Text style={s.heroTitle}>{data.oneLevel ? '처음이에요?\n내 자리부터 찾아봐요' : '처음이에요?\n내 수준부터 골라요'}</Text>
-          <Text style={s.heroSub}>{data.oneLevel ? '10문제면 딱 맞는 단어부터 시작해요' : '수준을 고르면 딱 맞는 단어부터 시작해요'}</Text>
+          <Text style={s.heroTitle}>{data.oneLevel ? '처음이에요?\n바로 시작해 봐요' : '처음이에요?\n내 수준부터 골라요'}</Text>
+          <Text style={s.heroSub}>{data.oneLevel ? `하루 ${data.newPerDay}장, 카드마다 암기 고리가 붙어 있어요` : '수준을 고르면 딱 맞는 단어부터 시작해요'}</Text>
         </>
       ) : (
         <>
