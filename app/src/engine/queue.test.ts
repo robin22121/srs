@@ -1,4 +1,4 @@
-import { buildSession, easyPoolOrder, EASY_POOL_EVERY } from './queue';
+import { buildSession, easyPoolOrder, noteOfCardId, EASY_POOL_EVERY, SAME_NOTE_GAP } from './queue';
 import { newUserCard, type UserCard } from './review';
 
 const NOW = new Date(Date.UTC(2026, 0, 10, 9));
@@ -38,5 +38,55 @@ describe('buildSession', () => {
     expect(order).toEqual(['y', 'z', 'x']);
     const after = easyPoolOrder([pool('x', -1), pool('y', 0), pool('z', -30)]).map((c) => c.card_id);
     expect(after).toEqual(['z', 'x', 'y']);
+  });
+
+  describe('복습 고정 섞기·같은 단어 떼기', () => {
+    const same = (n: number) => Array.from({ length: n }, (_, i) => rev(`en:w:w${String(i).padStart(2, '0')}:meaning_recall`, 0));
+    const NEXT = new Date(NOW.getTime() + 86_400_000);
+    const ids = (cards: UserCard[], now = NOW) => buildSession({ cards, now });
+
+    it('같은 날 복습 20장 순서는 card_id 오름차순이 아니다', () => {
+      const cards = same(20);
+      const s = ids(cards);
+      expect(s).toHaveLength(20);
+      expect(s).not.toEqual(cards.map((c) => c.card_id).sort());
+    });
+
+    it('같은 날 두 번 만들면 같은 순서, 다음 학습일에는 다른 순서', () => {
+      const cards = same(20);
+      expect(ids(cards)).toEqual(ids(cards));
+      const next = cards.map((c) => ({ ...c, due: iso(0) }));
+      expect(ids(next, NEXT)).not.toEqual(ids(cards));
+    });
+
+    it('같은 단어 카드는 SAME_NOTE_GAP장 이상 떨어지고 연달아 나오지 않는다', () => {
+      const cards = [...same(18), rev('en:w:absorb:example_cloze', 0), rev('en:w:absorb:meaning_recall', 0)];
+      const s = ids(cards);
+      expect(s).toHaveLength(20);
+      const a = s.findIndex((x) => x.startsWith('en:w:absorb:'));
+      const b = s.length - 1 - [...s].reverse().findIndex((x) => x.startsWith('en:w:absorb:'));
+      expect(b - a - 1).toBeGreaterThanOrEqual(SAME_NOTE_GAP);
+      s.slice(1).forEach((x, i) => expect(noteOfCardId(x)).not.toBe(noteOfCardId(s[i])));
+    });
+
+    it('밀린 카드(어제 학습일)가 오늘 것보다 먼저 나온다', () => {
+      const cards = [...same(10), rev('en:w:old1:meaning_recall', -1), rev('en:w:old2:meaning_recall', -1)];
+      const s = ids(cards);
+      expect(s.slice(0, 2).sort()).toEqual(['en:w:old1:meaning_recall', 'en:w:old2:meaning_recall']);
+    });
+
+    it('카드 2~3장이 전부 같은 단어여도 끝나고 장수가 유지된다', () => {
+      for (const n of [2, 3]) {
+        const cards = Array.from({ length: n }, (_, i) => rev(`en:w:x:k${i}`, 0));
+        expect(ids(cards).sort()).toEqual(cards.map((c) => c.card_id).sort());
+      }
+    });
+
+    it('새 카드 개수·전체 장수는 떼기 전과 같다', () => {
+      const cards = [...same(6), ...Array.from({ length: 30 }, (_, i) => newUserCard(`en:w:n${i % 15}:k${i}`))];
+      const s = ids(cards);
+      expect(s).toHaveLength(6 + 20);
+      expect(s.filter((x) => x.startsWith('en:w:n'))).toHaveLength(20);
+    });
   });
 });
