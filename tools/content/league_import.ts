@@ -1,6 +1,6 @@
 // 리그 DB(읽기 전용) → 앱 카드 초안 표본 30단어. 계획서 docs/work-plans/2026-12-05-리그-앱카드-변환.md V-2~V-6.
-// 사용: npm run content:league-sample [-- <league.db 경로>]
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+// 사용: npm run content:league-sample [-- <league.db 경로>] [--final <최종 판정 csv>]
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { ROOT, readJsonl } from "./lib.ts";
@@ -118,10 +118,58 @@ export function sampleCandidates(appWords: string[], judged: Map<string, Set<num
   return all.filter((_, i) => i % step === 0);
 }
 
+// 최종 판정 한 줄: first/second/third 는 "회차:세션", 비어 있을 수 있음
+export interface FinalRow { word: string; verdict: string; picks: string[] }
+
+// 따옴표·쉼표·줄바꿈을 아는 최소 CSV 파서(BOM 허용)
+export function parseCsv(text: string): string[][] {
+  const out: string[][] = [];
+  let row: string[] = [], cell = "", q = false;
+  const t = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i]!;
+    if (q) {
+      if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && t[i + 1] === "\n") i++;
+      row.push(cell); cell = ""; out.push(row); row = [];
+    } else cell += c;
+  }
+  if (cell !== "" || row.length) { row.push(cell); out.push(row); }
+  return out.filter((r) => r.some((x) => x.trim() !== ""));
+}
+
+export function parseFinal(text: string): FinalRow[] {
+  const [head, ...body] = parseCsv(text);
+  const col = (r: string[], name: string) => (r[head!.indexOf(name)] ?? "").trim();
+  return body.map((r) => ({
+    word: col(r, "word"),
+    verdict: col(r, "verdict"),
+    picks: ["first", "second", "third"].map((k) => col(r, k)).filter((x) => x !== ""),
+  }));
+}
+
+// 최종 판정 순서(first, second, third; 빈 칸은 건너뜀)대로 리그 행을 고른다. DB 에 없으면 오류.
+export function selectFinal(rows: Row[], fin: FinalRow): Row[] {
+  return fin.picks.map((p) => {
+    const [round, session] = p.split(":");
+    const r = rows.find((x) => x.word === fin.word && String(x.round) === round && x.session === session);
+    if (!r) throw new Error(`최종 판정 행이 DB 에 없음: ${fin.word} ${p}`);
+    return r;
+  });
+}
+
 const csvCell = (s: string) => (/[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
 
 function main() {
-  const dbPath = process.argv[2] ?? DEFAULT_DB;
+  const args = process.argv.slice(2);
+  const fi = args.indexOf("--final");
+  const finalPath = fi >= 0 ? args.splice(fi, 2)[1] : undefined;
+  if (fi >= 0 && !finalPath) throw new Error("--final 뒤에 csv 경로가 필요함");
+  const finals = finalPath ? parseFinal(readFileSync(resolve(ROOT, finalPath), "utf8")) : undefined;
+  const dbPath = args[0] ?? DEFAULT_DB;
   const db = new DatabaseSync(dbPath, { readOnly: true });
 
   const files = [resolve(ROOT, "content/english/p1/cards.jsonl")];
@@ -145,19 +193,32 @@ function main() {
   );
 
   const draft: string[] = [];
-  const picks: string[] = ["word,picked_hooks,first_reason,real_ip_hooks,excluded_note,gen_prompts"];
+  const picks: string[] = [(finals ? "verdict," : "") + "word,picked_hooks,first_reason,real_ip_hooks,excluded_note,gen_prompts"];
   let englishScene = 0;
   const firstLanes: Record<Lane, number> = { sound: 0, scene: 0, origin: 0 };
   let realIpHooks = 0, filled = 0, count = 0;
   const dropped: string[] = [];
 
-  for (const word of candidates) {
+  const targets = finals ? finals.map((f) => f.word) : candidates;
+  for (const word of targets) {
     if (count >= 30) break;
     const rows = q.all(word) as unknown as Row[];
-    const sel = selectHooks(rows);
+    const fin = finals?.find((f) => f.word === word);
+    let sel: Selection;
+    if (fin) {
+      const hooks = selectFinal(rows, fin);
+      const allIp = hooks.length > 0 && hooks.every((h) => h.uses_real_ip === 1);
+      const f = hooks[0];
+      sel = {
+        hooks, filledByRank2: false, swappedForRealIp: false,
+        firstReason: f ? `${f.uses_real_ip ? "실존 소재" : "실존 소재 아님"} → ${f.lane} → ${f.round}회차${allIp ? " [경고: 고리가 전부 실존 소재]" : ""}` : "",
+        excluded: hooks.length < 1 ? "최종 판정에 고리 없음" : undefined,
+      };
+    } else sel = selectHooks(rows);
+    const vcell = fin ? [fin.verdict] : [];
     if (sel.excluded) {
       dropped.push(`${word} (${sel.excluded})`);
-      picks.push([word, "", "", "", `표본에서 뺌: ${sel.excluded}`].map(csvCell).join(","));
+      picks.push([...vcell, word, "", "", "", `표본에서 뺌: ${sel.excluded}`].map(csvCell).join(","));
       continue;
     }
     count++;
@@ -176,6 +237,7 @@ function main() {
       engHooks.length ? `장면 영어: ${engHooks.map((h) => ids[sel.hooks.indexOf(h)]).join(",")}` : "",
     ].filter(Boolean).join("; ");
     picks.push([
+      ...vcell,
       word,
       sel.hooks.map((h, i) => `${ids[i]}=${h.round}:${h.session}:${h.lane}:${h.rank}`).join(";"),
       sel.firstReason,

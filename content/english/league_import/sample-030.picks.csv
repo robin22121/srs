@@ -1,82 +1,85 @@
-﻿word,picked_hooks,first_reason,real_ip_hooks,excluded_note,gen_prompts
-evolve,en:w:evolve#h3=2:c:sound:1;en:w:evolve#h4=1:a:sound:1;en:w:evolve#h5=3:c:origin:1,실존 소재 아님 → sound → 2회차,"en:w:evolve#h4=게임·만화 포켓몬스터의 몬스터볼과 진화(특정 캐릭터는 그리지 않음);en:w:evolve#h5=자동차 상표 Volvo의 이름 뜻(라틴어 ""나는 구른다""). 상표는 그리지 않는다",,"en:w:evolve#h3=이불을 덮고 자던 올챙이가 아침에 이불을 걷자 개구리로 변해 있다. 작은 이불 끝에 올챙이 꼬리가 벗겨진 채 남아 있고 개구리는 기지개를 켠다.
+﻿verdict,word,picked_hooks,first_reason,real_ip_hooks,excluded_note,gen_prompts
+pass,evolve,en:w:evolve#h3=2:c:sound:1;en:w:evolve#h4=1:a:sound:1;en:w:evolve#h5=2:a:origin:2,실존 소재 아님 → sound → 2회차,en:w:evolve#h4=게임·만화 포켓몬스터의 몬스터볼과 진화(특정 캐릭터는 그리지 않음),,"en:w:evolve#h3=이불을 덮고 자던 올챙이가 아침에 이불을 걷자 개구리로 변해 있다. 작은 이불 끝에 올챙이 꼬리가 벗겨진 채 남아 있고 개구리는 기지개를 켠다.
 구도: 한 컷. 이불을 걷은 개구리이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
 넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:evolve#h4=빨갛고 하얀 공(볼)이 탁 열리며 빛이 터지고, 그 빛 속에서 작은 도마뱀이 날개 달린 큰 용으로 변하고 있다.
 구도: 한 컷. 가장 크게 보이는 것은 열린 볼과 빛 속에서 용으로 변하는 도마뱀. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:evolve#h5=공처럼 몸을 만 아르마딜로가 언덕을 데굴데굴 구를수록 몸이 펴지며 날개 달린 용으로 변해 간다. 언덕 위에서 아래로 공 모양 → 반쯤 펴진 모양 → 용 모양이 이어진다.
-구도: 한 컷. 구르며 변하는 동물이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
-화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
-넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-perspective,en:w:perspective#h3=1:a:sound:1;en:w:perspective#h4=2:b:scene:1;en:w:perspective#h5=3:a:scene:1,실존 소재 아님 → sound → 1회차,,,"en:w:perspective#h3=퍼런 색안경을 쓴 아이와 빨간 색안경을 쓴 아이가 같은 사과를 본다. 한 아이의 안경알에는 퍼런 사과가, 다른 아이의 안경알에는 빨간 사과가 비친다.
-구도: 한 컷. 가장 크게 보이는 것은 색안경 쓴 두 아이의 얼굴과 사과 하나. 화면 가운데에 두고 배경은 단순하게.
-화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:perspective#h4=A racing video game screen split in half: the left half shows the view from the driver's seat with a steering wheel and the road ahead, the right half shows the same red car seen from behind and above on the same road.
-One panel, the two halves equal size side by side, simple curving road and green hills.
-Simple bold-outline flat illustration, bright sunny colors.
-No text, no letters, no numbers, no speedometer digits, no watermark. ;; en:w:perspective#h5=물이 딱 절반 든 컵을 사이에 두고, 한 아이는 활짝 웃고 다른 아이는 울상을 짓는다.
-구도: 한 컷. 가장 크게 보이는 것은 물이 절반 든 컵과 표정이 다른 두 아이. 화면 가운데에 두고 배경은 단순하게.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:evolve#h5=언덕길을 굴러 내려오는 바퀴가 구를수록 돌바퀴에서 나무 바퀴로, 다시 고무 타이어로 바뀌어 간다.
+구도: 한 컷. 가장 크게 보이는 것은 굴러가며 모습이 바뀌는 바퀴 세 개. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
 넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크."
-theme,en:w:theme#h3=3:b:sound:1;en:w:theme#h4=1:c:scene:1,실존 소재 아님 → sound → 3회차,,,"en:w:theme#h3=During a class presentation, every photo pinned on the blackboard shows the presenting student's own face, and the student points proudly at themself, smiling.
+pass,perspective,en:w:perspective#h3=3:b:sound:2;en:w:perspective#h4=1:a:sound:1;en:w:perspective#h5=2:b:scene:1,실존 소재 아님 → sound → 3회차,,,"en:w:perspective#h3=A red double-decker bus seen from the side; a child at the upper-deck window looks out over rooftops and sky, while a child at the lower-deck window sees only pedestrians' feet on the sidewalk.
+One panel, the bus fills most of the frame in side view, simple street background with rooftops above and sidewalk below.
+Simple flat illustration with bold lines, bright cheerful colors.
+No text, no letters, no route numbers, no logos, no watermark. ;; en:w:perspective#h4=퍼런 색안경을 쓴 아이와 빨간 색안경을 쓴 아이가 같은 사과를 본다. 한 아이의 안경알에는 퍼런 사과가, 다른 아이의 안경알에는 빨간 사과가 비친다.
+구도: 한 컷. 가장 크게 보이는 것은 색안경 쓴 두 아이의 얼굴과 사과 하나. 화면 가운데에 두고 배경은 단순하게.
+화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:perspective#h5=A racing video game screen split in half: the left half shows the view from the driver's seat with a steering wheel and the road ahead, the right half shows the same red car seen from behind and above on the same road.
+One panel, the two halves equal size side by side, simple curving road and green hills.
+Simple bold-outline flat illustration, bright sunny colors.
+No text, no letters, no numbers, no speedometer digits, no watermark."
+weak,theme,en:w:theme#h3=3:b:sound:1;en:w:theme#h4=1:c:scene:1;en:w:theme#h5=3:a:scene:2,실존 소재 아님 → sound → 3회차,,,"en:w:theme#h3=During a class presentation, every photo pinned on the blackboard shows the presenting student's own face, and the student points proudly at themself, smiling.
 One panel, the student in front and the blackboard full of same-face photos behind, both large, simple classroom background.
 Simple flat illustration with bold lines, bright cheerful colors.
 No text, no letters or words on the board, no other students, no watermark. ;; en:w:theme#h4=생일 파티의 케이크·풍선·고깔모자·옷까지 전부 행성과 로켓 무늬로 맞춰져 있다. 아이 셋이 우주복 같은 옷을 입고 행성 모양 케이크 둘레에 서 있다.
 구도: 한 컷. 행성 모양 케이크와 우주 옷 아이들이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
-넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-impact,en:w:impact#h3=3:b:sound:1;en:w:impact#h4=1:b:origin:1;en:w:impact#h5=2:c:sound:1,실존 소재 아님 → sound → 3회차,,,"en:w:impact#h3=A friend's blunt remark becomes a giant cartoon hammer-shaped speech bubble that bonks a gaming student on the head, and the student puts down the game controller and opens a book.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:theme#h5=미술 대회장에 이젤이 줄지어 서 있고 아이들 그림이 모두 다르지만, 고래, 돛단배, 등대, 파도로 하나같이 바다를 그렸다.
+구도: 한 컷. 가장 크게 보이는 것은 바다 그림이 걸린 이젤들. 화면 가운데에 두고 배경은 단순하게.
+화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크."
+pass,impact,en:w:impact#h3=3:b:sound:1;en:w:impact#h4=2:c:sound:1;en:w:impact#h5=1:c:scene:2,실존 소재 아님 → sound → 3회차,"en:w:impact#h5=영화 ""딥 임팩트""(1998) 제목",,"en:w:impact#h3=A friend's blunt remark becomes a giant cartoon hammer-shaped speech bubble that bonks a gaming student on the head, and the student puts down the game controller and opens a book.
 One panel, the hammer-shaped bubble and the student are the largest elements, the friend small at the side, plain room background.
 Simple flat illustration with bold lines, bright cheerful colors, comic and harmless, no injury.
-No text, no letters inside the bubble, no blood, no watermark. ;; en:w:impact#h4=A ball that has just slammed into a soft lump of clay and bounced away, leaving a deep round dent in the clay, with small motion lines showing the hit.
-Single panel, close-up; the deep dent in the clay is the largest element, the ball bouncing off to the side, plain background.
-Simple flat illustration with bold outlines, bright cheerful colors.
-No text or letters, no extra objects, no watermark. ;; en:w:impact#h5=볼링공이 ""팩!"" 하고 맨 앞 핀을 치자, 뒤의 핀들이 줄줄이 연쇄로 쓰러진다. 쓰러지는 핀들 위로 충격을 나타내는 둥근 선이 퍼진다.
+No text, no letters inside the bubble, no blood, no watermark. ;; en:w:impact#h4=볼링공이 ""팩!"" 하고 맨 앞 핀을 치자, 뒤의 핀들이 줄줄이 연쇄로 쓰러진다. 쓰러지는 핀들 위로 충격을 나타내는 둥근 선이 퍼진다.
 구도: 한 컷. 볼링공과 쓰러지는 핀들이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:impact#h5=바다에 거대한 운석이 떨어지자 둥근 물결이 사방으로 퍼져 멀리 해안 도시까지 덮친다. 운석이 떨어진 자리에서 동그란 물결 고리가 겹겹이 퍼져 나간다.
+구도: 한 컷. 운석이 떨어진 자리와 퍼지는 물결이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
 넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-decade,en:w:decade#h3=3:b:sound:1;en:w:decade#h4=1:a:sound:1;en:w:decade#h5=2:c:sound:1,실존 소재 아님 → sound → 3회차,,,"en:w:decade#h3=In a game arcade, a person sitting at an arcade machine looks up from the game and has turned from a small boy into a bearded adult, with a mountain of coins piled beside the stool.
-One panel, the bearded adult and the arcade cabinet are largest in the center, dim colorful arcade background.
-Simple flat illustration with bold lines, bright cheerful colors.
-No text, no letters, no numbers on screens, no logos, no watermark. ;; en:w:decade#h4=어마어마하게 큰 케이크 위에 초 열 개가 한 줄로 꽂혀 불이 켜져 있고, 아이가 숨을 크게 들이마신다.
+pass,decade,en:w:decade#h3=1:a:sound:1;en:w:decade#h4=3:b:sound:1;en:w:decade#h5=2:c:sound:1,실존 소재 아님 → sound → 1회차,,,"en:w:decade#h3=어마어마하게 큰 케이크 위에 초 열 개가 한 줄로 꽂혀 불이 켜져 있고, 아이가 숨을 크게 들이마신다.
 구도: 한 컷. 가장 크게 보이는 것은 초 열 개가 꽂힌 커다란 케이크. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:decade#h5=아이가 해마다 생일에 카드 한 장씩 꽂아 온 카드 덱이 열 장으로 꽉 차고, 아이는 어느새 어른이 되어 있다. 카드 열 장은 부채꼴로 펼쳐져 있고 어른이 된 얼굴은 웃는다.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:decade#h4=In a game arcade, a person sitting at an arcade machine looks up from the game and has turned from a small boy into a bearded adult, with a mountain of coins piled beside the stool.
+One panel, the bearded adult and the arcade cabinet are largest in the center, dim colorful arcade background.
+Simple flat illustration with bold lines, bright cheerful colors.
+No text, no letters, no numbers on screens, no logos, no watermark. ;; en:w:decade#h5=아이가 해마다 생일에 카드 한 장씩 꽂아 온 카드 덱이 열 장으로 꽉 차고, 아이는 어느새 어른이 되어 있다. 카드 열 장은 부채꼴로 펼쳐져 있고 어른이 된 얼굴은 웃는다.
 구도: 한 컷. 열 장 꽉 찬 카드 덱이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
 넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-thrill,en:w:thrill#h3=3:b:sound:1;en:w:thrill#h4=1:c:scene:1;en:w:thrill#h5=2:b:scene:1,실존 소재 아님 → sound → 3회차,"en:w:thrill#h4=마이클 잭슨 노래 ""Thriller""(1982). 실제 인물은 그리지 않는다;en:w:thrill#h5=젠가(Jenga, 보드게임 상표) — 그림에는 이름 없이 나무 블록 탑으로 표현",,"en:w:thrill#h3=A student stands at the edge of a bungee jumping platform during a countdown, hair standing on end with zigzag lightning-like tingles running through their body.
+pass,thrill,en:w:thrill#h3=3:b:sound:1;en:w:thrill#h4=2:c:sound:2;en:w:thrill#h5=1:c:scene:1,실존 소재 아님 → sound → 3회차,"en:w:thrill#h5=마이클 잭슨 노래 ""Thriller""(1982). 실제 인물은 그리지 않는다",,"en:w:thrill#h3=A student stands at the edge of a bungee jumping platform during a countdown, hair standing on end with zigzag lightning-like tingles running through their body.
 One panel, the student at the platform edge is the largest element, a deep valley and sky below as background.
 Simple flat illustration with bold lines, bright cheerful colors.
-No text, no letters, no numbers, no speech bubbles, no watermark. ;; en:w:thrill#h4=무대 위 좀비 무리가 똑같이 어깨를 들썩이며 춤추고, 객석의 학생이 소름이 돋아 머리카락이 곤두선다. 좀비들은 귀엽고 우스꽝스럽게, 학생 팔에 소름 돋은 점들과 곤두선 머리카락이 크게 보인다.
+No text, no letters, no numbers, no speech bubbles, no watermark. ;; en:w:thrill#h4=드릴처럼 빙빙 꼬인 워터 슬라이드에서 튜브를 탄 학생이 소리 지르며 쏟아져 내려온다. 물보라가 튀고 학생 머리카락이 바람에 뒤로 날린다.
+구도: 한 컷. 드릴 모양 워터 슬라이드이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:thrill#h5=무대 위 좀비 무리가 똑같이 어깨를 들썩이며 춤추고, 객석의 학생이 소름이 돋아 머리카락이 곤두선다. 좀비들은 귀엽고 우스꽝스럽게, 학생 팔에 소름 돋은 점들과 곤두선 머리카락이 크게 보인다.
 구도: 한 컷. 소름 돋은 학생과 춤추는 좀비들이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
-넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:thrill#h5=A tall wobbling wooden block tower on a table, a trembling finger carefully pulling out one block from the middle, friends around the table holding their breath with wide eyes.
-One panel, the tower and the finger largest in the center, friends' faces around the edges, simple room background.
-Simple bold-outline flat illustration, bright colors, small shake lines around the tower.
-No text, no letters, no brand name, no watermark."
-insight,en:w:insight#h3=3:b:sound:1;en:w:insight#h4=1:c:scene:1;en:w:insight#h5=2:c:sound:1,실존 소재 아님 → sound → 3회차,en:w:insight#h4=소설 속 인물 셜록 홈스(저작권 만료),,"en:w:insight#h3=A student looks at a smiling friend, and through a window-like opening in the friend's chest the student can see a tiny version of the friend curled up and crying inside.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
+pass,insight,en:w:insight#h3=3:b:sound:1;en:w:insight#h4=2:c:sound:1;en:w:insight#h5=1:b:origin:2,실존 소재 아님 → sound → 3회차,,,"en:w:insight#h3=A student looks at a smiling friend, and through a window-like opening in the friend's chest the student can see a tiny version of the friend curled up and crying inside.
 One panel, the smiling friend with the see-through chest window is the largest element, the observing student at the side, plain background.
 Simple flat illustration with bold lines, bright cheerful colors, gentle and not scary.
-No text, no letters, no organs, no watermark. ;; en:w:insight#h4=사냥모자를 쓴 탐정의 눈에서 빛줄기가 나와 닫힌 상자를 꿰뚫고, 상자 속 열쇠가 훤히 보인다. 빛줄기가 닿은 상자 부분만 투명하게 비쳐 안의 열쇠가 보인다.
-구도: 한 컷. 눈빛으로 상자를 꿰뚫는 탐정이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
-화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
-넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:insight#h5=교실 한가운데 인싸 학생이 친구들 머리 위 생각 풍선 속 그림을 하나하나 다 읽고 있다. 생각 풍선 속에는 글자 없이 케이크·강아지·축구공 그림이 있고, 인싸 학생 눈이 반짝인다.
+No text, no letters, no organs, no watermark. ;; en:w:insight#h4=교실 한가운데 인싸 학생이 친구들 머리 위 생각 풍선 속 그림을 하나하나 다 읽고 있다. 생각 풍선 속에는 글자 없이 케이크·강아지·축구공 그림이 있고, 인싸 학생 눈이 반짝인다.
 구도: 한 컷. 생각 풍선을 읽는 학생이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
-넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-preserve,en:w:preserve#h3=3:b:sound:1;en:w:preserve#h4=1:a:sound:1;en:w:preserve#h5=2:c:sound:1,실존 소재 아님 → sound → 3회차,,,"en:w:preserve#h3=A tall server cabinet with its door swung open like a vault, and inside, rows of baby photos stand neatly, bright and unfaded, glowing softly.
-Single panel, the open server cabinet largest in the center, plain light background.
-Flat illustration with bold simple lines, bright cheerful colors.
-No text, no letters, no logos, no people, no watermark. ;; en:w:preserve#h4=투명한 얼음덩어리 한가운데에 빨간 장미 한 송이가 싱싱한 모습 그대로 꽁꽁 얼어 있다.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:insight#h5=A kid wearing glowing see-through goggles looking at a closed, wrapped gift box, and through the goggles' beams the teddy bear inside the box is clearly visible as if the box were transparent.
+Single panel; the gift box with the visible teddy bear inside is the largest element, the kid's goggles beside it, plain background.
+Simple flat illustration with bold outlines, bright cheerful colors.
+No text or letters, no extra objects, no watermark."
+pass,preserve,en:w:preserve#h3=1:a:sound:1;en:w:preserve#h4=2:b:scene:2;en:w:preserve#h5=3:b:sound:1,실존 소재 아님 → sound → 1회차,,,"en:w:preserve#h3=투명한 얼음덩어리 한가운데에 빨간 장미 한 송이가 싱싱한 모습 그대로 꽁꽁 얼어 있다.
 구도: 한 컷. 가장 크게 보이는 것은 얼음 속의 빨간 장미. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:preserve#h5=노란 프리지아 꽃을 두꺼운 책 사이에 끼워 꾹 눌러, 몇 년이 지나도 그대로 보존한다. 책장 사이로 납작해진 노란 꽃이 살짝 보이고 책 위에 먼지가 조금 앉아 있다.
-구도: 한 컷. 책 사이 프리지아이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
-화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
-넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-evolution,en:w:evolution#h4=3:b:sound:1;en:w:evolution#h5=1:c:scene:1;en:w:evolution#h6=2:c:sound:1,실존 소재 아님 → sound → 3회차,"en:w:evolution#h5=루돌프 잘린저의 그림(일명 ""March of Progress"")을 본뜬 밈",,"en:w:evolution#h4=At the water's edge a fish squeezes a lotion bottle and rubs lotion on its fins, and little legs are sprouting so it steps out onto the sand.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:preserve#h4=A child holds a magnifying glass over a large clear orange amber stone, inside which a honeybee is perfectly kept with every wing detail intact, and the child points at it in amazement.
+Single panel, the amber stone with the bee inside is the largest element, a plain museum display table in the background.
+Simple flat illustration with bold outlines, bright warm colors.
+No text or letters, no Korean letters, no dinosaurs, no other insects, no watermark. ;; en:w:preserve#h5=A tall server cabinet with its door swung open like a vault, and inside, rows of baby photos stand neatly, bright and unfaded, glowing softly.
+Single panel, the open server cabinet largest in the center, plain light background.
+Flat illustration with bold simple lines, bright cheerful colors.
+No text, no letters, no logos, no people, no watermark."
+pass,evolution,en:w:evolution#h4=3:b:sound:1;en:w:evolution#h5=1:c:scene:1;en:w:evolution#h6=2:c:sound:1,실존 소재 아님 → sound → 3회차,"en:w:evolution#h5=루돌프 잘린저의 그림(일명 ""March of Progress"")을 본뜬 밈",,"en:w:evolution#h4=At the water's edge a fish squeezes a lotion bottle and rubs lotion on its fins, and little legs are sprouting so it steps out onto the sand.
 Single panel, the fish with the lotion bottle largest in the center, simple beach and water background.
 Flat illustration with bold simple lines, bright cheerful colors.
 No text, no letters, no brand labels on the bottle, no other animals, no watermark. ;; en:w:evolution#h5=원숭이가 점점 허리를 펴며 사람으로 변해 가는 다섯 명의 행렬이 걷고, 맨 끝 사람은 다시 스마트폰을 보며 허리를 구부린다. 다섯 명이 왼쪽에서 오른쪽으로 한 줄로 걷고, 키와 자세가 차례로 달라진다.
@@ -86,133 +89,154 @@ No text, no letters, no brand labels on the bottle, no other animals, no waterma
 구도: 한 컷. 커지는 세 동물이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
 넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-mechanism,en:w:mechanism#h3=1:a:sound:1;en:w:mechanism#h4=2:b:scene:1;en:w:mechanism#h5=3:a:scene:1,실존 소재 아님 → sound → 1회차,,,"en:w:mechanism#h3=커다란 로봇의 가슴 뚜껑이 활짝 열려 있고, 그 안에서 크고 작은 톱니바퀴들이 맞물려 돌아간다.
-구도: 한 컷. 가장 크게 보이는 것은 열린 로봇 가슴 속 톱니바퀴. 화면 가운데에 두고 배경은 단순하게.
-화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:mechanism#h4=In a car repair garage, a mechanic in overalls holds up the open hood of a car and shines a flashlight on the engine's belts and parts, pointing them out to a curious student.
-Single panel, the open engine and the mechanic are the largest elements, a simple garage with tools on the wall in the background.
-Simple flat illustration with bold outlines, bright cheerful colors.
-No text or letters, no Korean letters, no robots, no wristwatches, no watermark. ;; en:w:mechanism#h5=탁자 위 장치에서 구슬이 미끄럼틀을 굴러 도미노를 쓰러뜨리고, 마지막 도미노가 망치를 건드려 종을 땡 울린다.
+weak,mechanism,en:w:mechanism#h3=2:c:sound:2;en:w:mechanism#h4=3:a:scene:1;en:w:mechanism#h5=1:b:origin:2,실존 소재 아님 → sound → 2회차,,,"en:w:mechanism#h3=매캐한 연기를 뿜는 증기 기관차의 커다란 바퀴와 피스톤이 연결 막대로 맞물려 움직인다. 바퀴 둘레에 도는 방향 화살표가 있고 굴뚝에서 회색 연기가 뭉게뭉게 오른다.
+구도: 한 컷. 기관차 바퀴와 피스톤이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:mechanism#h4=탁자 위 장치에서 구슬이 미끄럼틀을 굴러 도미노를 쓰러뜨리고, 마지막 도미노가 망치를 건드려 종을 땡 울린다.
 구도: 한 컷. 가장 크게 보이는 것은 구슬·도미노·망치·종이 이어진 장치. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크."
-conduct,en:w:conduct#h3=3:b:sound:1;en:w:conduct#h4=2:c:sound:1,실존 소재 아님 → sound → 3회차,,,"en:w:conduct#h3=A student puts a big check mark in the last box of a long to-do checklist taped to a wall, and throws both arms up in triumph.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:mechanism#h5=A curious child holds a magnifying glass over an opened wristwatch with its back cover removed, revealing many interlocking gears turning inside.
+Single panel, close-up, the gears seen through the magnifying glass are the largest element, plain background.
+Simple flat illustration with bold outlines, bright colors.
+No text or numbers, no Korean letters, no extra objects, no watermark."
+pass,conduct,en:w:conduct#h3=3:b:sound:1;en:w:conduct#h4=2:c:sound:1,실존 소재 아님 → sound → 3회차,,,"en:w:conduct#h3=A student puts a big check mark in the last box of a long to-do checklist taped to a wall, and throws both arms up in triumph.
 Single panel, the checklist with all boxes checked and the cheering student largest, simple classroom wall background.
 Flat illustration with bold simple lines, bright cheerful colors.
 No text, no letters or words on the checklist (only empty boxes and check marks), no watermark. ;; en:w:conduct#h4=수술실에서 몸집이 거대한 의사가 침착하게 수술을 한 단계씩 진행하고, 간호사들이 도구를 건넨다. 환자는 하얀 천에 덮여 보이지 않고 피는 그리지 않는다.
 구도: 한 컷. 거대한 의사이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
 넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-visual,en:w:visual#h3=2:c:sound:1;en:w:visual#h4=3:c:origin:1,실존 소재 아님 → sound → 2회차,,,"en:w:visual#h3=보석 진열장 앞에 선 사람의 두 눈만 쟁반만 하게 커져서 반짝이는 보석을 들여다본다. 보석 빛이 커진 눈동자에 비친다.
+weak,visual,en:w:visual#h3=2:c:sound:1;en:w:visual#h4=3:b:sound:2;en:w:visual#h5=2:a:origin:2,실존 소재 아님 → sound → 2회차,,,"en:w:visual#h3=보석 진열장 앞에 선 사람의 두 눈만 쟁반만 하게 커져서 반짝이는 보석을 들여다본다. 보석 빛이 커진 눈동자에 비친다.
 구도: 한 컷. 커진 두 눈과 보석이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
-넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:visual#h4=비디오카메라의 렌즈가 커다란 눈동자 모양이라, 깜빡이며 풍경을 바라본다. 렌즈에 속눈썹이 달려 있고 화면에 풍경이 비친다.
-구도: 한 컷. 눈동자 렌즈 비디오카메라이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
-화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
-넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-landscape,en:w:landscape#h3=2:b:scene:1;en:w:landscape#h4=3:c:origin:1,실존 소재 아님 → scene → 2회차,,,"en:w:landscape#h3=A student bursts through the last door of a dark escape room, and right outside the door a wide view of green meadows, mountains and a winding river stretches out under a blue sky.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:visual#h4=A child wearing earmuffs stares at a video screen with huge round eyes; a crossed-out speaker icon shows the sound is off.
+Single panel, the child's giant eyes and the screen largest, plain room background.
+Flat illustration with bold simple lines, bright cheerful colors.
+No text, no letters, no logos, no watermark. ;; en:w:visual#h5=커다란 텔레비전 화면에 큼직한 눈 하나가 떠 있고, 그 앞에 앉은 아이도 눈을 동그랗게 뜨고 마주 본다.
+구도: 한 컷. 가장 크게 보이는 것은 텔레비전 화면 속 큰 눈과 마주 보는 아이. 화면 가운데에 두고 배경은 단순하게.
+화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크."
+pass,landscape,en:w:landscape#h3=2:b:scene:1;en:w:landscape#h4=3:b:sound:2;en:w:landscape#h5=2:a:origin:2,실존 소재 아님 → scene → 2회차,,,"en:w:landscape#h3=A student bursts through the last door of a dark escape room, and right outside the door a wide view of green meadows, mountains and a winding river stretches out under a blue sky.
 Single panel, the open door and the wide scenery beyond it are the largest elements, the dark puzzle room behind the student.
 Simple flat illustration with bold outlines, bright cheerful colors.
-No text or letters, no Korean letters, no exit signs, no phones or easels, no watermark. ;; en:w:landscape#h4=미술관 벽에 바다 경치·도시 경치·땅 경치 그림 세 점이 걸려 있고, 가운데 산과 들판 그림에 조명이 비친다. 그림들에 글자는 없다.
-구도: 한 컷. 조명 받은 산과 들판 그림이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
-화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
-넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-emerge,en:w:emerge#h3=3:b:sound:1;en:w:emerge#h4=2:a:origin:1,실존 소재 아님 → sound → 3회차,,,"en:w:emerge#h3=A mermaid with a shiny green tail bursts up out of a calm sea with a big splash, while a child in a small rowing boat stares wide-eyed.
+No text or letters, no Korean letters, no exit signs, no phones or easels, no watermark. ;; en:w:landscape#h4=A child stands on a hilltop seen from behind, looking at a huge wide blue sky with mountains, a winding river and fields spreading out below it.
+Single panel, the sky taking the top half and the wide land the bottom half, the child small in the foreground.
+Flat illustration with bold simple lines, bright cheerful colors.
+No text, no letters, no buildings, no phones, no watermark. ;; en:w:landscape#h5=모래 놀이 상자에서 아이가 두 손으로 모래를 빚어 산을 세우고 강줄기를 파서 작은 땅의 모습을 만들고 있다.
+구도: 한 컷. 가장 크게 보이는 것은 모래로 빚은 산과 강. 화면 가운데에 두고 배경은 단순하게.
+화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크."
+pass,emerge,en:w:emerge#h3=2:b:scene:2;en:w:emerge#h4=3:b:sound:1;en:w:emerge#h5=2:a:origin:1,실존 소재 아님 → scene → 2회차,,,"en:w:emerge#h3=A student holds a freshly printed instant photo that just came out of an instant camera, and on the blank white paper the faces of smiling friends are slowly fading into view.
+Single panel, the instant photo in the student's hand is the largest element in close-up, the instant camera and a sunny park softly in the background.
+Simple flat illustration with bold outlines, bright cheerful colors.
+No text or letters, no Korean letters, no brand logos, no water, lakes, sea or whales, no monsters, no moles or holes, no watermark. ;; en:w:emerge#h4=A mermaid with a shiny green tail bursts up out of a calm sea with a big splash, while a child in a small rowing boat stares wide-eyed.
 Single panel, the mermaid rising from the water largest in the center, the small boat to the side, simple sea and sky background.
 Simple flat illustration with bold lines, bright cheerful colors.
-No text, no letters, no castles, no other sea creatures, no watermark. ;; en:w:emerge#h4=조용한 골목 모퉁이에서 구급차 한 대가 불쑥 튀어나오고, 길 가던 사람이 깜짝 놀라 비켜선다.
+No text, no letters, no castles, no other sea creatures, no watermark. ;; en:w:emerge#h5=조용한 골목 모퉁이에서 구급차 한 대가 불쑥 튀어나오고, 길 가던 사람이 깜짝 놀라 비켜선다.
 구도: 한 컷. 가장 크게 보이는 것은 모퉁이에서 튀어나오는 구급차. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
 넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크."
-device,en:w:device#h3=3:b:sound:1;en:w:device#h4=1:a:sound:1;en:w:device#h5=2:b:scene:1,실존 소재 아님 → sound → 3회차,,,"en:w:device#h3=A cute green cartoon virus monster popping out of a laptop screen and a smartphone on a desk while a student holding the phone jumps in surprise.
-Single panel; the laptop and phone with the green monster are the largest elements, simple room background.
-Flat illustration with bold simple outlines, bright cheerful colors.
-No text, no letters, no brand logos, no scary gore, no watermark. ;; en:w:device#h4=무대 위에서 화려한 드레스를 입은 여가수가 귀에 이어폰을 끼고 입가에 작은 마이크를 단 채 열창한다.
-구도: 한 컷. 가장 크게 보이는 것은 여가수의 얼굴과 귀의 이어폰·마이크. 화면 가운데에 두고 배경은 단순하게.
-화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:device#h5=Inside a car while reverse parking, the dashboard screen shows a rear camera view with green and red guide lines, and the driver looks at the screen while backing up.
+pass,device,en:w:device#h3=2:b:scene:1;en:w:device#h4=2:c:sound:2;en:w:device#h5=3:b:sound:1,실존 소재 아님 → scene → 2회차,,,"en:w:device#h3=Inside a car while reverse parking, the dashboard screen shows a rear camera view with green and red guide lines, and the driver looks at the screen while backing up.
 Single shot from the back seat, the glowing dashboard screen is the largest element, the driver's shoulder and hand on the wheel at the side, a parking lot visible through the windshield.
 Simple bold-line flat illustration, bright clean colors.
-No text, no letters, no singers, no microphones, no chargers, no watermark."
-professor,en:w:professor#h3=3:b:sound:1;en:w:professor#h4=1:a:sound:1;en:w:professor#h5=2:b:scene:1,실존 소재 아님 → sound → 3회차,en:w:professor#h5=마블 엑스맨 캐릭터 '프로페서 X'(찰스 자비에). 그림은 일반적인 대머리·휠체어 교수로 풀어 씀.,,"en:w:professor#h3=A gray-haired professor at a university lecture podium holding a huge thick book wide open while lecturing to students.
-Single panel; the professor and the giant open book are largest and centered, rows of student heads small in the foreground.
+No text, no letters, no singers, no microphones, no chargers, no watermark. ;; en:w:device#h4=책상 위 스마트폰·스마트워치·태블릿이 알림이 오자 한꺼번에 부르르 진동한다. 기기마다 떨림을 나타내는 짧은 선이 둘러 있다. 화면엔 글자가 없다.
+구도: 한 컷. 진동하는 기기들이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:device#h5=A cute green cartoon virus monster popping out of a laptop screen and a smartphone on a desk while a student holding the phone jumps in surprise.
+Single panel; the laptop and phone with the green monster are the largest elements, simple room background.
 Flat illustration with bold simple outlines, bright cheerful colors.
-No text, no writing on the book pages, no chalkboard formulas, no watermark. ;; en:w:professor#h4=꼬불꼬불한 수식 무늬가 가득한 칠판 앞에서 안경 쓴 교수님이 분필로 학생 쪽을 가리키며 눈썹을 치켜올린다.
+No text, no letters, no brand logos, no scary gore, no watermark."
+pass,professor,en:w:professor#h3=1:a:sound:1;en:w:professor#h4=3:b:sound:1;en:w:professor#h5=2:b:scene:1,실존 소재 아님 → sound → 1회차,en:w:professor#h5=마블 엑스맨 캐릭터 '프로페서 X'(찰스 자비에). 그림은 일반적인 대머리·휠체어 교수로 풀어 씀.,,"en:w:professor#h3=꼬불꼬불한 수식 무늬가 가득한 칠판 앞에서 안경 쓴 교수님이 분필로 학생 쪽을 가리키며 눈썹을 치켜올린다.
 구도: 한 컷. 가장 크게 보이는 것은 칠판 앞에서 분필로 가리키는 교수님. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:professor#h5=A bald professor in a suit sitting in a wheelchair touches two fingers to his temple with eyes closed, and glowing waves spread over the heads of students seated in front of him.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:professor#h4=A gray-haired professor at a university lecture podium holding a huge thick book wide open while lecturing to students.
+Single panel; the professor and the giant open book are largest and centered, rows of student heads small in the foreground.
+Flat illustration with bold simple outlines, bright cheerful colors.
+No text, no writing on the book pages, no chalkboard formulas, no watermark. ;; en:w:professor#h5=A bald professor in a suit sitting in a wheelchair touches two fingers to his temple with eyes closed, and glowing waves spread over the heads of students seated in front of him.
 Single shot, the professor in the wheelchair is the largest element on the left, the students and the glowing waves on the right, a simple classroom background.
 Simple bold-line flat illustration, bright clean colors, generic character design.
 No text, no letters, no logos, no blackboard formulas, no lab coats, no watermark."
-multiple,en:w:multiple#h3=2:b:scene:1;en:w:multiple#h4=3:c:origin:1,실존 소재 아님 → scene → 2회차,,,"en:w:multiple#h3=Four friends sit side by side on a living room sofa holding game controllers, and the TV screen is split into four parts with each friend's character running together.
+weak,multiple,en:w:multiple#h3=2:c:sound:2;en:w:multiple#h4=2:b:scene:1;en:w:multiple#h5=3:c:origin:1,실존 소재 아님 → sound → 2회차,,,"en:w:multiple#h3=소파 위에 하얀 몰티즈 강아지가 우르르 여러 마리 올라앉아 꼬리를 흔든다. 강아지는 일곱 마리쯤이고 소파가 꽉 찼다.
+구도: 한 컷. 소파 위 몰티즈 떼이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:multiple#h4=Four friends sit side by side on a living room sofa holding game controllers, and the TV screen is split into four parts with each friend's character running together.
 Single shot from behind the sofa, the four-way split TV screen is the largest element, the four friends' backs and controllers in the foreground.
 Simple bold-line flat illustration, bright playful colors.
-No text, no letters, no game logos, no power strips, no plugs, no test papers, no watermark. ;; en:w:multiple#h4=반으로 갈라진 커다란 멀티비타민 알약 속에 귤·딸기·포도·키위가 잔뜩 들어 있다. 알약은 노란색이고 과일들이 쏟아져 나온다.
+No text, no letters, no game logos, no power strips, no plugs, no test papers, no watermark. ;; en:w:multiple#h5=반으로 갈라진 커다란 멀티비타민 알약 속에 귤·딸기·포도·키위가 잔뜩 들어 있다. 알약은 노란색이고 과일들이 쏟아져 나온다.
 구도: 한 컷. 과일이 든 알약이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
 넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-bias,en:w:bias#h3=3:b:sound:1;en:w:bias#h4=1:b:origin:1;en:w:bias#h5=2:b:scene:1,실존 소재 아님 → sound → 3회차,,,"en:w:bias#h3=Two people pointing and whispering at an old man in shabby patched clothes, while the old man calmly holds a shiny gold medal in his hand.
+pass,bias,en:w:bias#h3=3:b:sound:1;en:w:bias#h4=2:c:sound:2;en:w:bias#h5=2:b:scene:1,실존 소재 아님 → sound → 3회차,,,"en:w:bias#h3=Two people pointing and whispering at an old man in shabby patched clothes, while the old man calmly holds a shiny gold medal in his hand.
 Single panel; the old man's patched clothes and gold medal are the largest focus, the two whisperers on one side, plain street background.
 Flat illustration with bold simple outlines, bright cheerful colors.
-No text, no speech bubbles, no letters, no mocking gestures beyond pointing, no watermark. ;; en:w:bias#h4=A student with arms crossed and head tilted sharply to one side, giving a sideways suspicious look at a new transfer student standing nearby.
-Single panel; the tilted head and sideways glance of the first student are the largest elements, the new student smaller to one side, simple classroom background.
-Simple flat illustration with bold outlines, bright colors, a slanted dashed line showing the sideways gaze.
-No text or letters, no objects other than the two students and the classroom, no watermark. ;; en:w:bias#h5=At an idol concert, a fan holds a fan sign shaped like a heart pointing at only one of five singers on stage, staring only at that one and turning away from the other four.
+No text, no speech bubbles, no letters, no mocking gestures beyond pointing, no watermark. ;; en:w:bias#h4=과일 가게 손님이 울퉁불퉁 못생긴 사과만 보고 ""바이~"" 하며 돌아서는데, 반으로 잘린 그 사과 속은 꿀이 가득하다. 잘린 사과 단면의 꿀이 반짝인다.
+구도: 한 컷. 못생긴 사과와 돌아서는 손님이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:bias#h5=At an idol concert, a fan holds a fan sign shaped like a heart pointing at only one of five singers on stage, staring only at that one and turning away from the other four.
 Single shot, the fan and the one highlighted singer are the largest elements, the other four singers small and dim, stage lights in the background.
 Simple bold-line flat illustration, bright pink and purple stage colors, generic characters with no real faces.
 No text, no letters, no real person's likeness, no tinted glasses, no scales, no watermark."
-evaluate,en:w:evaluate#h3=3:b:sound:1;en:w:evaluate#h4=1:b:origin:1;en:w:evaluate#h5=2:a:origin:1,실존 소재 아님 → sound → 3회차,,,"en:w:evaluate#h3=A teenager posing in a bright neon green full-body outfit while three friends look him up and down and raise score cards.
+pass,evaluate,en:w:evaluate#h3=3:b:sound:1;en:w:evaluate#h4=2:c:sound:2;en:w:evaluate#h5=2:a:origin:1,실존 소재 아님 → sound → 3회차,,,"en:w:evaluate#h3=A teenager posing in a bright neon green full-body outfit while three friends look him up and down and raise score cards.
 Single panel; the neon outfit friend is largest and centered, the judging friends with cards on the side, plain background.
 Flat illustration with bold simple outlines, bright cheerful colors.
-No text, no letters on the score cards (only simple numbers allowed), no extra objects, no watermark. ;; en:w:evaluate#h4=A jewel appraiser holding a magnifying loupe to one eye, closely examining a sparkling ring held up in tweezers.
-Single panel; the loupe, eye and ring are the largest elements in a close-up, plain counter background.
-Simple flat illustration with bold outlines, bright colors, the ring sparkling.
-No text, letters, numbers or price tags, no objects other than the appraiser, loupe, tweezers and ring, no watermark. ;; en:w:evaluate#h5=감정사가 돋보기로 낡은 도자기를 들여다보고, 도자기 속에서 금화 여러 닢이 밖으로 솟아 나와 저울 위에 올라간다.
+No text, no letters on the score cards (only simple numbers allowed), no extra objects, no watermark. ;; en:w:evaluate#h4=이발을 마친 손님이 거울 속 새 머리를 보며 엄지를 세 개 중 두 개만 든다. 이발사가 뒤에서 조마조마하게 기다린다.
+구도: 한 컷. 거울 앞 손님이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:evaluate#h5=감정사가 돋보기로 낡은 도자기를 들여다보고, 도자기 속에서 금화 여러 닢이 밖으로 솟아 나와 저울 위에 올라간다.
 구도: 한 컷. 가장 크게 보이는 것은 돋보기로 보는 도자기와 솟아 나오는 금화. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
 넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크."
-derive,en:w:derive#h3=3:b:sound:1;en:w:derive#h4=1:a:sound:1,실존 소재 아님 → sound → 3회차,,,"en:w:derive#h3=A child lying on the floor reaching under a bed and gently pulling out a hiding cat with both hands.
-Single panel; the child's arms and the cat being pulled out are the largest focus, simple bedroom background.
-Flat illustration with bold simple outlines, bright cheerful colors.
-No text, no letters, no extra pets, no watermark. ;; en:w:derive#h4=차에 탄 운전자가 창문을 내리고, 매장 창구에서 쑥 내민 햄버거 봉지를 한 손으로 받는다.
+pass,derive,en:w:derive#h3=1:a:sound:1;en:w:derive#h4=3:b:sound:1;en:w:derive#h5=3:c:origin:2,실존 소재 아님 → sound → 1회차,,,"en:w:derive#h3=차에 탄 운전자가 창문을 내리고, 매장 창구에서 쑥 내민 햄버거 봉지를 한 손으로 받는다.
 구도: 한 컷. 가장 크게 보이는 것은 차창 밖으로 햄버거 봉지를 받는 손. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크."
-million,en:w:million#h3=3:b:sound:1;en:w:million#h4=1:a:sound:1;en:w:million#h5=2:b:scene:1,실존 소재 아님 → sound → 3회차,en:w:million#h5=퀴즈쇼 'Who Wants to Be a Millionaire'·영화 '슬럼독 밀리어네어' 제목을 한 줄·이어짐에서 언급(그림에는 로고·이름 없음),,"en:w:million#h3=A farmer standing on top of a huge mountain of green striped melons in a field, counting with one finger and sweating a lot.
-Single panel, the giant pile of melons fills most of the frame, the small farmer on top, plain sunny field and sky behind.
-Simple bold-line flat illustration, bright cheerful colors.
-No text, no numbers, no letters, no other fruit, no watermark. ;; en:w:million#h4=금화가 파도처럼 한꺼번에 밀려와 바닷가를 뒤덮고, 모래 위의 아이가 입을 떡 벌린다.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:derive#h4=A child lying on the floor reaching under a bed and gently pulling out a hiding cat with both hands.
+Single panel; the child's arms and the cat being pulled out are the largest focus, simple bedroom background.
+Flat illustration with bold simple outlines, bright cheerful colors.
+No text, no letters, no extra pets, no watermark. ;; en:w:derive#h5=단풍나무 줄기에 꽂은 꼭지에서 수액 줄기가 졸졸 끌려 나와 양동이를 채운다. 양동이 옆에 메이플 시럽 병이 있다. 병엔 글자가 없다.
+구도: 한 컷. 꼭지에서 흐르는 수액이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
+weak,million,en:w:million#h3=1:a:sound:1;en:w:million#h4=1:c:scene:2;en:w:million#h5=3:c:origin:2,실존 소재 아님 → sound → 1회차,en:w:million#h4=유튜브 골드 크리에이터 어워드(구독자 100만 명),,"en:w:million#h3=금화가 파도처럼 한꺼번에 밀려와 바닷가를 뒤덮고, 모래 위의 아이가 입을 떡 벌린다.
 구도: 한 컷. 가장 크게 보이는 것은 파도처럼 밀려오는 금화. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:million#h5=A high school student sitting on a tall chair in the middle of a TV quiz show stage raises both arms in joy as stacks of paper money rain down from the ceiling.
-Single panel, the student and the falling money stacks largest in the center, dark blue studio with spotlights in the background.
-Simple bold-line flat illustration, bright cheerful colors.
-No text, no letters, no numbers, no logos, no audience faces in detail, no watermark."
-exhibit,en:w:exhibit#h3=3:b:sound:1;en:w:exhibit#h4=1:a:sound:1;en:w:exhibit#h5=2:b:scene:1,실존 소재 아님 → sound → 3회차,en:w:exhibit#h5=서울 코엑스(COEX) 전시장 이름을 한 줄·이어짐에서 언급(그림에는 이름·로고 없음),,"en:w:exhibit#h3=A big shiny golden egg sitting on a tall pedestal in the middle of an art museum hall under a spotlight, visitors standing in a line looking up at it.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:million#h4=유튜버가 금빛 재생 버튼 상패를 두 손으로 번쩍 들고 환호하고, 둘레에 금색 종이가 흩날린다. 상패에는 글자 없이 재생 삼각형 모양만 있다.
+구도: 한 컷. 금빛 상패를 든 유튜버이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명. ;; en:w:million#h5=다리가 천 개 달린 노래기 천 마리가 운동장을 가득 메우고 줄지어 행진한다. 노래기들은 귀엽게 웃고 있다.
+구도: 한 컷. 행진하는 노래기 떼이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
+pass,exhibit,en:w:exhibit#h3=3:b:sound:1;en:w:exhibit#h4=2:b:scene:1;en:w:exhibit#h5=1:a:sound:1,실존 소재 아님 → sound → 3회차,en:w:exhibit#h4=서울 코엑스(COEX) 전시장 이름을 한 줄·이어짐에서 언급(그림에는 이름·로고 없음),,"en:w:exhibit#h3=A big shiny golden egg sitting on a tall pedestal in the middle of an art museum hall under a spotlight, visitors standing in a line looking up at it.
 Single panel, the golden egg on the pedestal is the largest and brightest thing in the center, simple white gallery walls behind.
 Simple bold-line flat illustration, bright colors with gold highlights.
-No text, no letters, no signs, no paintings with words, no watermark. ;; en:w:exhibit#h4=박물관 한가운데 유리 진열장 안에 금빛 빗 하나가 조명을 받으며 놓여 있고, 사람들이 빙 둘러서서 구경한다.
-구도: 한 컷. 가장 크게 보이는 것은 유리 진열장 속 금빛 빗. 화면 가운데에 두고 배경은 단순하게.
-화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:exhibit#h5=In a large bright exhibition hall, a shiny new robot slowly turns on a round rotating stand in a booth, while visitors take photos with their phones.
+No text, no letters, no signs, no paintings with words, no watermark. ;; en:w:exhibit#h4=In a large bright exhibition hall, a shiny new robot slowly turns on a round rotating stand in a booth, while visitors take photos with their phones.
 Single panel, the robot on the stand largest in the center, hall with booths and high ceiling in the background.
 Simple bold-line flat illustration, bright clean colors.
-No text, no letters, no logos, no museum glass cases, no watermark."
-proportion,en:w:proportion#h3=1:a:sound:1;en:w:proportion#h4=1:b:origin:2,실존 소재 아님 → sound → 1회차,,2위로 채움,"en:w:proportion#h3=마법사가 빨간 물약 두 병과 파란 물약 한 병을 눈금 있는 큰 플라스크에 차례로 붓고 있고, 플라스크 안에 빨강 두 칸과 파랑 한 칸이 층을 이룬다.
+No text, no letters, no logos, no museum glass cases, no watermark. ;; en:w:exhibit#h5=박물관 한가운데 유리 진열장 안에 금빛 빗 하나가 조명을 받으며 놓여 있고, 사람들이 빙 둘러서서 구경한다.
+구도: 한 컷. 가장 크게 보이는 것은 유리 진열장 속 금빛 빗. 화면 가운데에 두고 배경은 단순하게.
+화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크."
+pass,proportion,en:w:proportion#h3=1:a:sound:1;en:w:proportion#h4=3:b:sound:2;en:w:proportion#h5=2:c:sound:2,실존 소재 아님 → sound → 1회차,,,"en:w:proportion#h3=마법사가 빨간 물약 두 병과 파란 물약 한 병을 눈금 있는 큰 플라스크에 차례로 붓고 있고, 플라스크 안에 빨강 두 칸과 파랑 한 칸이 층을 이룬다.
 구도: 한 컷. 가장 크게 보이는 것은 빨강 두 칸·파랑 한 칸이 층진 플라스크. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:proportion#h4=A mother slices a pizza and hands a big slice to a tall father and a small slice to a short child, each slice matching the person's height.
-Single panel; the pizza and the big and small slices are most prominent, the family lined up by height, simple kitchen background.
-Simple flat illustration with bold outlines, bright warm colors.
-No text or letters, no Korean letters, no watermark, no objects not described."
-isolate,en:w:isolate#h3=1:a:sound:1;en:w:isolate#h4=1:b:origin:2,실존 소재 아님 → sound → 1회차,,2위로 채움,"en:w:isolate#h3=넓은 바다 한가운데 작은 얼음 조각 위에 펭귄 한 마리가 혼자 서서 떠내려가고, 멀리 얼음 대륙의 친구들이 점점 작아진다.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:proportion#h4=A cheerful cooking teacher holding out three spoons to a student beside a pot: one spoon of white salt and two spoons of sugar, gesturing to sprinkle them into the pot.
+Single panel, the three spoons held out (one apart, two together) are the biggest focus in front, a simple kitchen counter with one pot behind.
+Simple bold-line flat illustration, bright warm colors.
+No text, no numbers, no letters, no labels on containers, no watermark. ;; en:w:proportion#h5=프러포즈하는 사람이 내민 꽃다발에 빨간 장미 세 송이와 하얀 안개꽃 한 줌이 딱 맞게 섞여 있다. 받는 사람은 두 손으로 입을 가리고 놀란다.
+구도: 한 컷. 비율 맞춘 꽃다발이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
+pass,isolate,en:w:isolate#h3=1:a:sound:1;en:w:isolate#h4=3:b:sound:2;en:w:isolate#h5=1:b:origin:2,실존 소재 아님 → sound → 1회차,,,"en:w:isolate#h3=넓은 바다 한가운데 작은 얼음 조각 위에 펭귄 한 마리가 혼자 서서 떠내려가고, 멀리 얼음 대륙의 친구들이 점점 작아진다.
 구도: 한 컷. 가장 크게 보이는 것은 얼음 조각 위의 펭귄 한 마리. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:isolate#h4=A classroom floor has turned into sea water; one desk sits on a tiny sand island and a single student sits there alone while the other desks are far away.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:isolate#h4=A late student with a backpack standing alone outside a closed school iron gate, while inside on the schoolyard all the other students stand together in neat rows.
+Single panel; the lonely student and the closed gate are largest in the foreground, the crowd of students small behind the bars, simple school building background.
+Flat illustration with bold simple outlines, bright colors.
+No text, no letters, no clock numbers, no watermark. ;; en:w:isolate#h5=A classroom floor has turned into sea water; one desk sits on a tiny sand island and a single student sits there alone while the other desks are far away.
 Single panel; the lone desk island and the student are largest in the center, water all around, faint classroom walls in the background.
 Simple flat illustration with bold outlines, bright blues and sand colors.
 No text or letters, no Korean letters, no watermark, no objects not described."
-ancient,en:w:ancient#h3=3:b:sound:1;en:w:ancient#h4=1:a:sound:1;en:w:ancient#h5=2:c:sound:1,실존 소재 아님 → sound → 3회차,,,"en:w:ancient#h3=A student laughing and waving a hand dismissively in front of an old ruined temple with broken stone columns, next to a large cracked stone statue.
+pass,ancient,en:w:ancient#h3=3:b:sound:1;en:w:ancient#h4=1:a:sound:1;en:w:ancient#h5=2:c:sound:1,실존 소재 아님 → sound → 3회차,,,"en:w:ancient#h3=A student laughing and waving a hand dismissively in front of an old ruined temple with broken stone columns, next to a large cracked stone statue.
 Single panel, the broken stone columns and statue fill the background large, the student in front at one side, clear sky.
 Simple bold-line flat illustration, bright sandy colors.
 No text, no speech bubbles, no letters, no watermark. ;; en:w:ancient#h4=피라미드 앞에서 붕대를 감은 귀여운 미라 두 명이 손을 꼭 잡고 서 있다.
@@ -222,44 +246,53 @@ No text, no speech bubbles, no letters, no watermark. ;; en:w:ancient#h4=피라�
 구도: 한 컷. 쉰내 나는 항아리이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
 넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-fuel,en:w:fuel#h3=1:a:sound:1;en:w:fuel#h4=1:c:scene:2,실존 소재 아님 → sound → 1회차,,2위로 채움,"en:w:fuel#h3=주유소에서 주유기 호스가 꽂힌 빨간 자동차가 눈을 감고 퓨~ 하고 숨을 내쉬며 배를 채운다.
+pass,fuel,en:w:fuel#h3=1:a:sound:1;en:w:fuel#h4=3:b:sound:2;en:w:fuel#h5=1:c:scene:2,실존 소재 아님 → sound → 1회차,,,"en:w:fuel#h3=주유소에서 주유기 호스가 꽂힌 빨간 자동차가 눈을 감고 퓨~ 하고 숨을 내쉬며 배를 채운다.
 구도: 한 컷. 가장 크게 보이는 것은 주유기 호스가 꽂힌 빨간 자동차. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:fuel#h4=주유소에서 주유기 노즐을 자동차에 꽂자 계기판 바늘이 바닥에서 가득 쪽으로 쭉 올라간다. 계기판은 차 옆에 크게 따로 보여 주고, 바늘이 오른쪽 끝으로 간다.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:fuel#h4=A cute rocket on a launch pad giving a thumbs-up while a thick hose fills it, and a big round gauge beside it has its needle pointing all the way to the maximum.
+Single panel, the rocket is the largest thing, the big gauge beside it, plain blue sky background.
+Simple bold-line flat illustration, bright colors.
+No text, no numbers, no letters on the gauge, no watermark. ;; en:w:fuel#h5=주유소에서 주유기 노즐을 자동차에 꽂자 계기판 바늘이 바닥에서 가득 쪽으로 쭉 올라간다. 계기판은 차 옆에 크게 따로 보여 주고, 바늘이 오른쪽 끝으로 간다.
 구도: 한 컷. 주유기와 계기판 바늘이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
 넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-facility,en:w:facility#h3=3:b:sound:1;en:w:facility#h4=1:a:sound:1;en:w:facility#h5=2:b:scene:1,실존 소재 아님 → sound → 3회차,en:w:facility#h5=세탁 세제 상표 퍼실(Persil)을 한 줄·이어짐에서 언급(그림에는 로고 없음),,"en:w:facility#h3=A family of mom, dad and child wearing swim rings happily walking into the entrance of an indoor swimming pool building inside an apartment complex.
-Single panel, the pool building entrance and the family are the main focus, apartment buildings small in the background.
-Simple bold-line flat illustration, bright cheerful colors.
-No text, no signs with letters, no logos, no watermark. ;; en:w:facility#h4=지붕을 걷어 낸 커다란 체육관 건물 안에 풋살장과 수영장과 농구 골대가 한눈에 들여다보인다.
+pass,facility,en:w:facility#h3=1:a:sound:1;en:w:facility#h4=3:b:sound:1;en:w:facility#h5=2:c:sound:2,실존 소재 아님 → sound → 1회차,,,"en:w:facility#h3=지붕을 걷어 낸 커다란 체육관 건물 안에 풋살장과 수영장과 농구 골대가 한눈에 들여다보인다.
 구도: 한 컷. 가장 크게 보이는 것은 안이 들여다보이는 체육관 건물과 풋살장. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:facility#h5=In a coin laundromat, a row of washing machines spins with clothes inside, and a student pours liquid detergent from a big bottle into one machine.
-Single panel, the student and the front washing machine largest, the row of machines behind.
-Simple bold-line flat illustration, bright clean colors.
-No text, no letters, no brand logos on the bottle, no swimming pools, no elevators, no watermark."
-efficient,en:w:efficient#h3=3:b:sound:1;en:w:efficient#h4=1:c:scene:1,실존 소재 아님 → sound → 3회차,,,"en:w:efficient#h3=A student sitting at a single desktop computer; the monitor screen is split into four panels showing homework, an online lecture, music, and a calendar all at once.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:facility#h4=A family of mom, dad and child wearing swim rings happily walking into the entrance of an indoor swimming pool building inside an apartment complex.
+Single panel, the pool building entrance and the family are the main focus, apartment buildings small in the background.
+Simple bold-line flat illustration, bright cheerful colors.
+No text, no signs with letters, no logos, no watermark. ;; en:w:facility#h5=수영장 건물을 반으로 자른 모습에 탈의실·샤워실·수영장·매점이 칸칸이 이어져 있다. 칸마다 사람들이 작게 움직이고 글자는 없다.
+구도: 한 컷. 칸칸이 나뉜 건물 단면이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
+pass,efficient,en:w:efficient#h3=1:a:sound:2;en:w:efficient#h4=3:b:sound:1;en:w:efficient#h5=1:c:scene:1,실존 소재 아님 → sound → 1회차,,,"en:w:efficient#h3=정장 입은 문어 비서가 여덟 개의 팔로 전화 받기, 타자 치기, 커피 따르기, 서류 넘기기를 한꺼번에 해내고 있다.
+구도: 한 컷. 가장 크게 보이는 것은 여덟 팔로 일하는 문어 비서. 화면 가운데에 두고 배경은 단순하게.
+화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:efficient#h4=A student sitting at a single desktop computer; the monitor screen is split into four panels showing homework, an online lecture, music, and a calendar all at once.
 Single panel, the monitor largest in front, a tidy empty desk, plain light room background.
 Simple bold-line flat illustration, bright cheerful colors.
-No text, no letters, no extra devices, no watermark. ;; en:w:efficient#h4=새 냉장고 문에 초록색 1등급 스티커가 붙어 있고, 옆 전기 계량기 바늘이 아주 조금만 움직인다. 스티커는 숫자 1만 크게 보이고, 냉장고 안은 시원한 파란빛이다.
+No text, no letters, no extra devices, no watermark. ;; en:w:efficient#h5=새 냉장고 문에 초록색 1등급 스티커가 붙어 있고, 옆 전기 계량기 바늘이 아주 조금만 움직인다. 스티커는 숫자 1만 크게 보이고, 냉장고 안은 시원한 파란빛이다.
 구도: 한 컷. 1등급 스티커 붙은 냉장고이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
 화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
 넣지 말 것: ""1"" 외의 모든 글자·숫자(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-latter,en:w:latter#h3=3:b:sound:1;en:w:latter#h4=1:a:sound:1;en:w:latter#h5=2:c:sound:1,실존 소재 아님 → sound → 3회차,,,"en:w:latter#h3=Two identical T-shaped street lamps stand one behind the other on a quiet evening street; only the second lamp at the back is lit and glowing brightly.
-Single panel, the two lamps large and clearly separated, simple evening sky background.
-Simple bold-line flat illustration, soft bright tones with a warm glow on the second lamp.
-No text, no letters, no extra objects, no watermark. ;; en:w:latter#h4=탁자에 검은 커피 한 잔과 하트 무늬 우유 거품이 올라간 라떼 한 잔이 차례로 놓여 있고, 손가락이 뒤쪽의 라떼를 콕 가리킨다.
+pass,latter,en:w:latter#h3=1:a:sound:1;en:w:latter#h4=3:b:sound:1;en:w:latter#h5=2:b:scene:2,실존 소재 아님 → sound → 1회차,,,"en:w:latter#h3=탁자에 검은 커피 한 잔과 하트 무늬 우유 거품이 올라간 라떼 한 잔이 차례로 놓여 있고, 손가락이 뒤쪽의 라떼를 콕 가리킨다.
 구도: 한 컷. 가장 크게 보이는 것은 두 잔 중 뒤쪽 라떼를 가리키는 손가락. 화면 가운데에 두고 배경은 단순하게.
 화풍·색: 밝은 톤의 단순한 만화풍, 굵은 외곽선, 선명한 색.
-넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:latter#h5=우편함에 편지 두 통이 앞뒤로 꽂혀 있고, 손이 뒤에 꽂힌 편지를 꺼낸다. 앞 편지는 흰색, 뒤 편지는 노란색이다.
-구도: 한 컷. 뒤 편지를 꺼내는 손이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
-화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
-넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."
-celebrate,en:w:celebrate#h3=3:b:sound:1;en:w:celebrate#h4=2:b:scene:1,실존 소재 아님 → sound → 3회차,,,"en:w:celebrate#h3=At a birthday party, a friend wearing a cone party hat spins on their head doing breakdance in front of a birthday cake, with party poppers bursting and other friends clapping around.
-Single panel, the spinning breakdancer largest in the center, cake and confetti around, simple bright room background.
-Simple bold-line flat illustration, bright festive colors.
-No text, no letters, no banners with writing, no watermark. ;; en:w:celebrate#h4=A group of teenage friends at a table raising celery sticks like glasses for a toast, cheering for one friend in the middle who holds up an acceptance letter envelope, with confetti in the air.
+넣지 말 것: 글자·숫자·말풍선, 장면에 없는 사람이나 물건, 워터마크. ;; en:w:latter#h4=Two identical T-shaped street lamps stand one behind the other on a quiet evening street; only the second lamp at the back is lit and glowing brightly.
+Single panel, the two lamps large and clearly separated, simple evening sky background.
+Simple bold-line flat illustration, soft bright tones with a warm glow on the second lamp.
+No text, no letters, no extra objects, no watermark. ;; en:w:latter#h5=Two people climbing one ladder one after the other, and a big pointing hand from the side pointing at the second person who is below, following behind.
+Single panel, the ladder runs diagonally across the frame, the second (lower) climber is the focus with the pointing hand next to them, plain sky-blue background.
+Simple flat illustration with bold outlines, bright colors, the second climber in a highlighted color.
+No text or letters, no numbers, no Korean characters, no extra objects, no watermark."
+pass,celebrate,en:w:celebrate#h3=2:b:scene:1;en:w:celebrate#h4=3:b:sound:1;en:w:celebrate#h5=2:c:sound:2,실존 소재 아님 → scene → 2회차,,,"en:w:celebrate#h3=A group of teenage friends at a table raising celery sticks like glasses for a toast, cheering for one friend in the middle who holds up an acceptance letter envelope, with confetti in the air.
 Single panel, the clinking celery sticks are the largest element in the center top, the happy friends around, simple room background.
 Simple flat illustration with bold outlines, bright green and festive colors.
-No text or letters on the envelope, no Korean characters, no cake, no watermark."
+No text or letters on the envelope, no Korean characters, no cake, no watermark. ;; en:w:celebrate#h4=At a birthday party, a friend wearing a cone party hat spins on their head doing breakdance in front of a birthday cake, with party poppers bursting and other friends clapping around.
+Single panel, the spinning breakdancer largest in the center, cake and confetti around, simple bright room background.
+Simple bold-line flat illustration, bright festive colors.
+No text, no letters, no banners with writing, no watermark. ;; en:w:celebrate#h5=생일 아침, 아이가 든 셀폰 화면에서 하트들이 폭죽처럼 터져 나와 방을 가득 채운다. 하트는 빨강·분홍·노랑이고 아이는 잠옷 차림이다.
+구도: 한 컷. 하트가 터지는 휴대폰이(가) 화면 가운데에 가장 크게. 배경은 단순하게, 장면에 적힌 것 말고는 더하지 않는다.
+화풍: 단순하고 굵은 선의 밝은 만화 일러스트. 밝고 선명한 색, 깨끗한 배경.
+넣지 말 것: 모든 글자·숫자·말풍선 글씨(특히 뜻을 나타내는 한글), 장면에 없는 물건·인물, 실제 로고·상표, 실존 인물을 사진처럼 닮게 그리기, 워터마크·서명."

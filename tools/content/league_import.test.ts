@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collectHooks, newHookIds, isEligible, orderHooks, selectHooks, toAppHook, toDraftCard, type Row } from "./league_import.ts";
+import { collectHooks, newHookIds, isEligible, orderHooks, selectHooks, toAppHook, toDraftCard, parseFinal, selectFinal, type Row } from "./league_import.ts";
 
 let n = 0;
 const row = (o: Partial<Row>): Row => ({
@@ -95,4 +95,15 @@ test("고리 id: 기존 최대 h 번호 + 1 부터, 같은 회차 두 개도 안
   const c = { word: "fuel", hooks: [{ id: "en:w:fuel#h2" }] };
   const out = toDraftCard(c, [row({ word: "fuel", round: 1 }), row({ word: "fuel", round: 1, rank: 2 })]);
   assert.deepEqual((out.hooks as any[]).map((h) => h.id), ["en:w:fuel#h3", "en:w:fuel#h4"]);
+});
+
+test("최종 판정: first, second, third 순서대로 고르고 빈 칸은 건너뜀", () => {
+  const rows = [row({ round: 1, session: "a" }), row({ round: 2, session: "c" }), row({ round: 3, session: "b" })];
+  const [fin] = parseFinal('word,verdict,first,second,third,first_one_liner,reason\nevolve,pass,2:c,,1:a,"한줄, 쉼표","이유"\n');
+  assert.deepEqual(fin!.picks, ["2:c", "1:a"]);
+  assert.deepEqual(selectFinal(rows, fin!).map((r) => `${r.round}:${r.session}`), ["2:c", "1:a"]);
+});
+
+test("최종 판정이 가리키는 행이 DB 에 없으면 오류", () => {
+  assert.throws(() => selectFinal([row({ round: 1, session: "a" })], { word: "evolve", verdict: "pass", picks: ["2:z"] }), /DB 에 없음/);
 });
