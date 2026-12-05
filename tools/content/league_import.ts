@@ -86,10 +86,17 @@ export function selectHooks(rows: Row[]): Selection {
 // 앞면 장면 문장으로도 쓰이므로 앱 고리의 image_prompt 는 리그 scene(한글). 비었거나 한글이 없으면 리그 image_prompt.
 export const sceneUsable = (r: Row) => /[가-힣]/.test(r.scene ?? "");
 
+// 새 고리 id: 기존 카드 고리 id 중 가장 큰 #h 번호 + 1 부터 차례로(옛 id 가 새 고리를 가리키지 않게)
+export function newHookIds(word: string, existing: { id: string }[], count: number): string[] {
+  const max = Math.max(0, ...existing.map((h) => Number(/#h(\d+)$/.exec(h.id)?.[1] ?? 0)));
+  const base = `en:w:${word.trim().toLowerCase().replaceAll(" ", "_")}`;
+  return Array.from({ length: count }, (_, i) => `${base}#h${max + 1 + i}`);
+}
+
 // 앱 카드의 고리 객체
-export function toAppHook(r: Row) {
+export function toAppHook(r: Row, id: string) {
   return {
-    id: `en:w:${r.word.trim().toLowerCase().replaceAll(" ", "_")}#l${r.round}`,
+    id,
     technique: TECHNIQUE[r.lane],
     text: r.link,
     image_prompt: sceneUsable(r) ? r.scene : r.image_prompt,
@@ -98,7 +105,8 @@ export function toAppHook(r: Row) {
 }
 
 export function toDraftCard(card: Record<string, unknown>, hooks: Row[]) {
-  const out: Record<string, unknown> = { ...card, hooks: hooks.map(toAppHook), hint1: "", hint2: "" };
+  const ids = newHookIds(card.word as string, (card.hooks as { id: string }[]) ?? [], hooks.length);
+  const out: Record<string, unknown> = { ...card, hooks: hooks.map((h, i) => toAppHook(h, ids[i]!)), hint1: "", hint2: "" };
   if (!hooks.some((h) => h.lane === "origin")) delete out.roots;
   if ("batch" in card) out.batch = "league-sample-030";
   return out;
@@ -153,7 +161,9 @@ function main() {
       continue;
     }
     count++;
-    draft.push(JSON.stringify(toDraftCard(cardOf.get(word)!, sel.hooks)));
+    const card = cardOf.get(word)!;
+    const ids = newHookIds(word, card.hooks ?? [], sel.hooks.length);
+    draft.push(JSON.stringify(toDraftCard(card, sel.hooks)));
     firstLanes[sel.hooks[0]!.lane]++;
     const ipHooks = sel.hooks.filter((h) => h.uses_real_ip === 1);
     realIpHooks += ipHooks.length;
@@ -163,15 +173,15 @@ function main() {
     const notes = [
       sel.filledByRank2 ? "2위로 채움" : "",
       sel.swappedForRealIp ? "실존 소재 없는 고리로 하나 바꿈" : "",
-      engHooks.length ? `장면 영어: ${engHooks.map((h) => toAppHook(h).id).join(",")}` : "",
+      engHooks.length ? `장면 영어: ${engHooks.map((h) => ids[sel.hooks.indexOf(h)]).join(",")}` : "",
     ].filter(Boolean).join("; ");
     picks.push([
       word,
-      sel.hooks.map((h) => `${toAppHook(h).id}:${h.lane}:${h.round}:${h.rank}`).join(";"),
+      sel.hooks.map((h, i) => `${ids[i]}=${h.round}:${h.session}:${h.lane}:${h.rank}`).join(";"),
       sel.firstReason,
-      ipHooks.map((h) => `${toAppHook(h).id}=${h.ip_note ?? ""}`).join(";"),
+      ipHooks.map((h) => `${ids[sel.hooks.indexOf(h)]}=${h.ip_note ?? ""}`).join(";"),
       notes,
-      sel.hooks.map((h) => `${toAppHook(h).id}=${h.image_prompt}`).join(" ;; "),
+      sel.hooks.map((h, i) => `${ids[i]}=${h.image_prompt}`).join(" ;; "),
     ].map(csvCell).join(","));
   }
   db.close();

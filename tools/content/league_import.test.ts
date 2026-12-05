@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collectHooks, isEligible, orderHooks, selectHooks, toAppHook, toDraftCard, type Row } from "./league_import.ts";
+import { collectHooks, newHookIds, isEligible, orderHooks, selectHooks, toAppHook, toDraftCard, type Row } from "./league_import.ts";
 
 let n = 0;
 const row = (o: Partial<Row>): Row => ({
@@ -69,20 +69,30 @@ test("전부 실존 소재이고 바꿀 행이 없으면 뺌", () => {
 });
 
 test("고리 image_prompt 는 리그 scene 우선, 한글 없으면 리그 image_prompt", () => {
-  assert.equal(toAppHook(row({ scene: "올챙이가 개구리로 변한다", image_prompt: "gen" })).image_prompt, "올챙이가 개구리로 변한다");
-  assert.equal(toAppHook(row({ scene: "A frog", image_prompt: "gen" })).image_prompt, "gen");
-  assert.equal(toAppHook(row({ scene: "", image_prompt: "gen" })).image_prompt, "gen");
+  assert.equal(toAppHook(row({ scene: "올챙이가 개구리로 변한다", image_prompt: "gen" }), "x").image_prompt, "올챙이가 개구리로 변한다");
+  assert.equal(toAppHook(row({ scene: "A frog", image_prompt: "gen" }), "x").image_prompt, "gen");
+  assert.equal(toAppHook(row({ scene: "", image_prompt: "gen" }), "x").image_prompt, "gen");
 });
 
 test("앱 카드로 옮기기: hooks 교체, roots 는 origin 고리 있을 때만", () => {
-  const card = { id: "en:w:living_room", word: "living room", hooks: [], hint1: "x", hint2: "y", roots: [{}], batch: "p2-001" };
+  const card = { id: "en:w:living_room", word: "living room", hooks: [{ id: "en:w:living_room#h1" }, { id: "en:w:living_room#h3" }], hint1: "x", hint2: "y", roots: [{}], batch: "p2-001" };
   const a = toDraftCard(card, [row({ word: "living room", lane: "sound" }), row({ word: "living room", round: 2, lane: "scene" })]);
   assert.equal("roots" in a, false);
   assert.equal(a.hint1, "");
   assert.equal(a.batch, "league-sample-030");
-  assert.equal((a.hooks as any[])[0].id, "en:w:living_room#l1");
+  assert.equal((a.hooks as any[])[0].id, "en:w:living_room#h4");
+  assert.equal((a.hooks as any[])[1].id, "en:w:living_room#h5");
   const b = toDraftCard(card, [row({ lane: "origin", fact_source: "사전" }), row({ round: 2 })]);
   assert.equal("roots" in b, true);
   assert.equal((b.hooks as any[])[0].etymology, "fact");
   assert.equal((b.hooks as any[])[0].technique, "root_affix");
+});
+
+test("고리 id: 기존 최대 h 번호 + 1 부터, 같은 회차 두 개도 안 겹침", () => {
+  assert.deepEqual(newHookIds("Living Room", [{ id: "x#h1" }, { id: "x#h3" }], 3),
+    ["en:w:living_room#h4", "en:w:living_room#h5", "en:w:living_room#h6"]);
+  assert.deepEqual(newHookIds("fuel", [], 2), ["en:w:fuel#h1", "en:w:fuel#h2"]);
+  const c = { word: "fuel", hooks: [{ id: "en:w:fuel#h2" }] };
+  const out = toDraftCard(c, [row({ word: "fuel", round: 1 }), row({ word: "fuel", round: 1, rank: 2 })]);
+  assert.deepEqual((out.hooks as any[]).map((h) => h.id), ["en:w:fuel#h3", "en:w:fuel#h4"]);
 });
