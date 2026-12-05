@@ -13,6 +13,7 @@ import { installE2eDebug } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
 import { userRepo } from '../../db/user';
 import { devMenuEnabled } from '../../devMenu';
+import { DIAGNOSIS_ENABLED } from '../../home/firstRun';
 import { DEFAULT_NEW_PER_DAY } from '../../engine';
 import { getNewPerDay, NEW_PER_DAY_KEY, NEW_PER_DAY_MAX } from '../../home/today';
 import { colors, fonts, radii } from '../../theme';
@@ -169,6 +170,7 @@ export function SettingsScreen() {
       </View>
       ) : null}
 
+      {DIAGNOSIS_ENABLED ? (
       <View style={s.card}>
         <Text style={s.h}>진단</Text>
         <Text style={s.sub}>10문제로 내 수준을 다시 찾아요. 이미 아는 단어로 분류된 단어는 그대로 두고, 모르겠다고 하면 다시 배울 단어로 돌아와요.</Text>
@@ -178,6 +180,7 @@ export function SettingsScreen() {
           </Pressable>
         </View>
       </View>
+      ) : null}
 
       <View style={s.card}>
         <Text style={s.h}>백업</Text>

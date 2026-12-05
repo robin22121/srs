@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { installE2eDebug, isE2e } from '../src/db/debug';
 import { getAppDbs } from '../src/db/open';
 import { userRepo } from '../src/db/user';
-import { isFirstRun, levelsWithWords } from '../src/home/firstRun';
+import { DIAGNOSIS_ENABLED, isFirstRun, levelsWithWords } from '../src/home/firstRun';
 import { buildTodayPlan, getNewPerDay, START_LEVEL_KEY } from '../src/home/today';
 import { LoadError } from '../src/screens/LoadError';
 import { useLoadFailure } from '../src/db/autoRetry';
@@ -66,8 +66,8 @@ export default function Home() {
         <ActivityIndicator color={colors.accent} style={{ alignSelf: 'flex-start', marginVertical: 18 }} />
       ) : data.firstRun ? (
         <>
-          <Text style={s.heroTitle}>{data.oneLevel ? '처음이에요?\n바로 시작해 봐요' : '처음이에요?\n내 수준부터 골라요'}</Text>
-          <Text style={s.heroSub}>{data.oneLevel ? `하루 ${data.newPerDay}장, 카드마다 암기 고리가 붙어 있어요` : '수준을 고르면 딱 맞는 단어부터 시작해요'}</Text>
+          <Text style={s.heroTitle}>{!DIAGNOSIS_ENABLED || data.oneLevel ? '처음이에요?\n바로 시작해 봐요' : '처음이에요?\n내 수준부터 골라요'}</Text>
+          <Text style={s.heroSub}>{!DIAGNOSIS_ENABLED || data.oneLevel ? `하루 ${data.newPerDay}장, 카드마다 암기 고리가 붙어 있어요` : '수준을 고르면 딱 맞는 단어부터 시작해요'}</Text>
         </>
       ) : (
         <>
@@ -80,8 +80,8 @@ export default function Home() {
         </>
       )}
       {data?.firstRun ? (
-        <Pressable testID="home-first-run" accessibilityRole="link" onPress={() => router.push('/diagnosis')} style={s.cta}>
-          <Text style={s.ctaText}>{data.oneLevel ? '시작하기' : '수준 고르기'}</Text>
+        <Pressable testID="home-first-run" accessibilityRole="link" onPress={() => router.push(DIAGNOSIS_ENABLED ? '/diagnosis' : '/study')} style={s.cta}>
+          <Text style={s.ctaText}>{!DIAGNOSIS_ENABLED || data.oneLevel ? '시작하기' : '수준 고르기'}</Text>
         </Pressable>
       ) : left || !data ? (
         <Pressable testID="home-start" accessibilityRole="link" onPress={() => router.push('/study')} style={s.cta}>
@@ -93,7 +93,7 @@ export default function Home() {
 
   const quick = (
     <View style={[s.quickCol, wide && { flex: 2 }]}>
-      {data && !data.hasDiagnosis && !data.firstRun ? (
+      {DIAGNOSIS_ENABLED && data && !data.hasDiagnosis && !data.firstRun ? (
         <QuickButton testID="home-diagnosis" href="/diagnosis" label="진단" sub="10문항으로 내 수준 찾기" />
       ) : null}
       <QuickButton testID="home-place" href="/place" label="기억의 장소" sub="영어 숲 둘러보기" />

@@ -24,9 +24,10 @@ test('홈: 오늘 할 양·연속 학습일, 설정의 하루 새 카드가 홈�
   await expect(page.getByTestId('home-hero')).toContainText('오늘 20장만', { timeout: 30_000 });
   await expect(page.getByTestId('home-breakdown')).toHaveText('복습 0장 · 새 카드 20장');
   await expect(page.getByTestId('home-streak')).toContainText('오늘 시작해 봐요');
-  for (const id of ['home-start', 'home-diagnosis', 'home-place', 'home-boss', 'home-settings']) {
+  for (const id of ['home-start', 'home-place', 'home-boss', 'home-settings']) {
     await expect(page.getByTestId(id)).toBeVisible();
   }
+  await expect(page.getByTestId('home-diagnosis')).toHaveCount(0);
 
   // 어제 몰랐던 카드 5장 시드 → 복습 5장 + 연속 1일(어제부터 센다)
   await dbg(page, (d) => d.seedWeak(5));
