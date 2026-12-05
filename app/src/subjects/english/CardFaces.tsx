@@ -45,7 +45,7 @@ function BlankSentence({ text, fills, style }: { text: string; fills?: string[];
 }
 
 /** 음성 클립이 있을 때만 보이는 작은 스피커 버튼. */
-function Speak({ noteId, kind, label }: { noteId: string; kind: AudioKind; label: string }) {
+export function Speak({ noteId, kind, label }: { noteId: string; kind: AudioKind; label: string }) {
   const src = audioFor(noteId, kind);
   if (src === undefined) return null;
   return (

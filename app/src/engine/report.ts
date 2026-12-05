@@ -1,6 +1,7 @@
 // 효과 측정 리포트(순수 함수): review_log + hook→기법 + card→note 로 기법·고리별 유지율과 저성과 카드를 계산한다.
 // DB·UI import 없음. 앱 개발자 메뉴와 tools/content/report.ts 가 같이 쓴다.
 // 유지율 = elapsed_days ≥ 1 인 복습 중 rating ≥ 3(Good 이상)의 비율. 진단(source=diagnosis)은 고리를 보여 주지 않으므로 제외.
+// 보스전(source=boss)은 눌러 고르기·간격 미변경이라 고리 효과가 아니므로 제외(B-11).
 
 export interface ReportLog { card_id: string; hook_id: string | null; rating: number; elapsed_days: number | null; source?: string }
 
@@ -23,7 +24,8 @@ export const DEFAULT_MIN_AGAIN = 3;
 export const DEFAULT_RETENTION_BELOW = 0.6;
 export const DEFAULT_MIN_REVIEWS = 3;
 
-const isMatured = (l: ReportLog) => l.source !== 'diagnosis' && l.elapsed_days !== null && l.elapsed_days >= 1;
+const counted = (l: ReportLog) => l.source !== 'diagnosis' && l.source !== 'boss';
+const isMatured = (l: ReportLog) => counted(l) && l.elapsed_days !== null && l.elapsed_days >= 1;
 
 function tally(rows: ReportLog[], keyOf: (l: ReportLog) => string | undefined): RetentionRow[] {
   const m = new Map<string, { reviews: number; good: number }>();
@@ -51,7 +53,7 @@ export function buildReport(input: ReportInput, opts: ReportOptions = {}): Repor
   const below = opts.retentionBelow ?? DEFAULT_RETENTION_BELOW;
   const minReviews = opts.minReviews ?? DEFAULT_MIN_REVIEWS;
   const { hookTech, cardNote, noteWord } = input;
-  const logs = input.log.filter((l) => l.source !== 'diagnosis');
+  const logs = input.log.filter(counted);
   const matured = logs.filter(isMatured);
 
   const byTechnique = tally(matured, (l) => (l.hook_id ? hookTech.get(l.hook_id) : undefined));

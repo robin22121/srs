@@ -42,3 +42,17 @@ test('옵션: 유지율 기준 0.7 이면 pear(2/3)도 저성과', () => {
   const r = buildReport({ log, hookTech: new Map([['h2', 't1']]), cardNote: new Map([['c2', 'n2']]) }, { retentionBelow: 0.7 });
   expect(r.lowCards.map((c) => c.note_id)).toEqual(['n2']);
 });
+
+test('B-11: 보스전 기록(source=boss)은 유지율·저성과 카드 어디에도 들어가지 않는다', () => {
+  const withBoss = [...log, L('c3', 'h3', 1, 2, 'boss'), L('c3', 'h3', 1, 3, 'boss'), L('c3', 'h3', 1, 4, 'boss'), L('c2', null, 1, 5, 'boss')];
+  const r = buildReport({
+    log: withBoss,
+    hookTech: new Map([['h1', 't1'], ['h2', 't1'], ['h3', 't2']]),
+    cardNote: new Map([['c1', 'n1'], ['c2', 'n2'], ['c3', 'n3']]),
+    noteWord: new Map([['n1', 'apple'], ['n2', 'pear'], ['n3', 'plum']]),
+  });
+  expect(r.byTechnique).toEqual(report.byTechnique);
+  expect(r.byHook).toEqual(report.byHook);
+  expect(r.lowCards).toEqual(report.lowCards);
+  expect(r.csv).toBe(report.csv);
+});

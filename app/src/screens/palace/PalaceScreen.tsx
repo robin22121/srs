@@ -19,7 +19,8 @@ import { noteBox, STAGE_KO, stageLabel, type Box } from './stage';
 
 interface NoteInfo { item: PalaceItem; word: string; meaning: string; pos: string; easy: boolean; noteId: string; zone: number }
 interface Zone { deck: Deck; notes: NoteInfo[] }
-interface Loaded { zones: Zone[]; firstAt: Map<string, string> }
+/** wins = 보스전 결과가 승리인 주의 수(깃발 줄, B-7). */
+interface Loaded { zones: Zone[]; firstAt: Map<string, string>; wins: number }
 
 function load(dbs: AppDbs): Loaded {
   const cr = contentRepo(dbs.content);
@@ -37,10 +38,23 @@ function load(dbs: AppDbs): Loaded {
       };
     }),
   })).filter((z) => z.notes.length > 0);
-  return { zones, firstAt: firstEvalByNote(ur.listFirstEvalByCard()) };
+  return { zones, firstAt: firstEvalByNote(ur.listFirstEvalByCard()), wins: ur.listBossBattles().filter((b) => b.result === 'win').length };
 }
 
 type Views = ReturnType<typeof splitViews<NoteInfo>>;
+
+/** 깃발 줄에 그리는 깃발 최대 수(넘으면 "+N"). */
+const FLAGS_MAX = 10;
+
+/** 이긴 주 하나 = 작은 깃발 하나(View 로 그린 단순 깃발). */
+function Flag() {
+  return (
+    <View testID="palace-flag" style={s.flag}>
+      <View style={s.flagPole} />
+      <View style={s.flagCloth} />
+    </View>
+  );
+}
 
 /** 그 단어가 든 보기·구역·묶음: 내 나무에 있으면 내 나무, 이미 아는 단어면 그 보기, 아니면 전체. */
 function locate(zones: readonly Zone[], views: Views, noteId: string): { view: ViewKey; zone: number; page: number } | null {
@@ -194,6 +208,11 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
         <Text testID="palace-counts" style={s.summary}>
           {[`내 나무 ${views.mine.length}`, ...(views.known.length > 0 ? [`이미 아는 단어 ${views.known.length}`] : []), `전체 ${flat.length}`].join(' · ')}
         </Text>
+        <View testID="palace-flags" style={s.flags}>
+          <Text testID="palace-wins" style={s.flagsText}>이긴 주 {data!.wins}개</Text>
+          {Array.from({ length: Math.min(data!.wins, FLAGS_MAX) }, (_, i) => <Flag key={i} />)}
+          {data!.wins > FLAGS_MAX ? <Text testID="palace-flags-more" style={s.flagsText}>+{data!.wins - FLAGS_MAX}</Text> : null}
+        </View>
         {view === 'all' && zones.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.zones}>
             {zones.map((z, i) => (
@@ -321,6 +340,11 @@ const s = StyleSheet.create({
   zoneText: { fontSize: 14, fontWeight: '700', color: colors.ink },
   zoneTextOn: { color: colors.bg },
   summary: { fontSize: 13, fontWeight: '700', color: colors.mute, paddingHorizontal: 8, marginBottom: 6 },
+  flags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 6, paddingHorizontal: 8, marginBottom: 8 },
+  flagsText: { fontSize: 13, fontWeight: '700', color: colors.mute },
+  flag: { width: 12, height: 18 },
+  flagPole: { position: 'absolute', left: 0, top: 0, width: 2, height: 18, borderRadius: 1, backgroundColor: colors.ink },
+  flagCloth: { position: 'absolute', left: 2, top: 1, width: 10, height: 7, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: '#E8745A' },
   stage: { backgroundColor: '#E7F2E3', borderRadius: 24, paddingVertical: 14, paddingHorizontal: 4, overflow: 'hidden' },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingTop: 12 },
   pageBtn: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: radii.pill, backgroundColor: colors.surf },

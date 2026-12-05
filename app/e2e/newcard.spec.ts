@@ -1,10 +1,8 @@
 import type { Page } from '@playwright/test';
-import { DatabaseSync } from 'node:sqlite';
-import { join } from 'node:path';
 import { expect, test } from './fixtures';
 import { FEATURED_IDS, onIntro, passIntros, progress, rateHere, reviewLog, seedAndOpen } from './helpers';
 
-// 새 카드 면(F-1~F-10): 소개 면 → '다음' → 확인(복습 면)에서 평가, 덮인 칸, 보스전 앞면 유지. 캡처는 test-results/card-*.png.
+// 새 카드 면(F-1~F-10): 소개 면 → '다음' → 확인(복습 면)에서 평가, 덮인 칸. 캡처는 test-results/card-*.png.
 
 interface Seen { kind: 'intro' | 'check'; word: string }
 
@@ -126,25 +124,4 @@ test('복습 면: 칸 둘 + 힌트 사다리도 열면 힌트 2로 잘리고, �
   await passIntros(page);
   await expect.poll(async () => (await reviewLog(page)).length).toBe(2);
   expect((await reviewLog(page))[1]).toMatchObject({ rating: 1 });
-});
-
-test('보스전 앞면은 변경 전과 같다: 장면이 덮이지 않고 보인다', async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/boss?e2e=1');
-  await expect(page.getByTestId('boss-none')).toBeVisible({ timeout: 30_000 });
-  const ids = await page.evaluate(() => (window as unknown as { __srsDebug: { seedWeak: (n: number) => string[] } }).__srsDebug.seedWeak(3));
-  await page.reload();
-  await expect(page.getByTestId('boss-hp')).toHaveText('HP 3 / 3', { timeout: 30_000 });
-  const db = new DatabaseSync(join(__dirname, '../assets/content/content.db'), { readOnly: true });
-  const scenes = new Map(ids.map((id) => {
-    const note = db.prepare('SELECT fields_json FROM note WHERE id = ?').get(id.split(':').slice(0, 3).join(':')) as { fields_json: string };
-    const f = JSON.parse(note.fields_json) as { word: string; scene: string | null };
-    return [f.word, f.scene] as const;
-  }));
-  const word = await page.getByTestId('card-word').innerText();
-  await expect(page.getByTestId('cover-scene')).toHaveCount(0);
-  await expect(page.getByTestId('cover-hint1')).toHaveCount(0);
-  await expect(page.getByTestId('card-scene')).toHaveCount(scenes.get(word) ? 1 : 0);
-  expect([...scenes.values()].some((s) => !!s)).toBe(true);
 });

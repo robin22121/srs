@@ -38,9 +38,9 @@ export function installE2eDebug(user: Driver, content?: Driver) {
     /** user_card 한 행을 만들거나 고친다(상자·상태 시드). 화면은 다시 열어야 반영된다. */
     seedUserCard: (card_id: string, patch: Partial<UserCard>) =>
       repo.upsertUserCard({ ...base(card_id), ...(repo.getUserCard(card_id) ?? {}), ...patch }),
-    /** 앞에서 n개 meaning_recall 카드를 '어제 몰랐던 카드'로 시드(user_card review 상자1 + Again 로그 1건). */
-    seedWeak: (n: number) => {
-      const ids = (cr?.listCardsBySubject('en') ?? []).filter((c) => c.template === 'meaning_recall').slice(0, n).map((c) => c.id);
+    /** 앞에서 from 번째부터 n개 meaning_recall 카드를 '어제 몰랐던 카드'로 시드(user_card review 상자1 + Again 로그 1건). */
+    seedWeak: (n: number, from = 0) => {
+      const ids = (cr?.listCardsBySubject('en') ?? []).filter((c) => c.template === 'meaning_recall').slice(from, from + n).map((c) => c.id);
       ids.forEach((id, i) => {
         repo.upsertUserCard(base(id));
         repo.appendReviewLog({

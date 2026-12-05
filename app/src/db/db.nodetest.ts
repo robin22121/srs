@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { nodeDriver, migrateUserDb, getUserVersion, userRepo, contentRepo, type UserCard, type ReviewLog } from "./index";
+import { bossChoices, bossMeaning, meaningPieces, type BossChoiceWord } from "../engine";
 
 const root = resolve(__dirname, "../../..");
 
@@ -110,4 +111,50 @@ test("user.db: boss_battle 한 주 한 행 + boss 로그 구간 조회", () => {
   u.appendReviewLog(log("2", "study", "2026-10-22T00:00:00Z"));
   u.appendReviewLog(log("3", "boss", "2026-10-30T00:00:00Z"));
   assert.deepEqual(u.listBossLogsBetween("2026-10-19T00:00:00Z", "2026-10-26T00:00:00Z").map((r) => r.id), ["1"]);
+});
+test("§4.7 보스전 보기: 콘텐츠 전 단어 × 여러 주·판에서 성질 확인", () => {
+  const c = contentRepo(nodeDriver(new DatabaseSync(join(root, "app/assets/content/content.db"), { readOnly: true })));
+  const pool: BossChoiceWord[] = c.listNotesBySubject("en").map((n) => {
+    const f = JSON.parse(n.fields_json) as { word: string; pos: string; meanings: string[]; nuance: { synonyms: string[] } | null };
+    return { noteId: n.id, deckId: n.deck_id, word: f.word, pos: f.pos, meanings: f.meanings, synonyms: f.nuance?.synonyms ?? [] };
+  });
+  assert.ok(pool.length >= 700);
+  const byMeaning = new Map<string, BossChoiceWord[]>();
+  for (const w of pool) byMeaning.set(bossMeaning(w), [...(byMeaning.get(bossMeaning(w)) ?? []), w]);
+  const lower = (x: string) => x.trim().toLowerCase();
+  let posFallback = 0, sameSlot = 0, sameArrangement = 0, checked = 0;
+  for (const week of ["2026-W50", "2027-W01"]) {
+    for (const w of pool) {
+      const rounds = [1, 2, 3, 4].map((round) => bossChoices(w, pool, { week, round }));
+      const r1 = rounds[0];
+      assert.deepEqual(bossChoices(w, [...pool], { week, round: 1 }), r1, `${w.word}: 같은 (주·판·카드) → 같은 결과`);
+      for (const r of rounds) {
+        checked++;
+        assert.equal(r.choices.length, 4, `${w.word}: 보기 4개`);
+        assert.equal(new Set(r.choices).size, 4, `${w.word}: 서로 다름`);
+        assert.equal(r.correct, w.meanings.join(", "));
+        assert.equal(r.choices.filter((x) => x === r.correct).length, 1, `${w.word}: 정답 1개`);
+        assert.equal(r.choices[r.correctIndex], r.correct);
+        const mine = meaningPieces(w.meanings);
+        let fellBack = false;
+        for (const [i, m] of r.choices.entries()) {
+          if (i === r.correctIndex) continue;
+          const owners = byMeaning.get(m)!;
+          assert.ok(owners?.length, `${w.word}: 오답 '${m}'은 다른 단어의 뜻`);
+          const o = owners.find((x) => x.noteId !== w.noteId)!;
+          for (const p of meaningPieces(o.meanings)) assert.ok(!mine.has(p), `${w.word}: 오답 '${m}'이 뜻 조각 '${p}'을 공유`);
+          assert.ok(!w.synonyms.map(lower).includes(lower(o.word)) && !o.synonyms.map(lower).includes(lower(w.word)), `${w.word}: 유의어 무리 '${o.word}'`);
+          if (o.pos !== w.pos) fellBack = true;
+          assert.equal(o.deckId, w.deckId, `${w.word}: 같은 묶음`);
+        }
+        if (fellBack) posFallback++;
+      }
+      // 판이 바뀌면 정답 자리가 다르다(1~4판 모두 다른 자리)
+      if (new Set(rounds.map((r) => r.correctIndex)).size !== 4) sameSlot++;
+      if (rounds.slice(1).some((r) => r.choices.join("|") === r1.choices.join("|"))) sameArrangement++;
+    }
+  }
+  console.log(`[boss-choices] 검사 ${checked}건(단어 ${pool.length} × 주 2 × 판 4) · 품사 채움(다른 품사 섞임) ${posFallback}건 · 판이 바뀌어도 정답 자리 같은 단어 ${sameSlot} · 배열 전체가 같은 경우 ${sameArrangement}`);
+  assert.equal(sameSlot, 0);
+  assert.equal(sameArrangement, 0);
 });

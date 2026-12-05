@@ -27,12 +27,16 @@ export interface UserCard {
   updated_at: string | null;
 }
 
+/** 보스전 눌러 고르기 기록의 표식(B-10). 표식 없는 옛 보스전 기록은 학습 평가와 같은 옛 규칙으로 재생한다. */
+export const BOSS_CHOICE_LAYER = 'choice';
+export type LogLayer = Layer | typeof BOSS_CHOICE_LAYER;
+
 /** user.db review_log 한 행 (추가 전용). */
 export interface ReviewLogRow {
   id: string;
   card_id: string;
   hook_id: string | null;
-  layer: Layer;
+  layer: LogLayer;
   rating: RatingValue;
   hints_used: number;
   response_ms: number;
@@ -45,7 +49,7 @@ export interface ReviewLogRow {
 export interface ReviewEvent {
   card_id: string;
   hook_id: string | null;
-  layer: Layer;
+  layer: LogLayer;
   rating: RatingValue;
   hints_used: number;
   response_ms: number;
@@ -107,6 +111,8 @@ function toFsrsCard(c: UserCard, today: number): Card {
  * 로그 한 행을 상태에 적용 (applyReview와 replay가 공유하는 유일한 전이 함수).
  * - diagnosis + new + Easy → easy_pool (FSRS 미적용)
  * - diagnosis 그 밖 → 상태 변화 없음(기록만)
+ * - boss + layer 'choice'(B-5): 복습 상태에서 오답 → 복습 날짜만 다음 학습일 시작으로 당김(이미 그 이하면 그대로), 그 밖(정답·새 카드·쉬운 카드·보류) → 변화 없음.
+ *   변화 없음은 같은 객체를 그대로 돌려준다(쓰는 쪽이 카드 행을 쓰지 않는 판단에 쓴다). 표식 없는 옛 boss 기록은 아래 학습 규칙 그대로.
  * - easy_pool + Again → FSRS 첫 학습으로 편입 / easy_pool + Hard 이상 → 풀에 남고 last_review 갱신(순환 대기열 맨 뒤)
  * - new + study → FSRS 값, 단 복습 날짜는 다음 학습일(F-11)
  * - 그 외 → FSRS 일정
@@ -120,6 +126,13 @@ export function applyLog(c: UserCard, log: ReviewLogRow): UserCard {
       return { ...c, state: 'easy_pool', updated_at: at };
     }
     return c;
+  }
+
+  if (log.source === 'boss' && log.layer === BOSS_CHOICE_LAYER) {
+    if ((c.state !== 'review' && c.state !== 'learning') || log.rating !== Rating.Again) return c;
+    const pulled = studyDayStartMs(studyDay(Date.parse(at)) + 1);
+    if (c.due !== null && Date.parse(c.due) <= pulled) return c;
+    return { ...c, due: new Date(pulled).toISOString(), updated_at: at };
   }
 
   if (c.state === 'easy_pool' && log.rating !== Rating.Again) {

@@ -6,7 +6,9 @@ import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { nodeDriver, migrateUserDb, userRepo, type ReviewLog } from "../db";
 import { applyReview, newUserCard, Rating, type RatingValue } from "../engine";
-import { exportBackup, hashData, importBackup, logsSincePreImport, parseBackup, PRE_IMPORT_KEY, preImportAt, restorePreImport, wipeUserData } from "./backup";
+import { exportBackup, hashData, importBackup, logsSincePreImport, parseBackup, PRE_IMPORT_KEY, preImportAt, readBackupData, replayMismatches, restorePreImport, wipeUserData } from "./backup";
+import { loadBossState, saveBossAnswer } from "../screens/boss/bossSave";
+import { bossWeekIdAt, studyDay, studyDayStartMs, type UserCard as EngineCard } from "../engine";
 import { sha256Hex } from "./sha256";
 
 const hasTrigger = (d: ReturnType<typeof nodeDriver>) =>
@@ -206,4 +208,135 @@ test("가져오기가 실패하면 되돌리기 보관본도 생기지 않는다
   dup.sha256 = hashData(dup.data);
   assert.throws(() => importBackup(d, JSON.stringify(dup)));
   assert.equal(preImportAt(d), null);
+});
+
+// ── 보스전 개편 B-5·B-10: 보스전 쓰기와 기록 재생·백업(§4.5) ──
+const kst = (x: string) => new Date(`${x}+09:00`);
+let uid = 0;
+const nextId = () => `10000000-0000-4000-8000-${String(uid++).padStart(12, "0")}`;
+
+function bossDb(ids: string[], at: Date) {
+  const d = nodeDriver(new DatabaseSync(":memory:"));
+  migrateUserDb(d);
+  const u = userRepo(d);
+  const weekId = bossWeekIdAt(at);
+  u.insertBossBattle({ week_id: weekId, card_ids_json: JSON.stringify(ids), hp: ids.length, result: null, completed_at: null });
+  return { d, u, weekId };
+}
+
+/** 학습 평가 한 건을 화면과 같은 방식(카드 행 읽기 → 전이 → 쓰기)으로 저장. */
+function studyAnswer(d: ReturnType<typeof nodeDriver>, id: string, rating: RatingValue, at: Date) {
+  const u = userRepo(d);
+  const prev = (u.getUserCard(id) as unknown as EngineCard | undefined) ?? newUserCard(id);
+  const { state, log } = applyReview(prev, { card_id: id, hook_id: "h1", layer: "meaning", rating, hints_used: 0, response_ms: 3000, source: "study" },
+    { now: () => at, uuid: nextId });
+  u.upsertUserCard({ ...state, updated_at: state.updated_at ?? at.toISOString() });
+  u.appendReviewLog(log as ReviewLog);
+}
+
+const roundTrip = (d: ReturnType<typeof nodeDriver>) => {
+  const text = JSON.stringify(exportBackup(d, "b"));
+  wipeUserData(d);
+  return importBackup(d, text).recalculated;
+};
+
+test("보스전 쓰기: 정답이면 카드 행을 쓰지 않고 기록만, 오답이면 복습 날짜만 다음 학습일 시작", () => {
+  const ids = ["en:w:a:meaning_recall", "en:w:b:meaning_recall", "en:w:c:meaning_recall", "en:w:d:meaning_recall", "en:w:e:meaning_recall"];
+  const at = kst("2026-12-09T20:00:00");
+  const { d, u, weekId } = bossDb(ids, at);
+  for (const id of ids) { studyAnswer(d, id, Rating.Good, kst("2026-12-07T20:00:00")); studyAnswer(d, id, Rating.Good, kst("2026-12-08T20:00:00")); }
+  const before = { ...u.getUserCard(ids[0])! };
+  const r1 = saveBossAnswer(d, { weekId, cardIds: ids, cardId: ids[0], correct: true, responseMs: 900 }, { now: () => at, uuid: nextId });
+  assert.ok(r1.saved && !r1.cardWritten);
+  assert.deepEqual({ ...u.getUserCard(ids[0])! }, before, "정답: 카드 행 그대로(updated_at 포함)");
+  const b = { ...u.getUserCard(ids[1])! };
+  const r2 = saveBossAnswer(d, { weekId, cardIds: ids, cardId: ids[1], correct: false, responseMs: 900 }, { now: () => at, uuid: nextId });
+  assert.ok(r2.saved && r2.cardWritten);
+  const after = { ...u.getUserCard(ids[1])! };
+  assert.equal(after.due, new Date(studyDayStartMs(studyDay(at.getTime()) + 1)).toISOString());
+  for (const k of ["state", "stability", "difficulty", "reps", "lapses", "last_review", "box", "chosen_hook_id"] as const) assert.equal(after[k], b[k], k);
+  const logs = u.listAllReviewLog().filter((l) => l.source === "boss");
+  assert.deepEqual(logs.map((l) => ({ ...l, id: "", response_ms: 0, elapsed_days: 0 })), [
+    { id: "", card_id: ids[0], hook_id: null, layer: "choice", rating: 3, hints_used: 0, response_ms: 0, elapsed_days: 0, source: "boss", reviewed_at: at.toISOString() },
+    { id: "", card_id: ids[1], hook_id: null, layer: "choice", rating: 1, hints_used: 0, response_ms: 0, elapsed_days: 0, source: "boss", reviewed_at: at.toISOString() },
+  ]);
+  assert.deepEqual({ ...u.getBossBattle(weekId)! }, { week_id: weekId, card_ids_json: JSON.stringify(ids), hp: 3, result: null, completed_at: null }, "체력 사본 = 남은 카드");
+  assert.deepEqual(replayMismatches(readBackupData(d)), []);
+});
+
+test("§4.6 답 시각의 주가 판의 주와 다르면 저장하지 않는다(03:58 시작 판의 04:00 답)", () => {
+  const ids = ["en:w:a:meaning_recall"];
+  const start = kst("2026-12-14T03:58:00"); // 월요일 새벽 = 지난주(일요일 학습일)
+  const { d, u, weekId } = bossDb(ids, start);
+  studyAnswer(d, ids[0], Rating.Good, kst("2026-12-12T20:00:00"));
+  assert.equal(weekId, "2026-W50");
+  assert.ok(saveBossAnswer(d, { weekId, cardIds: ids, cardId: ids[0], correct: true, responseMs: 1 }, { now: () => kst("2026-12-14T03:59:59"), uuid: nextId }).saved);
+  const r = saveBossAnswer(d, { weekId, cardIds: ids, cardId: ids[0], correct: false, responseMs: 1 }, { now: () => kst("2026-12-14T04:00:00"), uuid: nextId });
+  assert.deepEqual(r, { saved: false, reason: "week_changed" });
+  assert.equal(u.listAllReviewLog().filter((l) => l.source === "boss").length, 1);
+});
+
+test("§4.5 학습 → 보스 오답 → 학습 → 보스 정답 → 재도전: 대조 어긋남 0, 내보내기 → 가져오기 다시 맞춘 카드 0", () => {
+  const ids = ["a", "b", "c", "d", "e"].map((w) => `en:w:${w}:meaning_recall`);
+  const mon = kst("2026-12-07T20:00:00");
+  const { d, u, weekId } = bossDb(ids, mon);
+  for (const id of ids) studyAnswer(d, id, Rating.Good, kst("2026-12-05T20:00:00"));
+  for (const id of ids) studyAnswer(d, id, Rating.Good, kst("2026-12-06T20:00:00"));
+  const play = (at: Date, correct: (i: number) => boolean) => ids.forEach((id, i) =>
+    assert.ok(saveBossAnswer(d, { weekId, cardIds: ids, cardId: id, correct: correct(i), responseMs: 1 }, { now: () => new Date(at.getTime() + i * 60_000), uuid: nextId }).saved));
+  play(mon, (i) => i < 2); // 1판 패(2/5)
+  for (const id of ids) studyAnswer(d, id, Rating.Hard, kst("2026-12-08T08:00:00"));
+  assert.deepEqual(replayMismatches(readBackupData(d)), []);
+  play(kst("2026-12-08T20:00:00"), (i) => i < 1); // 2판 패(1/5) — 화요일 재도전
+  play(kst("2026-12-09T20:00:00"), (i) => i < 4); // 3판 승(4/5)
+  const st = loadBossState(d, weekId, ids, kst("2026-12-09T21:00:00"));
+  assert.deepEqual(st.rounds.map((r) => [r.no, r.correct, r.won]), [[1, 2, false], [2, 1, false], [3, 4, true]]);
+  assert.equal(st.won, true);
+  assert.equal(u.getBossBattle(weekId)!.result, "win");
+  assert.deepEqual(replayMismatches(readBackupData(d)), []);
+  assert.equal(roundTrip(d), 0);
+  assert.equal(u.getBossBattle(weekId)!.result, "win", "가져온 뒤에도 승리 그대로");
+});
+
+test("§4.5 보스전을 연 뒤 학습에서 답한 카드를 보스전에서 틀려도 어긋남 0(카드 행을 트랜잭션 안에서 다시 읽는다)", () => {
+  const ids = ["a", "b", "c", "d", "e"].map((w) => `en:w:${w}:meaning_recall`);
+  const at = kst("2026-12-09T20:00:00");
+  const { d, u, weekId } = bossDb(ids, at);
+  for (const id of ids) { studyAnswer(d, id, Rating.Good, kst("2026-12-07T20:00:00")); studyAnswer(d, id, Rating.Good, kst("2026-12-08T20:00:00")); }
+  const opened = u.listUserCards().map((c) => ({ ...c })); // 보스전 화면을 연 때의 카드 상태
+  studyAnswer(d, ids[0], Rating.Again, kst("2026-12-09T20:05:00")); // 학습 화면에서 같은 카드에 답함
+  assert.notDeepEqual({ ...u.getUserCard(ids[0])! }, opened.find((c) => c.card_id === ids[0]));
+  assert.ok(saveBossAnswer(d, { weekId, cardIds: ids, cardId: ids[0], correct: false, responseMs: 1 }, { now: () => kst("2026-12-09T20:10:00"), uuid: nextId }).saved);
+  assert.deepEqual(replayMismatches(readBackupData(d)), []);
+  assert.equal(roundTrip(d), 0);
+});
+
+test("§4.5 표식 없는 옛 보스전 기록이 든 백업 가져오기: 다시 맞춘 카드 0", () => {
+  // 옛 형식: source 'boss' + layer 'meaning', 옛 규칙(학습 평가와 같이 간격을 바꿈)으로 계산한 카드 상태
+  const d = nodeDriver(new DatabaseSync(":memory:"));
+  migrateUserDb(d);
+  const u = userRepo(d);
+  const T0 = Date.UTC(2026, 9, 5, 9);
+  for (let c = 0; c < 12; c++) {
+    const id = `en:w:old${c}:meaning_recall`;
+    let st = newUserCard(id);
+    for (let r = 0; r < 5; r++) {
+      const at = T0 + (r * 2 + (c % 2)) * 86_400_000 + c * 1000;
+      const source = r % 2 === 1 ? "boss" : "study";
+      const rating = [3, 1, 2, 3, 4][(c + r) % 5] as RatingValue;
+      const { state, log } = applyReview(st, { card_id: id, hook_id: source === "boss" ? `en:w:old${c}#h1` : null, layer: "meaning", rating, hints_used: 0, response_ms: 2000, source },
+        { now: () => new Date(at), uuid: nextId });
+      u.appendReviewLog(log as ReviewLog);
+      st = state;
+    }
+    u.upsertUserCard({ ...st, updated_at: st.updated_at ?? new Date(T0).toISOString() });
+  }
+  u.insertBossBattle({ week_id: "2026-W41", card_ids_json: JSON.stringify(["en:w:old0:meaning_recall"]), hp: 0, result: "win", completed_at: new Date(T0).toISOString() });
+  const file = exportBackup(d, "old");
+  assert.ok(file.data.review_log.some((l) => l.source === "boss" && l.layer === "meaning"), "옛 보스전 기록이 들어 있다");
+  assert.ok(!file.data.review_log.some((l) => l.layer === "choice"));
+  wipeUserData(d);
+  const info = importBackup(d, JSON.stringify(file));
+  assert.equal(info.recalculated, 0);
+  assert.deepEqual(exportBackup(d, "old").data, file.data);
 });
