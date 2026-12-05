@@ -1,6 +1,8 @@
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Text } from '../src/ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { installE2eDebug, isE2e } from '../src/db/debug';
 import { getAppDbs } from '../src/db/open';
@@ -20,7 +22,7 @@ function QuickButton({ href, label, sub, testID }: { href: Href; label: string; 
     <Pressable testID={testID} accessibilityRole="link" onPress={() => router.push(href)} style={s.quick}>
       <Text style={s.quickLabel}>{label}</Text>
       {sub ? <Text style={s.quickSub}>{sub}</Text> : null}
-      <Text style={s.chev}>›</Text>
+      <Ionicons name="chevron-forward" size={22} color={colors.mute} style={s.chev} />
     </Pressable>
   );
 }
@@ -157,5 +159,5 @@ const s = StyleSheet.create({
   },
   quickLabel: { fontSize: 17, fontWeight: '800', color: colors.accentInk },
   quickSub: { flex: 1, fontSize: 13, color: colors.mute },
-  chev: { marginLeft: 'auto', fontSize: 22, color: colors.mute },
+  chev: { marginLeft: 'auto' },
 });

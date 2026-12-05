@@ -24,6 +24,8 @@ export interface WordFields {
   intro_scene?: string;
   /** 소개 면용 원본 실마리(거르기 전 hint1, F-12). 번들 스키마 4부터. */
   intro_hint1?: string;
+  /** 발음기호(IPA, "/ /" 없이). CMU 발음 사전(미국 발음)에서 빌드가 채운다. 번들 스키마 5부터, 사전에 없으면 없음. */
+  ipa?: string;
   /** 같은 어근 단어(선택). */
   roots?: { root: string; gloss: string; words: { word: string; meaning: string }[] }[];
 }

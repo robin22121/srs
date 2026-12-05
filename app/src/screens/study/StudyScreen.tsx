@@ -2,7 +2,10 @@
 // '몰랐다' 카드는 회차 끝에 연습으로 한 번 더(기록 안 함, W5 결정).
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { hapticRate } from '../../feedback/haptics';
+import { Text } from '../../ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AUTO_SPEAK_EXAMPLE_KEY, makeAutoSpeaker, stop as stopAudio } from '../../audio/player';
 import { contentRepo, type Hook } from '../../db/content';
@@ -242,6 +245,7 @@ export function StudyScreen() {
     const knew = knewIn && canKnow;
     setCoach(false);
     if (!flush(true)) { resumeRate.current = () => rateRef.current?.(knewIn, ratedAt); return; }
+    hapticRate(knew);
     if (writesLog(item)) {
       const hintsUsed = hintsUsedOf(Number(covers.scene) + Number(covers.hint1), hints);
       const ms = responseMs(shownAt.current, revealedAt.current, ratedAt);
@@ -445,9 +449,9 @@ export function StudyScreen() {
         <View style={s.coachSlot} pointerEvents="none">
           {!flipped ? (
             <View testID="swipe-coach" style={s.coach}>
-              <Text style={s.coachArrow}>←</Text>
+              <Ionicons name="arrow-back" size={14} color="#FFFFFF" />
               <Text style={s.coachText}>밀어서 평가</Text>
-              <Text style={s.coachArrow}>→</Text>
+              <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
             </View>
           ) : null}
         </View>
@@ -460,12 +464,18 @@ export function StudyScreen() {
       <View style={s.rateRow}>
         <Pressable testID="rate-dunno" accessibilityRole="button" accessibilityLabel="몰랐다"
           hitSlop={{ top: 10, bottom: 10 }} onPress={() => cardRef.current?.fly(false)} style={[s.rateBtn, s.rateLeft]}>
-          <Text style={[s.rateText, { color: colors.warmInk }]}>← 모르겠어요</Text>
+          <View style={s.rateInner}>
+            <Ionicons name="arrow-back" size={16} color={colors.warmInk} />
+            <Text style={[s.rateText, { color: colors.warmInk }]}>모르겠어요</Text>
+          </View>
         </Pressable>
         <Text style={s.rateDot}>•</Text>
         <Pressable testID="rate-know" accessibilityRole="button" accessibilityLabel="알았다" disabled={!canKnow}
           hitSlop={{ top: 10, bottom: 10 }} onPress={() => cardRef.current?.fly(true)} style={[s.rateBtn, s.rateRight, !canKnow && s.disabled]}>
-          <Text style={[s.rateText, { color: colors.accentInk }]}>알아요 →</Text>
+          <View style={s.rateInner}>
+            <Text style={[s.rateText, { color: colors.accentInk }]}>알아요</Text>
+            <Ionicons name="arrow-forward" size={16} color={colors.accentInk} />
+          </View>
         </Pressable>
       </View>
       )}
@@ -497,6 +507,7 @@ const s = StyleSheet.create({
   ghostText: { fontSize: 14, fontWeight: '700', color: colors.mute },
   rateRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rateBtn: { flex: 1, height: 30, justifyContent: 'center' },
+  rateInner: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rateLeft: { alignItems: 'flex-start' },
   rateRight: { alignItems: 'flex-end' },
   rateDot: { fontSize: 12, color: colors.mute },
@@ -508,7 +519,6 @@ const s = StyleSheet.create({
     borderRadius: radii.pill, backgroundColor: 'rgba(30,35,32,.55)',
   },
   undoText: { fontSize: 13, fontWeight: '800', color: colors.mute },
-  coachArrow: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
   coachText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
   doneTitle: { fontSize: fonts.title, fontWeight: '800', color: colors.ink },
   doneSub: { fontSize: fonts.body, color: colors.mute },

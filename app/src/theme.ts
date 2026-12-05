@@ -30,8 +30,21 @@ export const boxColors = [
   { name: '장기 기억', tones: ['#BDC7F4', '#E0E5FB', '#95A2E0'] },
 ] as const;
 
+/** 글꼴 이름(app/app/_layout.tsx 가 같은 이름으로 불러온다). 굵기 3종: 400 / 600·700 / 800. */
+export const FONT_REGULAR = 'Pretendard-Regular';
+export const FONT_SEMIBOLD = 'Pretendard-SemiBold';
+export const FONT_EXTRABOLD = 'Pretendard-ExtraBold';
+
+/** style 의 fontWeight 에 맞는 글꼴 이름. */
+export function fontFamilyFor(weight: string | number | undefined): string {
+  const w = weight === 'bold' ? 700 : Number(weight);
+  if (w >= 800) return FONT_EXTRABOLD;
+  if (w >= 600) return FONT_SEMIBOLD;
+  return FONT_REGULAR;
+}
+
 export const fonts = {
-  family: "'Pretendard Variable', Pretendard, system-ui, sans-serif",
+  family: FONT_REGULAR,
   heroTitle: 31,
   title: 24,
   body: 15,

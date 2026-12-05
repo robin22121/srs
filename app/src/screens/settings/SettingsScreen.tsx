@@ -1,8 +1,9 @@
-// 설정: 하루 새 카드 한도, 예문 자동 재생, 백업 내보내기/가져오기, 콘텐츠 버전 정보.
+// 설정: 하루 새 카드 한도, 예문 자동 재생, 진동, 복습 알림, 백업 내보내기/가져오기, 콘텐츠 버전 정보.
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
+import { Text } from '../../ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import manifest from '../../../assets/content/manifest.json';
 import { AUTO_SPEAK_EXAMPLE_KEY } from '../../audio/player';
@@ -15,6 +16,8 @@ import { userRepo } from '../../db/user';
 import { devMenuEnabled } from '../../devMenu';
 import { DIAGNOSIS_ENABLED } from '../../home/firstRun';
 import { DEFAULT_NEW_PER_DAY } from '../../engine';
+import { HAPTICS_KEY, hapticsOn, setHapticsEnabled } from '../../feedback/haptics';
+import { cancelReminder, enableReminder, formatReminderTime, parseReminderMinutes, REMINDER_ON_KEY, REMINDER_STEP, REMINDER_TIME_KEY, scheduleReminder, wrapMinutes } from '../../notify/reminder';
 import { getNewPerDay, NEW_PER_DAY_KEY, NEW_PER_DAY_MAX } from '../../home/today';
 import { colors, fonts, radii } from '../../theme';
 import { LoadError } from '../LoadError';
@@ -40,6 +43,10 @@ export function SettingsScreen() {
   const [dbs, setDbs] = useState<AppDbs | null>(null);
   const [perDay, setPerDay] = useState(DEFAULT_NEW_PER_DAY);
   const [speakExample, setSpeakExample] = useState(false);
+  const [haptics, setHaptics] = useState(true);
+  const [reminderOn, setReminderOn] = useState(false);
+  const [reminderMin, setReminderMin] = useState(parseReminderMinutes(undefined));
+  const [reminderMsg, setReminderMsg] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [lastBackup, setLastBackup] = useState<string | null>(null);
@@ -59,6 +66,9 @@ export function SettingsScreen() {
       setDbs(d);
       setPerDay(getNewPerDay(userRepo(d.user)));
       setSpeakExample(userRepo(d.user).getSetting(AUTO_SPEAK_EXAMPLE_KEY) === '1');
+      setHaptics(hapticsOn(userRepo(d.user).getSetting(HAPTICS_KEY)));
+      setReminderOn(userRepo(d.user).getSetting(REMINDER_ON_KEY) === '1');
+      setReminderMin(parseReminderMinutes(userRepo(d.user).getSetting(REMINDER_TIME_KEY)));
       setLastBackup(userRepo(d.user).getSetting(LAST_BACKUP_KEY) ?? null);
       setPrevAt(preImportAt(d.user));
       setHasDiag(!!userRepo(d.user).latestDiagnosis());
@@ -80,6 +90,39 @@ export function SettingsScreen() {
     if (!dbs) return;
     userRepo(dbs.user).setSetting(AUTO_SPEAK_EXAMPLE_KEY, on ? '1' : '0');
     setSpeakExample(on);
+  };
+
+  const toggleHaptics = (on: boolean) => {
+    if (!dbs) return;
+    userRepo(dbs.user).setSetting(HAPTICS_KEY, on ? '1' : '0');
+    setHapticsEnabled(on);
+    setHaptics(on);
+  };
+
+  // 복습 알림: 켜면 권한을 묻고 허락돼야 켜진다. 예약 실패·거부면 스위치를 도로 끈다.
+  const toggleReminder = async (on: boolean) => {
+    if (!dbs) return;
+    const repo = userRepo(dbs.user);
+    setReminderMsg(null);
+    try {
+      if (!on) { await cancelReminder(); repo.setSetting(REMINDER_ON_KEY, '0'); setReminderOn(false); return; }
+      if ((await enableReminder(reminderMin)) === 'denied') {
+        repo.setSetting(REMINDER_ON_KEY, '0'); setReminderOn(false); setReminderMsg('알림 권한이 꺼져 있어요. 기기 설정에서 알림을 허용해 주세요.');
+        return;
+      }
+      repo.setSetting(REMINDER_ON_KEY, '1'); setReminderOn(true);
+    } catch (e) {
+      repo.setSetting(REMINDER_ON_KEY, '0'); setReminderOn(false); setReminderMsg(`알림을 설정하지 못했어요: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  const changeReminderTime = async (delta: number) => {
+    if (!dbs) return;
+    const next = wrapMinutes(reminderMin + delta);
+    userRepo(dbs.user).setSetting(REMINDER_TIME_KEY, String(next));
+    setReminderMin(next);
+    if (!reminderOn) return;
+    try { await scheduleReminder(next); } catch (e) { setReminderMsg(`알림을 설정하지 못했어요: ${e instanceof Error ? e.message : String(e)}`); }
   };
 
   const backupText = () => JSON.stringify(exportBackup(dbs!.user, manifest.bundle_version));
@@ -167,6 +210,36 @@ export function SettingsScreen() {
             trackColor={{ false: colors.chip, true: colors.accent }} />
         </View>
         <Text style={s.sub}>카드를 뒤집으면 첫 예문을 읽어 줘요. 꺼 두면 예문 옆 스피커를 눌러 들어요.</Text>
+      </View>
+      ) : null}
+
+      <View style={s.card}>
+        <View style={s.switchRow}>
+          <Text style={s.h}>진동</Text>
+          <Switch testID="haptics-switch" accessibilityLabel="진동" value={haptics} onValueChange={toggleHaptics}
+            trackColor={{ false: colors.chip, true: colors.accent }} />
+        </View>
+        <Text style={s.sub}>카드를 평가하거나 보스전 답을 고를 때 짧게 진동해요.</Text>
+      </View>
+
+      {Platform.OS !== 'web' ? (
+      <View style={s.card}>
+        <View style={s.switchRow}>
+          <Text style={s.h}>복습 알림</Text>
+          <Switch testID="reminder-switch" accessibilityLabel="복습 알림" value={reminderOn} onValueChange={toggleReminder}
+            trackColor={{ false: colors.chip, true: colors.accent }} />
+        </View>
+        <Text style={s.sub}>매일 정한 시각에 한 번, 복습을 알려 줘요. 알림은 이 기기 안에서만 예약돼요.</Text>
+        <View style={s.stepper}>
+          <Pressable testID="reminder-minus" accessibilityRole="button" accessibilityLabel="30분 빠르게" onPress={() => changeReminderTime(-REMINDER_STEP)} style={s.stepBtn}>
+            <Text style={s.stepText}>−</Text>
+          </Pressable>
+          <Text testID="reminder-time" style={[s.value, { minWidth: 120 }]}>{formatReminderTime(reminderMin)}</Text>
+          <Pressable testID="reminder-plus" accessibilityRole="button" accessibilityLabel="30분 늦게" onPress={() => changeReminderTime(REMINDER_STEP)} style={s.stepBtn}>
+            <Text style={s.stepText}>+</Text>
+          </Pressable>
+        </View>
+        {reminderMsg ? <Text testID="reminder-msg" style={[s.msg, { color: colors.warmInk }]}>{reminderMsg}</Text> : null}
       </View>
       ) : null}
 

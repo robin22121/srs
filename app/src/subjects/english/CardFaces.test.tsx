@@ -10,6 +10,13 @@ jest.mock('../../audio/player', () => ({
   play: (src: number) => mockPlay(src),
 }));
 
+// 아이콘 글꼴은 jest 에서 불러올 수 없어 자리표시만 그린다(testID `icon-이름`).
+jest.mock('@expo/vector-icons', () => {
+  const { createElement } = require('react');
+  const { View } = require('react-native');
+  return { Ionicons: ({ name, ...p }: { name: string; testID?: string }) => createElement(View, { ...p, testID: p.testID ?? `icon-${name}` }) };
+});
+
 const f: WordFields = {
   word: 'accomplish', pos: '동', meanings: ['성취하다', '해내다'], hint1: 'compl = 채우다', hint2: '끝까지 꽉 채워 ___',
   examples: [
@@ -152,6 +159,24 @@ test('스피커 버튼: 음성 있는 클립만 보이고 누르면 재생', asy
   expect(screen.queryByTestId('speak-ex1')).toBeNull();
   await render(<FrontFace m={silent} hints={0} picked={null} onPick={() => {}} hookId={H1} />);
   expect(screen.queryByTestId('speak-word')).toBeNull();
+});
+
+test('스피커 버튼은 글자 기호 대신 아이콘으로 그려진다', async () => {
+  await render(<FrontFace m={model('meaning_recall')} hints={0} picked={null} onPick={() => {}} hookId={H1} />);
+  expect(screen.getByTestId('speak-word')).toBeTruthy();
+  expect(screen.getByTestId('icon-volume-medium')).toBeTruthy();
+  expect(screen.queryByText('▶︎')).toBeNull();
+  expect(screen.getByLabelText('단어 듣기')).toBeTruthy();
+});
+
+test('발음기호: 뒷면 단어 옆 /…/ 과 소개 면 단어 아래, 없으면 안 그린다', async () => {
+  const withIpa = { ...model('meaning_recall'), fields: { ...f, ipa: 'əkɑmplɪʃ' } };
+  const { rerender } = await render(<BackFace m={withIpa} picked={null} hookId={null} onHook={() => {}} />);
+  expect(screen.getByTestId('card-ipa').props.children).toBe('/əkɑmplɪʃ/');
+  await rerender(<BackFace m={model('meaning_recall')} picked={null} hookId={null} onHook={() => {}} />);
+  expect(screen.queryByTestId('card-ipa')).toBeNull();
+  await rerender(<IntroFace m={withIpa} hookId={null} />);
+  expect(screen.getByTestId('intro-ipa').props.children).toBe('/əkɑmplɪʃ/');
 });
 
 test('스피커 버튼: 빈칸 카드 앞면에는 단어 버튼이 없다(정답이 들림)', async () => {

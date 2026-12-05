@@ -1,6 +1,7 @@
 // 색종이(짧게): 보스전 승리·특별한 연속 학습일에 쓴다. '동작 줄이기' 설정이면 그리지 않는다.
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
+import { hapticCelebrate } from '../feedback/haptics';
 
 const CONFETTI_COLORS = ['#E8745A', '#F4DC92', '#72D6AC', '#95A2E0', '#F7C6A3', '#3FB98A'];
 const PIECES = Array.from({ length: 28 }, (_, i) => ({
@@ -15,6 +16,7 @@ export function Confetti({ testID }: { testID: string }) {
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
       if (!alive || reduce) return;
       setShow(true);
+      hapticCelebrate();
       Animated.timing(anim, { toValue: 1, duration: 1800, useNativeDriver: Platform.OS !== 'web' }).start(() => { if (alive) setShow(false); });
     }).catch(() => {});
     return () => { alive = false; };

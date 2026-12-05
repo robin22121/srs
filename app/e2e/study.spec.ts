@@ -111,8 +111,8 @@ test('하단 화살표 탭으로 평가, 코치는 ?e2e=1 에서 안 보임', as
   await expect(page.getByTestId('rate-know')).toHaveCount(0);
   await passIntros(page);
   await expect(page.getByTestId('swipe-coach')).toHaveCount(0);
-  await expect(page.getByTestId('rate-dunno')).toContainText('← 모르겠어요');
-  await expect(page.getByTestId('rate-know')).toContainText('알아요 →');
+  await expect(page.getByTestId('rate-dunno')).toContainText('모르겠어요');
+  await expect(page.getByTestId('rate-know')).toContainText('알아요');
   await page.getByTestId('rate-know').click();
   await expect(page.getByTestId('study-progress')).toHaveText(/^3 \/ /);
   expect(await reviewLog(page)).toHaveLength(0); // 방금 평가는 쥐고 있다가 다음 소개의 '다음'·평가 때 저장

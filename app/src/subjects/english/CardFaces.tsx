@@ -1,6 +1,8 @@
 // 영어 템플릿 3종의 앞·뒷면 렌더러. 데이터는 templates.ts 의 순수 함수가 만든다.
+import { Ionicons } from '@expo/vector-icons';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/Text';
 import { audioFor, play } from '../../audio/player';
 import type { AudioKind } from '../../content/audioMap';
 import type { Hook } from '../../db/content';
@@ -53,7 +55,7 @@ export function Speak({ noteId, kind, label }: { noteId: string; kind: AudioKind
   return (
     <Pressable testID={`speak-${kind}`} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
       onPress={() => play(src)} style={s.speak}>
-      <Text style={s.speakText}>{'▶︎'}</Text>
+      <Ionicons name="volume-medium" size={16} color={colors.accentInk} />
     </Pressable>
   );
 }
@@ -85,6 +87,7 @@ export function IntroFace({ m, hookId }: { m: CardModel; hookId: string | null }
           <Text testID="card-word" style={s.word}>{f.word}</Text>
           <Speak noteId={m.noteId} kind="word" label="단어 듣기" />
         </View>
+        {f.ipa ? <Text testID="intro-ipa" style={s.ipa}>{`/${f.ipa}/`}</Text> : null}
         <Text style={s.posChip}>{f.pos}</Text>
       </View>
       <Text testID="intro-meaning" style={s.introMeaning}>{f.meanings.join(', ')}</Text>
@@ -241,7 +244,10 @@ export function BackFace({
           {right ? '맞았어요' : `아쉬워요 — 정답은 ${f.word}`}
         </Text>
       ) : null}
-      <Text style={s.backHead}>{f.word}</Text>
+      <View style={s.headRow}>
+        <Text style={s.backHead}>{f.word}</Text>
+        {f.ipa ? <Text testID="card-ipa" style={s.ipa}>{`/${f.ipa}/`}</Text> : null}
+      </View>
       <View style={s.meanRow}>
         <Text style={s.posChip}>{f.pos}</Text>
         {m.freqStar > 0 ? (
@@ -323,7 +329,6 @@ const s = StyleSheet.create({
   wordRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   word: { flexShrink: 1, fontSize: 32, fontWeight: '800', color: colors.ink, letterSpacing: -0.6, textAlign: 'center' },
   speak: { flexShrink: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' },
-  speakText: { fontSize: 12, color: colors.accentInk },
   sentence: { fontSize: 21, fontWeight: '700', color: colors.ink, lineHeight: 30, textAlign: 'center' },
   blank: { textDecorationLine: 'underline', color: colors.accentInk },
   fill: { fontWeight: '800', color: colors.accentInk },
@@ -353,6 +358,8 @@ const s = StyleSheet.create({
   resultOk: { backgroundColor: colors.accentSoft, color: colors.accentInk },
   resultBad: { backgroundColor: colors.warmSoft, color: colors.warmInk },
   backHead: { fontSize: 15, fontWeight: '700', color: colors.mute },
+  headRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 },
+  ipa: { fontSize: 13, color: colors.mute },
   meanRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   posChip: {
     fontSize: 13, fontWeight: '800', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, overflow: 'hidden',

@@ -1,6 +1,7 @@
 // 개발자 메뉴(설정의 버전 정보를 길게 누르거나 /dev): 기법별·고리별 유지율, 저성과 카드, 재생성 대상 CSV 내보내기.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/Text';
 import { saveBackup } from '../../backup/io';
 import { getAppDbs } from '../../db/open';
 import { userRepo } from '../../db/user';

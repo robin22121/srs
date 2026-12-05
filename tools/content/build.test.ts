@@ -64,3 +64,16 @@ test("고리 순서: 번들에서 sort 순으로 읽은 순서 = 원본 hooks �
   }
   assert.equal((q.all("en:w:adjust") as any[])[0].id, "en:w:adjust#h3");
 });
+
+test("발음기호: fields_json.ipa — era·evolve·glance 값, 없는 표제어는 칸 없음, 빌드 집계와 일치", () => {
+  const cards = inputFiles().flatMap((f) => readJsonl(f).map((r) => JSON.parse(r.text)));
+  const { dbPath, ipaMissing } = buildBundle(tmp());
+  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const f = (id: string) => JSON.parse((db.prepare("SELECT fields_json j FROM note WHERE id=?").get(id) as any).j);
+  assert.equal(f("en:w:era").ipa, "ɛrə");
+  assert.equal(f("en:w:evolve").ipa, "ɪvɑlv");
+  assert.equal(f("en:w:glance").ipa, "ɡlæns");
+  const without = cards.filter((c) => f(c.id).ipa === undefined).length;
+  assert.equal(without, ipaMissing);
+  assert.ok(without < cards.length / 2);
+});

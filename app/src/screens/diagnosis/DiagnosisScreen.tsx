@@ -2,7 +2,8 @@
 // 끝나면 diagnosis 행 + source=diagnosis review_log + easy_pool user_card 를 한 트랜잭션으로 저장한다.
 import { Link, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, withFont } from '../../ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { contentRepo, type Note } from '../../db/content';
 import { installE2eDebug } from '../../db/debug';
@@ -183,7 +184,7 @@ export function DiagnosisScreen() {
         </View>
         <Text style={[s.mute, s.centerText]}>이미 아는 단어는 가끔만 확인해요. 모르겠다고 하면 다시 배울 단어로 돌아와요.</Text>
         {startN > 0 ? <Text style={s.mute}>오늘은 이 중 {startN}장부터 시작해요</Text> : null}
-        <Link href="/study" replace testID="diag-start-study" style={s.primaryBtn}>학습 시작</Link>
+        <Link href="/study" replace testID="diag-start-study" style={withFont(s.primaryBtn)}>학습 시작</Link>
       </View>
     );
   }

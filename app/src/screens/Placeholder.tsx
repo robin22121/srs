@@ -1,5 +1,6 @@
 import { Link, type Href } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { colors, fonts, radii } from '../theme';
 
 type Props = { title: string; subtitle?: string; links?: { href: Href; label: string }[] };

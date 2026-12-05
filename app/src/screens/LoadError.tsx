@@ -1,5 +1,6 @@
 // 데이터 열기 실패 화면: 쉬운 문장 + 다시 시도 버튼 + 작은 글씨 원문.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { colors, fonts, radii } from '../theme';
 
 export function LoadError({ message, onRetry, title = '앱 데이터를 여는 데 실패했어요' }: { message: string; onRetry: () => void; title?: string }) {

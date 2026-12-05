@@ -1,7 +1,9 @@
 // 기억의 장소: 구역 = 덱, 아이템 = note, 성장 단계 = 뜻 카드 상자(stage.ts). 렌더러는 PalaceRenderer 로 교체 가능.
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Text, withFont } from '../../ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { contentRepo, type Deck, type Hook } from '../../db/content';
 import { installE2eDebug } from '../../db/debug';
@@ -179,10 +181,10 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
         <Text style={s.sub}>
           {dueCount ? `반짝이는 나무 ${dueCount}그루가 기다려요` : '오늘 숲 돌보기 끝'}
         </Text>
-        <Link href="/boss" style={s.bossLink} testID="boss-link">이번 주 보스전 ›</Link>
+        <Link href="/boss" style={withFont(s.bossLink)} testID="boss-link">이번 주 보스전<Ionicons name="chevron-forward" size={14} color={colors.warmInk} /></Link>
         <TextInput
           testID="palace-search" value={query} onChangeText={setQuery} placeholder="단어나 뜻으로 찾기" placeholderTextColor={colors.mute}
-          autoCapitalize="none" autoCorrect={false} style={s.search}
+          autoCapitalize="none" autoCorrect={false} style={withFont(s.search)}
         />
         {results.length > 0 ? (
           <View testID="palace-search-results" style={s.results}>
@@ -248,12 +250,14 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
               <View style={s.pager}>
                 <Pressable testID="palace-prev" accessibilityRole="button" accessibilityState={{ disabled: pg === 0 }} disabled={pg === 0}
                   onPress={() => goPage(pg - 1)} style={[s.pageBtn, pg === 0 && s.pageBtnOff]}>
-                  <Text style={s.zoneText}>‹ 이전</Text>
+                  <Ionicons name="chevron-back" size={14} color={colors.ink} />
+                  <Text style={s.zoneText}>이전</Text>
                 </Pressable>
                 <Text testID="palace-page" style={s.pageText}>{`${pg + 1} / ${pages}`}</Text>
                 <Pressable testID="palace-next" accessibilityRole="button" accessibilityState={{ disabled: pg >= pages - 1 }} disabled={pg >= pages - 1}
                   onPress={() => goPage(pg + 1)} style={[s.pageBtn, pg >= pages - 1 && s.pageBtnOff]}>
-                  <Text style={s.zoneText}>다음 ›</Text>
+                  <Text style={s.zoneText}>다음</Text>
+                  <Ionicons name="chevron-forward" size={14} color={colors.ink} />
                 </Pressable>
               </View>
             ) : null}
@@ -263,7 +267,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
       {sel ? (
         <View style={[s.sheet, { paddingBottom: 28 + insets.bottom, paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right }]} testID="palace-sheet">
           <Pressable testID="palace-sheet-close" accessibilityRole="button" accessibilityLabel="닫기" onPress={close} style={[s.close, { right: 8 + insets.right }]}>
-            <Text style={s.closeText}>×</Text>
+            <Ionicons name="close" size={28} color={colors.mute} />
           </Pressable>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10 }}>
             <View style={[s.tags, { paddingRight: 44 }]}>
@@ -347,7 +351,7 @@ const s = StyleSheet.create({
   flagCloth: { position: 'absolute', left: 2, top: 1, width: 10, height: 7, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: '#E8745A' },
   stage: { backgroundColor: '#E7F2E3', borderRadius: 24, paddingVertical: 14, paddingHorizontal: 4, overflow: 'hidden' },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingTop: 12 },
-  pageBtn: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: radii.pill, backgroundColor: colors.surf },
+  pageBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 14, borderRadius: radii.pill, backgroundColor: colors.surf },
   pageBtnOff: { opacity: 0.4 },
   pageText: { fontSize: 14, fontWeight: '800', color: colors.ink, minWidth: 64, textAlign: 'center' },
   empty: { backgroundColor: '#E7F2E3', borderRadius: 24, paddingVertical: 36, paddingHorizontal: 16, alignItems: 'center', gap: 6 },
@@ -360,7 +364,6 @@ const s = StyleSheet.create({
     borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 1, borderColor: colors.line,
   },
   close: { position: 'absolute', top: 8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
-  closeText: { fontSize: 28, lineHeight: 30, fontWeight: '600', color: colors.mute },
   tags: { flexDirection: 'row', gap: 8 },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.chip, paddingVertical: 5, paddingHorizontal: 10, borderRadius: radii.pill },
   sw: { width: 10, height: 10, borderRadius: 5 },

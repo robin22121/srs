@@ -3,7 +3,10 @@
 // 판 상태·다시 도전은 그 주 보스전 기록에서 계산한다(B-3). 6할 이상이면 승리 + 색종이, 미만이면 틀린 단어와 다시 도전 안내.
 import { Link } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { hapticAnswer } from '../../feedback/haptics';
+import { Text, withFont } from '../../ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { contentRepo } from '../../db/content';
 import { installE2eDebug } from '../../db/debug';
@@ -113,6 +116,7 @@ export function BossScreen() {
     if (!res.saved) { setPhase({ kind: 'week_changed' }); return; }
     lastState.current = res.state;
     setAnswered({ picked: i, correct });
+    hapticAnswer(correct);
     setHp((h) => h - 1);
     setHit(true); setTimeout(() => setHit(false), 350);
   }, [fight, play, cardId, choices]);
@@ -140,7 +144,7 @@ export function BossScreen() {
       <View style={[s.root, pad, s.center]} testID="boss-none">
         <Text style={s.doneTitle}>이번 주 보스가 아직 없어요</Text>
         <Text style={s.doneSub}>이번 주에 학습한 카드가 쌓이면 나타나요</Text>
-        <Link href="/" style={s.homeBtn}>홈으로</Link>
+        <Link href="/" style={withFont(s.homeBtn)}>홈으로</Link>
       </View>
     );
   }
@@ -154,7 +158,7 @@ export function BossScreen() {
         <Pressable testID="boss-reopen" accessibilityRole="button" onPress={() => setRetry((n) => n + 1)} style={s.retryBtn}>
           <Text style={s.retryText}>이번 주 보스 보기</Text>
         </Pressable>
-        <Link href="/place" style={s.homeBtn}>궁전 정원으로</Link>
+        <Link href="/place" style={withFont(s.homeBtn)}>궁전 정원으로</Link>
       </View>
     );
   }
@@ -209,7 +213,7 @@ export function BossScreen() {
               {st.retry === 'next_week' ? '다음 주 보스를 기다려요' : '내일 다시 도전할 수 있어요'}
             </Text>
           ) : null}
-          <Link href="/place" style={s.homeBtn}>궁전 정원으로</Link>
+          <Link href="/place" style={withFont(s.homeBtn)}>궁전 정원으로</Link>
         </ScrollView>
         {st.won && phase.justWon ? <Confetti testID="boss-confetti" /> : null}
       </View>
@@ -236,8 +240,8 @@ export function BossScreen() {
               <Pressable key={`${idx}-${i}`} testID={`boss-choice-${i}`} accessibilityRole="button" disabled={!!answered}
                 accessibilityState={{ disabled: !!answered, selected: !!answered && i === answered.picked }}
                 onPress={() => answer(i)} style={[s.choice, isRight && s.choiceRight, isWrongPick && s.choiceWrong]}>
-                {isRight ? <Text testID="boss-correct-mark" style={s.mark}>✓</Text> : null}
-                {isWrongPick ? <Text style={[s.mark, { color: colors.warmInk }]}>✕</Text> : null}
+                {isRight ? <Ionicons testID="boss-correct-mark" name="checkmark" size={18} color={colors.accentInk} accessibilityLabel="정답" /> : null}
+                {isWrongPick ? <Ionicons name="close" size={18} color={colors.warmInk} accessibilityLabel="오답" /> : null}
                 <Text style={s.choiceText}>{c}</Text>
               </Pressable>
             );
@@ -287,7 +291,6 @@ const s = StyleSheet.create({
   choiceRight: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
   choiceWrong: { backgroundColor: colors.warmSoft, borderColor: colors.warmEdge },
   choiceText: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.ink },
-  mark: { fontSize: 16, fontWeight: '800', color: colors.accentInk },
   feedback: { fontSize: 15, fontWeight: '800', textAlign: 'center', marginTop: 4 },
   nextBtn: {
     height: 58, borderRadius: radii.button, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 4,

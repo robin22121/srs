@@ -14,8 +14,9 @@ import { pathToFileURL } from "node:url";
 import { ROOT, loadStages, loadTechniques, loadFrontBlock, stageKey, readJsonl } from "./lib.ts";
 import { validateFiles } from "./validate.ts";
 import { assembleFront } from "./front.ts";
+import { ipaOf, loadCmudict } from "./ipa.ts";
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 const DECKS = [
   { id: "en:s0", name: "기초 점검" }, { id: "en:s1", name: "고1 필수" },
   { id: "en:s2", name: "고2 핵심" }, { id: "en:s3", name: "고3·수능 실전" },
@@ -87,9 +88,17 @@ export function buildBundle(outDir: string, files = inputFiles()) {
   const frontBlock = loadFrontBlock();
   const cardWords = new Set(notes.map((n) => n.card.word));
   for (const w of frontBlock.words) if (!cardWords.has(w)) console.warn(`경고: front_scene_block.csv 의 '${w}' 는 카드에 없음`);
+  // 발음기호: CMU 사전(미국 발음)에서 표제어마다. 사전에 없는 표제어는 ipa 칸을 싣지 않는다.
+  const cmu = loadCmudict();
+  const ipas = new Map<string, string>();
+  let ipaMissing = 0;
+  for (const n of notes) {
+    const ipa = ipaOf(cmu, n.card.word);
+    if (ipa) ipas.set(n.card.id, ipa); else ipaMissing++;
+  }
   const bundleVersion = sha256(files.map((f) => readFileSync(f, "utf8")).join("\0")
     + readFileSync(resolve(ROOT, "data/vocab/word_stages.csv"), "utf8")
-    + "\0" + frontBlock.raw).slice(0, 12);
+    + "\0" + frontBlock.raw + "\0" + JSON.stringify([...ipas])).slice(0, 12);
 
   mkdirSync(outDir, { recursive: true });
   const dbPath = join(outDir, "content.db");
@@ -131,6 +140,7 @@ export function buildBundle(outDir: string, files = inputFiles()) {
       scene: front.scene, hints: front.hints, antonyms: c.antonyms ?? [],
       intro_scene: front.rawScene, intro_hint1: c.hint1,
       ...(c.roots ? { roots: c.roots } : {}),
+      ...(ipas.has(c.id) ? { ipa: ipas.get(c.id) } : {}),
     };
     insNote.run(c.id, "en", `en:s${n.stage}`, "word", n.sortKey, n.stars, difficultyB(n.stage, n.stars),
       n.head === "" ? null : n.head, JSON.stringify(fields));
@@ -193,7 +203,7 @@ export function buildBundle(outDir: string, files = inputFiles()) {
     db: { file: "content.db", bytes: dbBytes.length, sha256: sha256(dbBytes) },
   };
   writeFileSync(join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
-  return { manifest, dbPath, notes };
+  return { manifest, dbPath, notes, ipaMissing };
 }
 
 // 시드 고정 난수 (mulberry32)
@@ -228,11 +238,13 @@ function main() {
   const args = process.argv.slice(2);
   const opt = (k: string) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
   const out = resolve(opt("--out") ?? join(ROOT, "app/assets/content"));
-  const { manifest, dbPath, notes } = buildBundle(out);
+  console.log("발음기호: CMU 발음 사전 기준(미국 발음), 강세 표시 없는 단순 변환");
+  const { manifest, dbPath, notes, ipaMissing } = buildBundle(out);
   console.log(JSON.stringify(manifest, null, 2));
   const fs = manifest.front_stats;
   console.log(`hints 길이 0/1/2/3 = ${fs.hints_len.join("/")}`);
   console.log(`앞면 뜻 노출: 장면 뺌 ${fs.scene_null}장 (글자 규칙 ${fs.scene_null - fs.scene_null_read}장 + 읽어서 거름 ${fs.scene_null_read}장) / 힌트 단계 뺌 ${fs.hints_dropped}개(카드 ${fs.hints_dropped_cards}장) / 실마리 비움 ${fs.hint1_blank}장 (글자 규칙 ${fs.hint1_blank - fs.hint1_blank_read}장 + 읽어서 거름 ${fs.hint1_blank_read}장) (전체 ${manifest.counts.notes}장)`);
+  console.log(`발음기호: 사전에 없는 표제어 ${ipaMissing}개 (전체 ${manifest.counts.notes}개)`);
   console.log(`힌트가 전부 빠진 카드(hints 빈 배열): ${fs.hints_empty}장`);
   if (opt("--sample")) printSample(dbPath, notes, Number(opt("--sample")), Number(opt("--seed") ?? 1));
 }

@@ -1,7 +1,8 @@
 // 학습 카드 한 장: 끌기(오른쪽=알았다, 왼쪽=몰랐다, 위=힌트) + 3D 뒤집기(Reanimated rotateY, GL 없음).
 // 부모가 카드마다 key 를 바꿔 다시 마운트한다(공유 값 초기화). 버튼 평가는 ref.fly() 로 같은 애니메이션을 쓴다.
 import { useEffect, useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text } from '../../ui/Text';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { colors, radii } from '../../theme';
