@@ -15,6 +15,7 @@ export interface CardModel {
   layer: 'meaning' | 'example' | 'nuance';
   fields: WordFields;
   hooks: HookView[];
+  freqStar: number;
   cloze: ClozePrompt | null;
   nuance: NuanceChoice | null;
 }
@@ -155,6 +156,9 @@ export function BackFace({
       <Text style={s.backHead}>{f.word}</Text>
       <View style={s.meanRow}>
         <Text style={s.posChip}>{f.pos}</Text>
+        {m.freqStar > 0 ? (
+          <Text testID="card-stars" accessibilityLabel={`수능 빈출도 별 ${m.freqStar}개`} style={s.stars}>{'★'.repeat(m.freqStar)}</Text>
+        ) : null}
         <Text testID="card-meaning" style={s.mean}>{f.meanings.join(', ')}</Text>
       </View>
       {f.examples.map((ex, i) => {
@@ -187,7 +191,10 @@ export function BackFace({
             testID="hook-option" accessibilityRole="radio" accessibilityState={{ checked: on }}
             onPress={() => onHook(h.id)} style={[s.hook, on && s.hookOn]}
           >
-            <Text style={s.hookTech}>{h.techniqueName}{on ? ' · 내 고리' : ''}</Text>
+            <View style={s.hookTechRow}>
+              <Text style={s.hookTech}>{h.techniqueName}{on ? ' · 내 고리' : ''}</Text>
+              {h.etymology === 'mnemonic' ? <Text testID="hook-mnemonic" style={s.mnemonicTag}>연상용</Text> : null}
+            </View>
             <Text style={s.hookText}>{h.text}</Text>
           </Pressable>
           {h.technique_id === 'root_affix' && f.roots?.length ? <RootsBlock roots={f.roots} /> : null}
@@ -205,6 +212,7 @@ const s = StyleSheet.create({
   sceneText: { fontSize: 13, lineHeight: 19, color: colors.mute, textAlign: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   wordBlock: { alignItems: 'center', gap: 8, marginTop: 14 },
+  stars: { fontSize: 14, fontWeight: '800', color: colors.warmInk, marginTop: 3 },
   wordRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   word: { flexShrink: 1, fontSize: 32, fontWeight: '800', color: colors.ink, letterSpacing: -0.6, textAlign: 'center' },
   speak: { flexShrink: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' },
@@ -254,6 +262,8 @@ const s = StyleSheet.create({
   rootWord: { fontWeight: '800', color: colors.ink },
   hook: { padding: 12, borderRadius: 16, backgroundColor: colors.chip, borderWidth: 2, borderColor: 'transparent', gap: 3 },
   hookOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  hookTechRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  mnemonicTag: { fontSize: 11, fontWeight: '800', color: colors.mute, backgroundColor: colors.surf2, paddingVertical: 1, paddingHorizontal: 6, borderRadius: radii.pill, overflow: 'hidden' },
   hookTech: { fontSize: 12, fontWeight: '800', color: colors.mute },
   hookText: { fontSize: 15, fontWeight: '700', color: colors.ink, lineHeight: 21 },
 });

@@ -1,9 +1,11 @@
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { installE2eDebug } from '../src/db/debug';
 import { getAppDbs } from '../src/db/open';
 import { buildTodayPlan } from '../src/home/today';
+import { LoadError } from '../src/screens/LoadError';
 import { streakDays, todayCounts, type TodayCounts } from '../src/home/stats';
 import { colors, fonts, radii } from '../src/theme';
 
@@ -23,12 +25,14 @@ function QuickButton({ href, label, sub, testID }: { href: Href; label: string; 
 export default function Home() {
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   // 정적 웹 내보내기의 첫 HTML 은 창 크기를 몰라 좁은 배치로 굳으므로, 마운트 뒤에 폭을 반영한다.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const wide = mounted && width >= 768;
   const [data, setData] = useState<HomeData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
 
   // 학습·진단 뒤 돌아오면 숫자를 다시 센다
   useFocusEffect(useCallback(() => {
@@ -42,7 +46,7 @@ export default function Home() {
       if (alive) setData({ counts: todayCounts(plan.ids, plan.cards), streak: streakDays(logs, now), hasDiagnosis: plan.hasDiagnosis });
     })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
-  }, []));
+  }, [retry]));
 
   const c = data?.counts;
   const left = c?.total ?? 0;
@@ -62,8 +66,8 @@ export default function Home() {
           </Text>
         </>
       )}
-      <Pressable testID="home-start" accessibilityRole="link" onPress={() => router.push('/study')} style={[s.cta, !left && data && s.ctaQuiet]}>
-        <Text style={s.ctaText}>{left || !data ? '학습 시작' : '그래도 학습 화면 열기'}</Text>
+      <Pressable testID="home-start" accessibilityRole="link" onPress={() => router.push(!left && data ? '/place' : '/study')} style={[s.cta, !left && data && s.ctaQuiet]}>
+        <Text style={s.ctaText}>{left || !data ? '학습 시작' : '숲 둘러보기'}</Text>
       </Pressable>
     </View>
   );
@@ -80,7 +84,7 @@ export default function Home() {
   );
 
   return (
-    <ScrollView style={s.root} contentContainerStyle={[s.scroll, wide && s.scrollWide]}>
+    <ScrollView style={s.root} contentContainerStyle={[s.scroll, wide && s.scrollWide, { paddingTop: (wide ? 64 : 56) + insets.top }]}>
       <View style={s.top}>
         <View>
           <Text accessibilityRole="header" style={s.title}>오늘 할 양</Text>
@@ -91,7 +95,7 @@ export default function Home() {
           <Text style={s.streakText}>{data ? (data.streak ? `${data.streak}일째 이어가는 중` : '오늘 시작해 봐요') : ' '}</Text>
         </View>
       </View>
-      {error ? <Text style={s.err}>열기 실패: {error}</Text> : null}
+      {error ? <LoadError message={error} onRetry={() => { setError(null); setRetry((n) => n + 1); }} /> : null}
       <View style={wide ? s.row : s.stack}>
         <View style={wide ? { flex: 3 } : undefined}>{hero}</View>
         {quick}
@@ -113,7 +117,6 @@ const s = StyleSheet.create({
   },
   sun: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#F29A4A' },
   streakText: { fontSize: 13, fontWeight: '700', color: colors.ink },
-  err: { color: colors.warmInk, fontSize: fonts.body },
   row: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
   stack: { gap: 18 },
   hero: {

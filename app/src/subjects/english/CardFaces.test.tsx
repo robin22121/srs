@@ -30,7 +30,7 @@ const hooks = [
   { id: 'en:w:accomplish#h2', note_id: 'en:w:accomplish', technique_id: 'visualization', text: '고리2', etymology: 'none', status: 'active', techniqueName: '시각화' },
 ];
 const model = (template: CardModel['template']): CardModel => ({
-  cardId: `en:w:accomplish:${template}`, noteId: 'en:w:accomplish', template, layer: 'meaning', fields: f, hooks,
+  cardId: `en:w:accomplish:${template}`, noteId: 'en:w:accomplish', template, layer: 'meaning', fields: f, hooks, freqStar: 2,
   cloze: template === 'example_cloze' ? buildExampleCloze(f) : null,
   nuance: template === 'nuance_choice' ? buildNuanceChoice(f, 'seed') : null,
 });
@@ -148,4 +148,29 @@ test('스피커 버튼: 음성 있는 클립만 보이고 누르면 재생', asy
 test('스피커 버튼: 빈칸 카드 앞면에는 단어 버튼이 없다(정답이 들림)', async () => {
   await render(<FrontFace m={model('example_cloze')} hints={0} picked={null} onPick={() => {}} />);
   expect(screen.queryByTestId('speak-word')).toBeNull();
+});
+
+test('뒷면 ★ 수는 freqStar 와 같고 0 이면 표시가 없고 앞면에는 없다', async () => {
+  const back = (m: CardModel) => <BackFace m={m} picked={null} hookId={null} onHook={() => {}} />;
+  const { rerender } = await render(<FrontFace m={model('meaning_recall')} hints={0} picked={null} onPick={() => {}} />);
+  expect(screen.queryByTestId('card-stars')).toBeNull();
+  await rerender(back(model('meaning_recall')));
+  expect(screen.getByTestId('card-stars').props.children).toBe('★★');
+  expect(screen.getByLabelText('수능 빈출도 별 2개')).toBeTruthy();
+  await rerender(back({ ...model('meaning_recall'), freqStar: 3 }));
+  expect(screen.getByTestId('card-stars').props.children).toBe('★★★');
+  await rerender(back({ ...model('meaning_recall'), freqStar: 0 }));
+  expect(screen.queryByTestId('card-stars')).toBeNull();
+});
+
+test("뒷면: etymology 가 'mnemonic' 인 고리에만 '연상용' 꼬리표", async () => {
+  const mixed = [
+    { ...hooks[0], etymology: 'mnemonic' },
+    { ...hooks[1], etymology: 'fact' },
+    { ...hooks[1], id: 'en:w:accomplish#h3', etymology: 'none' },
+  ];
+  await render(<BackFace m={{ ...model('meaning_recall'), hooks: mixed }} picked={null} hookId={null} onHook={() => {}} />);
+  expect(screen.getAllByTestId('hook-option')).toHaveLength(3);
+  expect(screen.getAllByTestId('hook-mnemonic')).toHaveLength(1);
+  expect(screen.getByText('연상용')).toBeTruthy();
 });

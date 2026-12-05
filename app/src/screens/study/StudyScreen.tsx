@@ -3,6 +3,7 @@
 import { Link } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AUTO_SPEAK_EXAMPLE_KEY, makeAutoSpeaker, stop as stopAudio } from '../../audio/player';
 import { contentRepo, type Hook } from '../../db/content';
 import { e2eFieldsPatch, installE2eDebug, isE2e } from '../../db/debug';
@@ -18,6 +19,7 @@ import {
   afterRating, initialQueue, responseMs, toDbUserCard, uuidV4, writesLog, type StudyItem,
 } from './session';
 import { buildTodayPlan } from '../../home/today';
+import { LoadError } from '../LoadError';
 import { SwipeCard, type SwipeCardHandle } from './SwipeCard';
 
 const COACH_SESSIONS = 3;
@@ -34,15 +36,18 @@ export function loadModel(dbs: AppDbs, techniques: Map<string, string>, cardId: 
     ...h, techniqueName: techniques.get(h.technique_id) ?? h.technique_id,
   }));
   return {
-    cardId, noteId: note.id, template, layer: card.layer as Layer, fields, hooks,
+    cardId, noteId: note.id, template, layer: card.layer as Layer, fields, hooks, freqStar: note.freq_star,
     cloze: template === 'example_cloze' ? buildExampleCloze(fields) : null,
     nuance: template === 'nuance_choice' ? buildNuanceChoice(fields, cardId) : null,
   };
 }
 
 export function StudyScreen() {
+  const insets = useSafeAreaInsets();
+  const pad = { paddingBottom: 24 + insets.bottom, paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right };
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [queue, setQueue] = useState<StudyItem[]>([]);
   const [idx, setIdx] = useState(0);
   const [model, setModel] = useState<CardModel | null>(null);
@@ -79,7 +84,7 @@ export function StudyScreen() {
       setQueue(initialQueue(ids));
     })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; stopAudio(); };
-  }, []);
+  }, [retry]);
 
   const item = queue[idx];
 
@@ -154,12 +159,12 @@ export function StudyScreen() {
     setIdx((i) => i + 1);
   }, [loaded, item, model, canKnow, hints, hookId, idx]);
 
-  if (error) return <View style={s.root}><Text style={s.err}>열기 실패: {error}</Text></View>;
-  if (!loaded) return <View style={[s.root, s.center]}><ActivityIndicator color={colors.accent} /></View>;
+  if (error) return <View style={[s.root, pad]}><LoadError message={error} onRetry={() => { setError(null); setRetry((n) => n + 1); }} /></View>;
+  if (!loaded) return <View style={[s.root, pad, s.center]}><ActivityIndicator color={colors.accent} /></View>;
 
   if (!item) {
     return (
-      <View style={[s.root, s.center]} testID="study-done">
+      <View style={[s.root, pad, s.center]} testID="study-done">
         <Text accessibilityRole="header" style={s.doneTitle}>
           {queue.length === 0 ? '오늘 할 카드가 없어요' : '오늘 학습 끝!'}
         </Text>
@@ -176,7 +181,7 @@ export function StudyScreen() {
   const hintLabel = hints >= maxHints ? '정답 보기' : hints === 0 ? '힌트 보기' : '힌트 하나 더';
 
   return (
-    <View style={s.root}>
+    <View style={[s.root, pad]}>
       <View style={s.top}>
         <View style={s.progress}><View style={[s.progressFill, { width: `${(idx / queue.length) * 100}%` }]} /></View>
         <Text testID="study-progress" style={s.progressLabel}>{pos} / {queue.length}</Text>
@@ -226,12 +231,12 @@ export function StudyScreen() {
       ) : null}
       <View style={s.rateRow}>
         <Pressable testID="rate-dunno" accessibilityRole="button" accessibilityLabel="몰랐다"
-          onPress={() => cardRef.current?.fly(false)} style={[s.rateBtn, s.rateLeft]}>
+          hitSlop={{ top: 10, bottom: 10 }} onPress={() => cardRef.current?.fly(false)} style={[s.rateBtn, s.rateLeft]}>
           <Text style={[s.rateText, { color: colors.warmInk }]}>← 모르겠어요</Text>
         </Pressable>
         <Text style={s.rateDot}>•</Text>
         <Pressable testID="rate-know" accessibilityRole="button" accessibilityLabel="알았다" disabled={!canKnow}
-          onPress={() => cardRef.current?.fly(true)} style={[s.rateBtn, s.rateRight, !canKnow && s.disabled]}>
+          hitSlop={{ top: 10, bottom: 10 }} onPress={() => cardRef.current?.fly(true)} style={[s.rateBtn, s.rateRight, !canKnow && s.disabled]}>
           <Text style={[s.rateText, { color: colors.accentInk }]}>알아요 →</Text>
         </Pressable>
       </View>
@@ -242,7 +247,6 @@ export function StudyScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
   center: { alignItems: 'center', justifyContent: 'center', gap: 14 },
-  err: { color: colors.warmInk, fontSize: fonts.body, padding: 24 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   progress: { flex: 1, height: 10, borderRadius: radii.pill, backgroundColor: colors.surf2, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: radii.pill, backgroundColor: colors.accent },

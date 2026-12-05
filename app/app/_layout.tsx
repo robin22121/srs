@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { initAudio } from '../src/audio/player';
 import { colors } from '../src/theme';
 
@@ -8,6 +9,7 @@ export default function RootLayout() {
   useEffect(() => { initAudio(); }, []);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },
@@ -24,6 +26,7 @@ export default function RootLayout() {
         <Stack.Screen name="settings" options={{ title: '설정' }} />
         <Stack.Screen name="dev" options={{ title: '개발자 메뉴' }} />
       </Stack>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

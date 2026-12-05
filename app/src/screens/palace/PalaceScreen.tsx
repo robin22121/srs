@@ -2,6 +2,7 @@
 import { Link } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { contentRepo, type Deck, type Hook } from '../../db/content';
 import { installE2eDebug } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
@@ -38,6 +39,7 @@ function load(dbs: AppDbs): Zone[] {
 
 export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRenderer }) {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [zones, setZones] = useState<Zone[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [zoneIdx, setZoneIdx] = useState(0);
@@ -71,7 +73,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
 
   return (
     <View style={s.root}>
-      <ScrollView contentContainerStyle={s.scroll}>
+      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 220 + insets.bottom, paddingLeft: 12 + insets.left, paddingRight: 12 + insets.right }]}>
         <Text style={s.title}>영어 숲</Text>
         <Text style={s.sub}>
           {dueCount ? `반짝이는 나무 ${dueCount}그루가 기다려요` : '오늘 숲 돌보기 끝'}
@@ -108,7 +110,7 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
         </View>
       </ScrollView>
       {sel ? (
-        <View style={s.sheet} testID="palace-sheet">
+        <View style={[s.sheet, { paddingBottom: 28 + insets.bottom, paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right }]} testID="palace-sheet">
           <View style={s.tags}>
             <View style={s.tag}>
               <View style={[s.sw, { backgroundColor: boxColors[sel.item.box - 1].tones[0] }]} />

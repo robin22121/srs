@@ -60,5 +60,8 @@ export function userRepo(db: Driver) {
     getSetting: (key: string) => db.get<{ value: string }>("SELECT value FROM setting WHERE key = ?", [key])?.value,
     setSetting: (key: string, value: string) =>
       db.run("INSERT INTO setting (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [key, value]),
+    /** 첫 실행 시각을 한 번만 기록한다. 이미 있으면 건드리지 않는다. */
+    ensureFirstLaunchAt: (nowIso: string) =>
+      db.run("INSERT INTO setting (key,value) VALUES ('first_launch_at',?) ON CONFLICT(key) DO NOTHING", [nowIso]),
   };
 }

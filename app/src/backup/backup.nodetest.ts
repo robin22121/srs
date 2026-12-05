@@ -107,3 +107,18 @@ test("가져오기 중간에 실패하면 ROLLBACK 되어 기존 데이터가 �
   assert.equal(exportBackup(d, "b").sha256, snapshot);
   assert.throws(() => d.run("DELETE FROM review_log"), /append-only/, "실패 뒤에도 트리거 유지");
 });
+
+test("first_launch_at 은 한 번만 쓰이고 백업에 실려 가져오기로 복원된다", () => {
+  const { d, u } = seededDb();
+  u.ensureFirstLaunchAt("2026-12-05T01:02:03.000Z");
+  u.ensureFirstLaunchAt("2027-01-01T00:00:00.000Z");
+  assert.equal(u.getSetting("first_launch_at"), "2026-12-05T01:02:03.000Z", "이미 있으면 덮어쓰지 않는다");
+  const backup = exportBackup(d, "bundle-1");
+  assert.ok(backup.data.setting.some((s) => s.key === "first_launch_at"), "백업에 실린다");
+  const text = JSON.stringify(backup);
+
+  d.run("DELETE FROM setting WHERE key = 'first_launch_at'");
+  assert.equal(u.getSetting("first_launch_at"), undefined);
+  importBackup(d, text);
+  assert.equal(u.getSetting("first_launch_at"), "2026-12-05T01:02:03.000Z");
+});

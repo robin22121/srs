@@ -3,13 +3,16 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import manifest from '../../../assets/content/manifest.json';
 import { AUTO_SPEAK_EXAMPLE_KEY } from '../../audio/player';
+import { audioMap } from '../../content/audioMap';
 import { exportBackup, importBackup, parseBackup, summarize, type BackupSummary } from '../../backup/backup';
 import { backupFileName, canCopy, copyBackup, pickBackupText, saveBackup } from '../../backup/io';
 import { installE2eDebug } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
 import { userRepo } from '../../db/user';
+import { devMenuEnabled } from '../../devMenu';
 import { DEFAULT_NEW_PER_DAY } from '../../engine';
 import { getNewPerDay, NEW_PER_DAY_KEY, NEW_PER_DAY_MAX } from '../../home/today';
 import { colors, fonts, radii } from '../../theme';
@@ -17,10 +20,18 @@ import { colors, fonts, radii } from '../../theme';
 const STEP = 5;
 const fmt = (b: BackupSummary) => `카드 ${b.cards}장 · 학습 기록 ${b.logs}건 · 진단 ${b.diagnoses}회`;
 
+/** ISO 시각 → 기기 현지 시각 "년-월-일 시:분". */
+const localTime = (iso: string) => {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
 interface Pending { text: string; info: BackupSummary }
 
 export function SettingsScreen() {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const [dbs, setDbs] = useState<AppDbs | null>(null);
   const [perDay, setPerDay] = useState(DEFAULT_NEW_PER_DAY);
@@ -97,7 +108,7 @@ export function SettingsScreen() {
   const appVersion = Constants.expoConfig?.version ?? '-';
 
   return (
-    <ScrollView style={s.root} contentContainerStyle={[s.scroll, width >= 768 && s.scrollWide]}>
+    <ScrollView style={s.root} contentContainerStyle={[s.scroll, width >= 768 && s.scrollWide, { paddingBottom: 40 + insets.bottom, paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right }]}>
       <View style={s.card}>
         <Text style={s.h}>하루 새 카드</Text>
         <Text style={s.sub}>하루에 새로 배울 카드 수의 한도예요. 복습은 한도와 상관없이 나와요.</Text>
@@ -113,6 +124,7 @@ export function SettingsScreen() {
         <Text style={s.hint}>기본 {DEFAULT_NEW_PER_DAY}장 · {STEP}장씩 바뀌어요</Text>
       </View>
 
+      {Object.keys(audioMap).length > 0 ? (
       <View style={s.card}>
         <View style={s.switchRow}>
           <Text style={s.h}>예문 자동 재생</Text>
@@ -121,6 +133,7 @@ export function SettingsScreen() {
         </View>
         <Text style={s.sub}>카드를 뒤집으면 첫 예문을 읽어 줘요. 꺼 두면 예문 옆 스피커를 눌러 들어요.</Text>
       </View>
+      ) : null}
 
       <View style={s.card}>
         <Text style={s.h}>백업</Text>
@@ -142,7 +155,7 @@ export function SettingsScreen() {
           <View style={s.confirm} testID="import-confirm">
             <Text style={s.confirmTitle}>이 백업으로 바꿀까요?</Text>
             <Text style={s.sub}>{fmt(pending.info)}</Text>
-            <Text style={s.sub}>저장 시각 {pending.info.exportedAt.slice(0, 16).replace('T', ' ')} (UTC)</Text>
+            <Text style={s.sub}>저장 시각 {localTime(pending.info.exportedAt)} </Text>
             <Text style={s.warn}>지금 기기의 학습 기록과 카드 상태는 이 백업으로 교체돼요.</Text>
             <View style={s.btnRow}>
               <Pressable testID="import-apply" accessibilityRole="button" onPress={doImport} style={[s.btn, s.warm]}>
@@ -159,7 +172,7 @@ export function SettingsScreen() {
 
       <View style={s.card}>
         <Text style={s.h}>버전 정보</Text>
-        <Text testID="version-info" style={s.sub} onLongPress={() => router.push('/dev')}>
+        <Text testID="version-info" style={s.sub} onLongPress={devMenuEnabled() ? () => router.push('/dev') : undefined}>
           콘텐츠 {manifest.bundle_version} · 카드 {manifest.counts.cards}장 · 단어 {manifest.counts.notes}개{'\n'}
           만든 날 {manifest.built_at.slice(0, 10)} · 앱 {appVersion}
         </Text>

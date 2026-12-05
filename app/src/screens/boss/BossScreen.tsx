@@ -3,6 +3,7 @@
 import { Link } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { contentRepo } from '../../db/content';
 import { installE2eDebug } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
@@ -14,15 +15,19 @@ import { BackFace, FrontFace, type CardModel } from '../../subjects/english/Card
 import { defaultHookId, isCorrectChoice } from '../../subjects/english/templates';
 import { colors, fonts, radii } from '../../theme';
 import { afterRating, initialQueue, responseMs, toDbUserCard, uuidV4, writesLog, type StudyItem } from '../study/session';
+import { LoadError } from '../LoadError';
 import { loadModel } from '../study/StudyScreen';
 import { SwipeCard, type SwipeCardHandle } from '../study/SwipeCard';
 
 interface Fight { dbs: AppDbs; weekId: string; total: number; techniques: Map<string, string>; userCards: Map<string, UserCard> }
 
 export function BossScreen() {
+  const insets = useSafeAreaInsets();
+  const pad = { paddingBottom: 24 + insets.bottom, paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right };
   const [fight, setFight] = useState<Fight | null>(null);
   const [none, setNone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [queue, setQueue] = useState<StudyItem[]>([]);
   const [idx, setIdx] = useState(0);
   const [hp, setHp] = useState(0);
@@ -75,7 +80,7 @@ export function BossScreen() {
       setResult(res);
     })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
-  }, []);
+  }, [retry]);
 
   const item = queue[idx];
 
@@ -93,7 +98,8 @@ export function BossScreen() {
     if (revealedAt.current === null) revealedAt.current = Date.now();
     setFlipped(true);
   }, []);
-  const nextHint = useCallback(() => { if (hints < MAX_HINTS) setHints(hints + 1); else reveal(); }, [hints, reveal]);
+  const maxHints = model?.fields.hints.length ?? 0;
+  const nextHint = useCallback(() => { if (hints < maxHints) setHints(hints + 1); else reveal(); }, [hints, maxHints, reveal]);
   const pick = useCallback((c: string) => { setPicked(c); reveal(); }, [reveal]);
   const canKnow = !(model?.nuance && picked !== null && !isCorrectChoice(model.nuance, picked));
 
@@ -138,17 +144,17 @@ export function BossScreen() {
     setIdx((i) => i + 1);
   }, [fight, item, model, canKnow, hints, hookId, idx, hp, knewFirst]);
 
-  if (error) return <View style={s.root}><Text style={s.err}>열기 실패: {error}</Text></View>;
+  if (error) return <View style={[s.root, pad]}><LoadError message={error} onRetry={() => { setError(null); setRetry((n) => n + 1); }} /></View>;
   if (none) {
     return (
-      <View style={[s.root, s.center]} testID="boss-none">
+      <View style={[s.root, pad, s.center]} testID="boss-none">
         <Text style={s.doneTitle}>이번 주 보스가 아직 없어요</Text>
         <Text style={s.doneSub}>이번 주에 학습한 카드가 쌓이면 나타나요</Text>
         <Link href="/" style={s.homeBtn}>홈으로</Link>
       </View>
     );
   }
-  if (!fight) return <View style={[s.root, s.center]}><ActivityIndicator color={colors.accent} /></View>;
+  if (!fight) return <View style={[s.root, pad, s.center]}><ActivityIndicator color={colors.accent} /></View>;
 
   const pct = fight.total ? Math.max(0, hp) / fight.total : 0;
   const header = (
@@ -158,7 +164,7 @@ export function BossScreen() {
         <View style={s.mouth} />
       </View>
       <View style={{ flex: 1, gap: 6 }}>
-        <Text style={s.week}>{isoWeekId(new Date()) === fight.weekId ? '이번 주 보스 · ' : ''}{fight.weekId}</Text>
+        <Text style={s.week}>{isoWeekId(new Date()) === fight.weekId ? '이번 주 보스' : '지난 보스'}</Text>
         <View style={s.hpTrack}><View testID="boss-hp-fill" style={[s.hpFill, { width: `${pct * 100}%` }]} /></View>
         <Text testID="boss-hp" style={s.hpText}>HP {hp} / {fight.total}</Text>
         <Text testID="boss-pos" style={s.week}>{Math.min(idx + 1, queue.length)} / {queue.length}</Text>
@@ -169,7 +175,7 @@ export function BossScreen() {
   if (!item) {
     const win = result === 'win';
     return (
-      <View style={s.root} testID="boss-done">
+      <View style={[s.root, pad]} testID="boss-done">
         {header}
         <View style={[s.center, { flex: 1 }]}>
           <Text accessibilityRole="header" style={s.doneTitle}>
@@ -184,9 +190,9 @@ export function BossScreen() {
     );
   }
 
-  const hintLabel = hints === 0 ? '힌트 보기' : hints < MAX_HINTS ? '힌트 하나 더' : '정답 보기';
+  const hintLabel = hints >= maxHints ? '정답 보기' : hints === 0 ? '힌트 보기' : '힌트 하나 더';
   return (
-    <View style={s.root}>
+    <View style={[s.root, pad]}>
       {header}
       {item.practice ? <Text testID="practice-badge" style={s.practice}>연습 · 다시 보기(기록 안 함)</Text> : <View style={{ height: 30 }} />}
       <View style={s.deck}>
@@ -204,7 +210,7 @@ export function BossScreen() {
                 <Pressable testID="hint-btn" accessibilityRole="button" onPress={nextHint} style={s.chipBtn}>
                   <Text style={s.chipText}>{hintLabel}</Text>
                 </Pressable>
-                {hints < MAX_HINTS ? (
+                {hints < maxHints ? (
                   <Pressable testID="reveal-btn" accessibilityRole="button" onPress={reveal} style={s.ghostBtn}>
                     <Text style={s.ghostText}>바로 정답</Text>
                   </Pressable>
@@ -232,7 +238,6 @@ export function BossScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 },
   center: { alignItems: 'center', justifyContent: 'center', gap: 14 },
-  err: { color: colors.warmInk, fontSize: fonts.body, padding: 24 },
   bossRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   monster: {
     width: 64, height: 56, borderRadius: 30, backgroundColor: '#7BC99A', borderBottomWidth: 5, borderColor: '#4FA97A',

@@ -2,7 +2,7 @@
 // - content.db: 번들 에셋을 문서(SQLite) 폴더로 복사. manifest.bundle_version 이 user.db 에 적힌 값과 다를 때만 덮어쓴다.
 //   웹(expo-sqlite web, OPFS)도 같은 경로: importDatabaseFromAssetAsync 가 에셋 URL 을 받아 워커에서 복사한다.
 // - 열고 나서 PRAGMA query_only=1 → 읽기 전용(expo-sqlite 에 readOnly 열기 옵션이 없음).
-// - user.db: 열고 migrateUserDb.
+// - user.db: 열고 migrateUserDb, 첫 실행 시각(first_launch_at)을 한 번만 기록.
 import { importDatabaseFromAssetAsync, openDatabaseAsync } from 'expo-sqlite';
 import manifest from '../../assets/content/manifest.json';
 import { expoDriver, type Driver } from './driver';
@@ -20,6 +20,7 @@ async function open(): Promise<AppDbs> {
   const user = expoDriver(userDb);
   migrateUserDb(user);
   const users = userRepo(user);
+  users.ensureFirstLaunchAt(new Date().toISOString());
 
   const want = manifest.bundle_version;
   const changed = users.getSetting(BUNDLE_KEY) !== want;

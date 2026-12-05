@@ -3,6 +3,7 @@
 import { Link } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { contentRepo, type Note } from '../../db/content';
 import { installE2eDebug } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
@@ -12,6 +13,7 @@ import {
 } from '../../engine';
 import type { WordFields } from '../../subjects/english/templates';
 import { colors, fonts, radii } from '../../theme';
+import { LoadError } from '../LoadError';
 import { toDbUserCard, uuidV4 } from '../study/session';
 import {
   meaningCardId, notesToPool, planDiagnosisWrites, toResponses, type DiagChoices, type DiagItemRecord,
@@ -26,8 +28,11 @@ const levelName = (theta: number) =>
   DIAG_LEVELS.reduce((a, b) => (Math.abs(b.prior - theta) < Math.abs(a.prior - theta) ? b : a)).name;
 
 export function DiagnosisScreen() {
+  const insets = useSafeAreaInsets();
+  const pad = { paddingBottom: insets.bottom, paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right };
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [level, setLevel] = useState<DiagLevel | null>(null);
   const [items, setItems] = useState<DiagItemRecord[]>([]);
   const [current, setCurrent] = useState<PoolItem | null>(null);
@@ -54,7 +59,7 @@ export function DiagnosisScreen() {
       if (alive) setLoaded({ dbs, pool, notes });
     })().catch((e: unknown) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => { alive = false; };
-  }, []);
+  }, [retry]);
 
   const ask = useCallback((pool: PoolItem[], done: DiagItemRecord[], theta: number) => {
     const it = nextItem(pool, new Set(done.map((d) => d.noteId)), theta, Math.random);
@@ -117,16 +122,15 @@ export function DiagnosisScreen() {
     }
   }, [loaded, level, current, items, ask, finish]);
 
-  if (error) return <View style={s.root}><Text style={s.err}>진단 실패: {error}</Text></View>;
-  if (!loaded) return <View style={[s.root, s.center]}><ActivityIndicator color={colors.accent} /></View>;
+  if (error) return <View style={[s.root, pad]}><LoadError message={error} onRetry={() => { setError(null); setRetry((n) => n + 1); }} /></View>;
+  if (!loaded) return <View style={[s.root, pad, s.center]}><ActivityIndicator color={colors.accent} /></View>;
 
   if (result) {
     return (
-      <View style={[s.root, s.center]} testID="diag-result">
+      <View style={[s.root, pad, s.center]} testID="diag-result">
         <Text accessibilityRole="header" style={s.title}>진단 결과</Text>
         <Text style={s.sub}>추정 수준</Text>
         <Text testID="diag-level" style={s.big}>{levelName(result.theta)}</Text>
-        <Text style={s.mute}>θ = {result.theta.toFixed(2)}</Text>
         <View style={s.statRow}>
           <Stat id="diag-targets" label="학습 대상" value={result.targets} />
           <Stat id="diag-easy" label="쉬운 카드" value={result.easy} />
@@ -139,7 +143,7 @@ export function DiagnosisScreen() {
 
   if (!level) {
     return (
-      <ScrollView style={s.root} contentContainerStyle={s.list}>
+      <ScrollView style={[s.root, pad]} contentContainerStyle={s.list}>
         <Text accessibilityRole="header" style={s.title}>수준을 골라 주세요</Text>
         <Text style={s.mute}>고른 수준 근처에서 {DIAG_ITEM_COUNT}문제를 내요. 모르면 '모르겠어요'를 눌러 주세요.</Text>
         {DIAG_LEVELS.map((lv) => (
@@ -152,10 +156,10 @@ export function DiagnosisScreen() {
     );
   }
 
-  if (!current) return <View style={[s.root, s.center]}><ActivityIndicator color={colors.accent} /></View>;
+  if (!current) return <View style={[s.root, pad, s.center]}><ActivityIndicator color={colors.accent} /></View>;
 
   return (
-    <ScrollView style={s.root} contentContainerStyle={s.list}>
+    <ScrollView style={[s.root, pad]} contentContainerStyle={s.list}>
       <Text testID="diag-progress" style={s.mute}>{items.length + 1} / {DIAG_ITEM_COUNT}</Text>
       <Text testID="diag-word" style={s.word}>{current.word}</Text>
       <Text style={s.sub}>뜻을 고르세요</Text>
@@ -185,7 +189,6 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 12 },
   center: { alignItems: 'center', justifyContent: 'center', gap: 12 },
   list: { gap: 12, paddingBottom: 32 },
-  err: { color: colors.warmInk, fontSize: fonts.body, padding: 24 },
   title: { fontSize: fonts.title, fontWeight: '800', color: colors.ink },
   sub: { fontSize: fonts.body, color: colors.mute, fontWeight: '700' },
   mute: { fontSize: fonts.sub, color: colors.mute },
