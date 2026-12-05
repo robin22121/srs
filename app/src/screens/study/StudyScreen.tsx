@@ -9,15 +9,15 @@ import { contentRepo, type Hook } from '../../db/content';
 import { e2eFieldsPatch, installE2eDebug, isE2e } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
 import { userRepo, type ReviewLog } from '../../db/user';
-import { applyReview, mapRating, MAX_HINTS, startOfStudyDayIso, type Layer, type UserCard } from '../../engine';
-import { BackFace, FrontFace, type CardModel } from '../../subjects/english/CardFaces';
+import { applyReview, mapRating, startOfStudyDayIso, type Layer, type UserCard } from '../../engine';
+import { BackFace, FrontFace, IntroFace, type CardModel, type CoverKey, type Covers } from '../../subjects/english/CardFaces';
 import {
   buildExampleCloze, buildNuanceChoice, defaultHookId, isCorrectChoice, type Template, type WordFields,
 } from '../../subjects/english/templates';
 import { boxColors, colors, fonts, radii } from '../../theme';
 import { STAGE_KO } from '../palace/stage';
 import {
-  addRatingStats, afterRating, doneCounts, grownInSession, initialQueue, noteUndone, reratePolicy, responseMs, toDbUserCard,
+  addRatingStats, afterRating, buildStudyQueue, doneCounts, grownInSession, hintsUsedOf, noteUndone, reratePolicy, responseMs, toDbUserCard,
   undoAfterRating, undoChange, undoRatingStats, uuidV4, writesLog,
   type BoxChange, type StudyItem, type StudyStats,
 } from './session';
@@ -64,6 +64,8 @@ export function StudyScreen() {
   const [idx, setIdx] = useState(0);
   const [model, setModel] = useState<CardModel | null>(null);
   const [hints, setHints] = useState(0);
+  // 복습 면에서 연 덮인 칸(F-4). 힌트 사다리(hints)와 따로 세고 기록할 때만 합친다.
+  const [covers, setCovers] = useState<Covers>({ scene: false, hint1: false });
   const [flipped, setFlipped] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [hookId, setHookId] = useState<string | null>(null);
@@ -78,7 +80,7 @@ export function StudyScreen() {
   const undone = useRef<Map<string, number>>(new Map());
   // 이번 회차 평가마다의 상자 변화(완료 화면의 '숲에 새로 자란 것'). 되돌리면 마지막 항목을 뺀다.
   const changes = useRef<BoxChange[]>([]);
-  const [doneInfo, setDoneInfo] = useState<{ done: number; missed: number; tomorrow: number } | null>(null);
+  const [doneInfo, setDoneInfo] = useState<{ done: number; noHint: number; missed: number; tomorrow: number } | null>(null);
   const [coach, setCoach] = useState(false);
   // 스와이프 코치 횟수는 화면이 떠 있는 동안 한 번만 올린다(자동 재시도·'다시 시도'로 불러오기가 다시 돌아도)
   const coachCounted = useRef(false);
@@ -104,12 +106,12 @@ export function StudyScreen() {
         }
       }
       const cr = contentRepo(dbs.content);
-      const { cards, ids } = buildTodayPlan(dbs, new Date());
+      const { cards, ids, featured } = buildTodayPlan(dbs, new Date());
       const techniques = new Map(cr.listTechniques().map((t) => [t.id, t.name_ko]));
       if (!alive) return;
       const speakExample = ur.getSetting(AUTO_SPEAK_EXAMPLE_KEY) === '1';
       setLoaded({ dbs, userCards: new Map(cards.map((c) => [c.card_id, c])), techniques, speakExample });
-      setQueue(initialQueue(ids));
+      setQueue(buildStudyQueue(ids, cards, new Set(featured)));
     })().catch((e: unknown) => alive && onLoadFail(e));
     return () => { alive = false; stopAudio(); };
   }, [retry]);
@@ -169,6 +171,7 @@ export function StudyScreen() {
     const m = loadModel(loaded.dbs, loaded.techniques, item.cardId);
     setModel(m);
     setHints(0);
+    setCovers({ scene: false, hint1: false });
     setFlipped(false);
     setPicked(null);
     const uc = loaded.userCards.get(item.cardId);
@@ -188,6 +191,8 @@ export function StudyScreen() {
     else reveal();
   }, [hints, maxHints, reveal]);
 
+  const openCover = useCallback((k: CoverKey) => setCovers((c) => ({ ...c, [k]: true })), []);
+
   const pick = useCallback((c: string) => {
     setPicked(c);
     reveal();
@@ -201,7 +206,7 @@ export function StudyScreen() {
     setCoach(false);
     if (!flush(true)) { resumeRate.current = () => rateRef.current?.(knewIn, ratedAt); return; }
     if (writesLog(item)) {
-      const hintsUsed = Math.min(hints, MAX_HINTS) as 0 | 1 | 2;
+      const hintsUsed = hintsUsedOf(Number(covers.scene) + Number(covers.hint1), hints);
       const ms = responseMs(shownAt.current, revealedAt.current, ratedAt);
       const prev = loaded.userCards.get(item.cardId)!;
       // 되돌린 카드는 Easy 없이, 힌트 수는 되돌리기 전보다 적지 않게
@@ -218,9 +223,17 @@ export function StudyScreen() {
     }
     setQueue((q) => afterRating(q, idx, knew));
     setIdx((i) => i + 1);
-  }, [loaded, item, model, canKnow, hints, hookId, idx, flush]);
+  }, [loaded, item, model, canKnow, hints, covers, hookId, idx, flush]);
 
   rateRef.current = rate;
+
+  // 소개 면의 '다음'(F-9): 쥐고 있던 직전 평가를 저장하고 다음 항목으로. 기록은 남기지 않는다.
+  const introRef = useRef<(() => void) | null>(null);
+  const nextIntro = useCallback(() => {
+    if (!flush(true)) { resumeRate.current = () => introRef.current?.(); return; }
+    setIdx((i) => i + 1);
+  }, [flush]);
+  introRef.current = nextIntro;
 
   // 방금 평가 되돌리기: 쥐고 있던 평가를 버리고 카드 상태·대기열·통계·위치를 평가 전으로
   const undo = useCallback(() => {
@@ -280,8 +293,9 @@ export function StudyScreen() {
           <View style={s.doneBig}>
             <Text style={s.doneBigLabel}>오늘</Text>
             <Text testID="done-count" style={s.doneBigNum}>{doneInfo ? `${doneInfo.done}장` : ' '}</Text>
-            <Text style={s.doneBigLabel}>외웠어요</Text>
+            <Text style={s.doneBigLabel}>알았어요</Text>
           </View>
+          <Text testID="done-nohint" style={s.doneSub}>{doneInfo ? `그중 힌트 없이 ${doneInfo.noHint}장` : ' '}</Text>
           <Text testID="done-missed" style={s.doneSub}>
             {!doneInfo ? ' ' : doneInfo.missed > 0 ? `${doneInfo.missed}장은 곧 다시 만나요` : '모두 기억하고 있어요'}
           </Text>
@@ -322,7 +336,8 @@ export function StudyScreen() {
     );
   }
 
-  const mainTotal = queue.filter((q) => q.kind !== 'practice').length;
+  const mainTotal = queue.filter((q) => q.kind === 'review' || q.kind === 'check').length;
+  const intro = item.kind === 'intro';
   const pos = Math.min(idx + 1, queue.length);
   const hintLabel = hints >= maxHints ? '정답 보기' : hints === 0 ? '힌트 보기' : '힌트 하나 더';
 
@@ -334,21 +349,22 @@ export function StudyScreen() {
       </View>
       <View style={s.topRow}>
         {/* 되돌리기가 떠 있으면 오른쪽과 겹치지 않게 왼쪽 끝에 붙이고 글자를 줄인다 */}
-        <View style={hasPending ? s.topLeft : undefined}>
+        <View style={hasPending && !intro ? s.topLeft : undefined}>
           {item.kind === 'practice' ? (
             <Text testID="practice-badge" style={s.practice}>{hasPending ? '연습' : '연습 · 다시 보기(기록 안 함)'}</Text>
           ) : (
             <Text style={s.practiceGhost}>오늘 {mainTotal}장</Text>
           )}
         </View>
-        {hasPending ? (
+        {hasPending && !intro ? (
           <Pressable testID="undo-rate" accessibilityRole="button" onPress={undo} style={s.undoTop}>
             <Text style={s.undoText}>방금 평가 되돌리기</Text>
           </Pressable>
         ) : null}
       </View>
       <View style={s.deck}>
-        {model && model.cardId === item.cardId ? (
+        {model && model.cardId === item.cardId && intro ? <IntroFace m={model} hookId={hookId} /> : null}
+        {model && model.cardId === item.cardId && !intro ? (
           <SwipeCard
             key={idx}
             ref={cardRef}
@@ -356,7 +372,10 @@ export function StudyScreen() {
             canKnow={canKnow}
             onRate={rate}
             onSwipeUp={nextHint}
-            front={<FrontFace m={model} hints={hints} picked={picked} onPick={pick} hookId={hookId} />}
+            front={
+              <FrontFace m={model} hints={hints} picked={picked} onPick={pick} hookId={hookId}
+                reviewFace={item.kind === 'review' || item.kind === 'check'} covers={covers} onCover={openCover} />
+            }
             foot={
               <View style={s.foot}>
                 <Pressable testID="hint-btn" accessibilityRole="button" onPress={nextHint} style={s.chipBtn}>
@@ -374,7 +393,7 @@ export function StudyScreen() {
         ) : null}
       </View>
       {/* 코치 자리는 코치가 켜져 있을 때만(첫 3회차). 켜져 있는 동안은 자리를 유지해 카드가 출렁이지 않게. */}
-      {coach ? (
+      {coach && !intro ? (
         <View style={s.coachSlot} pointerEvents="none">
           {!flipped ? (
             <View testID="swipe-coach" style={s.coach}>
@@ -385,6 +404,11 @@ export function StudyScreen() {
           ) : null}
         </View>
       ) : null}
+      {intro ? (
+        <Pressable testID="intro-next" accessibilityRole="button" onPress={nextIntro} style={s.cta}>
+          <Text style={s.ctaText}>다음</Text>
+        </Pressable>
+      ) : (
       <View style={s.rateRow}>
         <Pressable testID="rate-dunno" accessibilityRole="button" accessibilityLabel="몰랐다"
           hitSlop={{ top: 10, bottom: 10 }} onPress={() => cardRef.current?.fly(false)} style={[s.rateBtn, s.rateLeft]}>
@@ -396,6 +420,7 @@ export function StudyScreen() {
           <Text style={[s.rateText, { color: colors.accentInk }]}>알아요 →</Text>
         </Pressable>
       </View>
+      )}
     </View>
   );
 }

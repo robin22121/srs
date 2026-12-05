@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { rate } from './helpers';
 
 // W10 완료 확인: 홈(오늘 할 양·연속 학습일)·설정(하루 새 카드)·백업 왕복·태블릿 캡처.
 
@@ -50,10 +51,9 @@ test('백업: 내보내기 → 사용자 데이터 삭제 → 가져오기 후 �
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/study?e2e=1');
-  await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('card-word')).toBeVisible({ timeout: 30_000 });
   for (let i = 0; i < 4; i++) {
-    await page.getByTestId(i % 2 ? 'rate-know' : 'rate-dunno').click();
-    await expect(page.getByTestId('study-progress')).toHaveText(new RegExp(`^${i + 2} / `));
+    await rate(page, i % 2 === 1);
     await expect.poll(() => dbg(page, (d) => d.reviewLog().length)).toBe(i); // 방금 평가는 다음 평가·화면 떠남 때 저장
   }
 

@@ -15,7 +15,7 @@ test('뒷면 어근 고리 아래에 같은 어근 블록', async ({ page }) => 
     (window as unknown as { __srsFieldsPatch: unknown }).__srsFieldsPatch = { 'en:w:participate': { roots: r } };
   }, roots);
   await page.goto('/study?e2e=1');
-  await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('card-word')).toBeVisible({ timeout: 30_000 });
   // participate 카드를 오늘 복습 대상으로 시드한 뒤 다시 연다
   await page.evaluate((id) => (window as unknown as { __srsDebug: { seedUserCard: (i: string, p: object) => void } }).__srsDebug.seedUserCard(id, {}), ID);
   await page.goto('/study?e2e=1');

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
+import { finishSession } from './helpers';
 
 // 8차: 숲 보기(내 나무·전체)·넘기기·찾기·단어 창(닫기·고리 바꾸기).
 const dbg = <T,>(page: Page, fn: string, ...args: unknown[]) =>
@@ -87,11 +88,7 @@ test('숲 8차: 학습 5장 뒤 내 나무 5그루 · 고리 바꾸기가 카드
   for (let i = 0; i < 3; i++) await page.getByTestId('perday-minus').click();
   await expect(page.getByTestId('perday-value')).toHaveText('5장');
   await page.goto('/study?e2e=1');
-  await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
-  for (let i = 1; i <= 5; i++) {
-    await expect(page.getByTestId('study-progress')).toHaveText(new RegExp(`^${i} / `));
-    await page.getByTestId('rate-know').click();
-  }
+  await finishSession(page);
   await expect(page.getByTestId('study-done')).toBeVisible();
   await page.getByTestId('done-forest').click();
   await expect(page.getByTestId('palace-counts')).toContainText('내 나무 5', { timeout: 30_000 });

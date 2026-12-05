@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
+import { onIntro, rate } from './helpers';
 import { classifyNotes, type DiagPoolItem } from '../src/engine/diagnosis';
 
 // W7 완료 확인: 수준 선택 → 10문항 → 학습 대상 목록 생성(수 > 0), diagnosis 행 저장,
@@ -64,11 +65,15 @@ test('수준 선택 → 10문항 → 학습 대상 생성·진단 저장 → 학
 
   // 학습 시작 → 첫 카드 = 학습 대상 1순위 note 의 뜻 카드(첫 카드를 평가해 card_id 확인)
   await page.getByTestId('diag-start-study').click();
-  await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
-  await page.getByTestId('rate-know').click();
-  await expect(page.getByTestId('study-progress')).toHaveText(/^2 \/ /);
-  await page.getByTestId('rate-know').click(); // 첫 평가는 다음 평가 때 저장된다
-  await expect.poll(async () => (await reviewLog(page)).filter((l) => l.source === 'study').length).toBe(1);
-  const first = (await reviewLog(page)).find((l) => l.source === 'study')!;
-  expect(first.card_id).toBe(`${cls.targets[0].noteId}:meaning_recall`);
+  // 대표 카드(era·glance·harvest, 처음 보는 상태이면)가 맨 앞이라, 그 뒤 첫 소개 면의 단어 = 학습 대상 1순위 note
+  const featured = ['era', 'glance', 'harvest'];
+  let word = '';
+  for (let step = 0; step < 12; step++) {
+    if (await onIntro(page)) {
+      word = await page.getByTestId('card-word').innerText();
+      if (!featured.includes(word)) break;
+    }
+    await rate(page, true); // 소개 면이면 넘기고, 평가 면이면 평가
+  }
+  expect(`en:w:${word}`).toBe(cls.targets[0].noteId);
 });

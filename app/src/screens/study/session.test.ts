@@ -1,7 +1,8 @@
 import type { Card } from '../../db/content';
 import type { UserCard } from '../../db/user';
+import { mapRating } from '../../engine';
 import {
-  addRatingStats, afterRating, buildStudyQueue, doneCounts, INTRO_GAP, type StudyItem, eligibleCards, grownInSession, undoChange, type BoxChange, initialQueue, orderCardsByStartLevel, responseMs, noteUndone, reratePolicy, undoAfterRating, undoRatingStats, uuidV4, writesLog,
+  addRatingStats, afterRating, buildStudyQueue, doneCounts, INTRO_GAP, type StudyItem, eligibleCards, grownInSession, hintsUsedOf, undoChange, type BoxChange, initialQueue, orderCardsByStartLevel, responseMs, noteUndone, reratePolicy, undoAfterRating, undoRatingStats, uuidV4, writesLog,
 } from './session';
 
 const card = (note: string, template: string, unlock_box: number): Card => ({
@@ -223,4 +224,17 @@ describe('doneCounts (F-8 카드별 마지막 평가)', () => {
     expect(doneCounts(logs, null)).toEqual({ done: 1, noHint: 1, missed: 1 });
   });
   it('기록이 없으면 0', () => expect(doneCounts([], null)).toEqual({ done: 0, noHint: 0, missed: 0 }));
+});
+
+describe('hintsUsedOf (F-4 힌트 수 = 연 덮인 칸 + 본 힌트 단계, 2로 자름)', () => {
+  const rate = (knew: boolean, covers: number, ladder: number) =>
+    mapRating({ knew, hintsUsed: hintsUsedOf(covers, ladder), responseMs: 5000, firstSeen: true });
+  test('칸 1 + 힌트 1 = 2', () => expect(hintsUsedOf(1, 1)).toBe(2));
+  test('칸 2 + 힌트 2 = 2(잘림)', () => expect(hintsUsedOf(2, 2)).toBe(2));
+  test('아무것도 안 열면 0(스피커는 세지 않는다)', () => expect(hintsUsedOf(0, 0)).toBe(0));
+  test('칸만 열고 몰랐다 → 평가 1', () => expect(rate(false, 1, 0)).toBe(1));
+  test('칸 안 열고 알았다 → 3(처음 보는 카드 최대 3), 칸 하나 열고 알았다 → 2', () => {
+    expect(rate(true, 0, 0)).toBe(3);
+    expect(rate(true, 1, 0)).toBe(2);
+  });
 });

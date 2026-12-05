@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { BackFace, FrontFace, type CardModel } from './CardFaces';
+import { BackFace, FrontFace, IntroFace, type CardModel } from './CardFaces';
 import { buildExampleCloze, buildNuanceChoice, clueLabel, type WordFields } from './templates';
 
 const mockPlay = jest.fn((_src: number) => true);
@@ -224,4 +224,58 @@ test('뒷면: 펼쳐서 둘째 고리를 고르고 접으면 둘째 고리가 �
   expect(screen.getAllByTestId('hook-option')).toHaveLength(1);
   expect(screen.getByText('시각화 · 내 고리')).toBeTruthy();
   expect(screen.getByText('다른 고리 보기 (1)')).toBeTruthy();
+});
+
+test('복습 면: 장면·실마리는 덮여 있고 누르면 펼쳐진다, 보스전(reviewFace 끔)은 처음부터 보인다', async () => {
+  const onCover = jest.fn();
+  const { rerender } = await render(
+    <FrontFace m={model('meaning_recall')} hints={0} picked={null} onPick={() => {}} hookId={H1} reviewFace covers={{ scene: false, hint1: false }} onCover={onCover} />);
+  expect(screen.queryByTestId('card-scene')).toBeNull();
+  expect(screen.queryByTestId('hint1')).toBeNull();
+  await fireEvent.press(screen.getByTestId('cover-scene'));
+  expect(onCover).toHaveBeenCalledWith('scene');
+  await fireEvent.press(screen.getByTestId('cover-hint1'));
+  expect(onCover).toHaveBeenCalledWith('hint1');
+  await rerender(
+    <FrontFace m={model('meaning_recall')} hints={0} picked={null} onPick={() => {}} hookId={H1} reviewFace covers={{ scene: true, hint1: true }} onCover={onCover} />);
+  expect(screen.getByTestId('card-scene')).toBeTruthy();
+  expect(screen.getByTestId('hint1')).toBeTruthy();
+  expect(screen.queryByTestId('cover-scene')).toBeNull();
+  await rerender(<FrontFace m={model('meaning_recall')} hints={0} picked={null} onPick={() => {}} hookId={H1} />);
+  expect(screen.getByTestId('card-scene')).toBeTruthy();
+  expect(screen.getByTestId('hint1')).toBeTruthy();
+  expect(screen.queryByTestId('cover-scene')).toBeNull();
+});
+
+test('복습 면: 고른 고리가 첫 고리가 아니면 실마리 칸이 없고, 거른 장면(null)이면 장면 칸이 없다', async () => {
+  const m = { ...model('meaning_recall'), fields: { ...f, scene: null } };
+  await render(<FrontFace m={m} hints={0} picked={null} onPick={() => {}} hookId={H2} reviewFace covers={{ scene: false, hint1: false }} />);
+  expect(screen.queryByTestId('cover-scene')).toBeNull();
+  expect(screen.queryByTestId('cover-hint1')).toBeNull();
+});
+
+test('빈칸 카드 앞면은 복습 면 옵션과 무관하게 그대로', async () => {
+  await render(<FrontFace m={model('example_cloze')} hints={0} picked={null} onPick={() => {}} hookId={H1} reviewFace covers={{ scene: false, hint1: false }} />);
+  expect(screen.queryByTestId('cover-scene')).toBeNull();
+  expect(screen.getByText('우리는 마감 전에 목표를 성취했다.')).toBeTruthy();
+});
+
+test('소개 면: 원본 장면·단어·뜻·기본 고리·실마리, 원본이 없으면 걸러진 값, 빈 실마리는 생략', async () => {
+  const m = { ...model('meaning_recall'), fields: { ...f, intro_scene: '원본 장면 문장', intro_hint1: '' } };
+  const { rerender } = await render(<IntroFace m={m} hookId={H1} />);
+  expect(screen.getByText('원본 장면 문장')).toBeTruthy();
+  expect(screen.getByTestId('card-word')).toBeTruthy();
+  expect(screen.getByTestId('intro-meaning')).toHaveTextContent('성취하다, 해내다');
+  expect(screen.getByTestId('intro-hook')).toBeTruthy();
+  expect(screen.getByText(/compl = 채우다/)).toBeTruthy(); // intro_hint1 이 빈 글이면 걸러진 hint1
+  await rerender(<IntroFace m={{ ...m, fields: { ...f, scene: null, hint1: '' } }} hookId={H1} />);
+  expect(screen.queryByTestId('intro-scene')).toBeNull();
+  expect(screen.queryByText(/ · /)).toBeNull();
+});
+
+test('기본 고리가 첫 고리가 아니면 소개 면에 실마리가 없다', async () => {
+  const m = { ...model('meaning_recall'), fields: { ...f, intro_hint1: '' } };
+  await render(<IntroFace m={m} hookId={H2} />);
+  expect(screen.getByTestId('intro-hook')).toHaveTextContent('시각화고리2');
+  expect(screen.queryByText(/compl = 채우다/)).toBeNull();
 });

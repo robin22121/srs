@@ -60,14 +60,57 @@ const HINT_LABEL: Record<WordFields['hints'][number]['kind'], string> = {
   blank: '빈칸', synonyms: '유의어', antonyms: '반의어',
 };
 
-export function FrontFace({
-  m, hints, picked, onPick, hookId,
-}: { m: CardModel; hints: number; picked: string | null; onPick: (c: string) => void; hookId: string | null }) {
+/** 복습 면(F-3)의 덮인 칸이 열렸는지. */
+export interface Covers { scene: boolean; hint1: boolean }
+export type CoverKey = keyof Covers;
+
+/** 소개 면: 처음 보는 뜻 카드를 평가 없이 보여 준다(F-1). 원본 장면·실마리(뜻이 비쳐도 되는 면). */
+export function IntroFace({ m, hookId }: { m: CardModel; hookId: string | null }) {
   const f = m.fields;
+  const scene = f.intro_scene ?? f.scene;
+  const hint1 = f.intro_hint1 || f.hint1;
+  const hook = m.hooks.find((h) => h.id === hookId) ?? m.hooks[0];
+  return (
+    <ScrollView testID="intro-card" style={s.introCard} contentContainerStyle={s.introBody}>
+      <Text style={s.prompt}>새 단어</Text>
+      {scene ? (
+        <View testID="intro-scene" style={s.scene}>
+          <Text style={s.sceneText}>{scene}</Text>
+        </View>
+      ) : null}
+      <View style={s.wordBlock}>
+        <View style={s.wordRow}>
+          <Text testID="card-word" style={s.word}>{f.word}</Text>
+          <Speak noteId={m.noteId} kind="word" label="단어 듣기" />
+        </View>
+        <Text style={s.posChip}>{f.pos}</Text>
+      </View>
+      <Text testID="intro-meaning" style={s.introMeaning}>{f.meanings.join(', ')}</Text>
+      {hook ? (
+        <View testID="intro-hook" style={s.hook}>
+          <Text style={s.hookTech}>{hook.techniqueName}</Text>
+          <Text style={s.hookText}>{hook.text}</Text>
+        </View>
+      ) : null}
+      {hint1 && (!hook || hook.id === m.hooks[0].id) ? <Text style={s.hint1}>{clueLabel(m.hooks)} · {hint1}</Text> : null}
+    </ScrollView>
+  );
+}
+
+export function FrontFace({
+  m, hints, picked, onPick, hookId, reviewFace = false, covers, onCover,
+}: {
+  m: CardModel; hints: number; picked: string | null; onPick: (c: string) => void; hookId: string | null;
+  /** 복습 면(F-3): 장면·실마리를 덮어 두고 누르면 연다. 보스전은 끈다(F-10). */
+  reviewFace?: boolean; covers?: Covers; onCover?: (k: CoverKey) => void;
+}) {
+  const f = m.fields;
+  const rv = reviewFace && m.template === 'meaning_recall';
+  const hint1Shown = m.template === 'meaning_recall' && (!m.hooks.length || m.hooks[0].id === hookId) && !!f.hint1;
   return (
     <View style={s.frontBody}>
       <Text style={s.prompt}>{PROMPT[m.template]}</Text>
-      {m.template === 'meaning_recall' && f.scene ? (
+      {!rv && m.template === 'meaning_recall' && f.scene ? (
         <View testID="card-scene" style={s.scene}>
           <Text numberOfLines={3} style={s.sceneText}>{f.scene}</Text>
         </View>
@@ -79,6 +122,26 @@ export function FrontFace({
             <Speak noteId={m.noteId} kind="word" label="단어 듣기" />
           </View>
           <Text style={s.posChip}>{f.pos}</Text>
+        </View>
+      ) : null}
+      {rv ? (
+        <View style={s.covers}>
+          {f.scene ? (covers?.scene ? (
+            <View testID="card-scene" style={s.scene}>
+              <Text numberOfLines={3} style={s.sceneText}>{f.scene}</Text>
+            </View>
+          ) : (
+            <Pressable testID="cover-scene" accessibilityRole="button" onPress={() => onCover?.('scene')} style={s.cover}>
+              <Text style={s.coverText}>장면 보기</Text>
+            </Pressable>
+          )) : null}
+          {hint1Shown ? (covers?.hint1 ? (
+            <Text testID="hint1" style={s.hint1}>{clueLabel(m.hooks)} · {f.hint1}</Text>
+          ) : (
+            <Pressable testID="cover-hint1" accessibilityRole="button" onPress={() => onCover?.('hint1')} style={s.cover}>
+              <Text style={s.coverText}>실마리 보기</Text>
+            </Pressable>
+          )) : null}
         </View>
       ) : null}
       {m.template === 'example_cloze' && m.cloze ? (
@@ -109,7 +172,7 @@ export function FrontFace({
         </View>
       ) : null}
       <View style={s.hints}>
-        {m.template === 'meaning_recall' && (!m.hooks.length || m.hooks[0].id === hookId) && f.hint1 ? (
+        {!rv && hint1Shown ? (
           <Text testID="hint1" style={s.hint1}>{clueLabel(m.hooks)} · {f.hint1}</Text>
         ) : null}
         {f.hints.slice(0, hints).map((h, i) => (
@@ -241,6 +304,15 @@ const s = StyleSheet.create({
   choiceOk: { backgroundColor: colors.accentSoft },
   choiceBad: { backgroundColor: colors.warmSoft },
   choiceText: { fontSize: 16, fontWeight: '800', color: colors.ink },
+  covers: { alignSelf: 'stretch', gap: 8, marginTop: 14 },
+  cover: { paddingVertical: 12, paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.chip, alignItems: 'center' },
+  coverText: { fontSize: 14, fontWeight: '800', color: colors.accentInk },
+  introCard: {
+    flex: 1, borderRadius: radii.card, backgroundColor: colors.cardA, borderBottomWidth: 8, borderColor: colors.edge,
+    boxShadow: '0 26px 44px rgba(80,64,40,.13)',
+  },
+  introBody: { padding: 22, gap: 6 },
+  introMeaning: { fontSize: 23, fontWeight: '800', color: colors.ink, letterSpacing: -0.4, lineHeight: 30, textAlign: 'center', marginTop: 8 },
   hints: { alignItems: 'center', gap: 6, paddingTop: 10 },
   hint1: { fontSize: 13, fontWeight: '700', color: colors.accentInk, textAlign: 'center' },
   hintRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },

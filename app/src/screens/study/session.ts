@@ -1,7 +1,7 @@
 // 학습 화면의 순수 로직: 학습 대상 카드 고르기, 회차 대기열(끝에 '몰랐다' 연습), 응답 시간.
 import type { Card } from '../../db/content';
 import type { UserCard as DbUserCard } from '../../db/user';
-import { newUserCard, type UserCard } from '../../engine';
+import { MAX_HINTS, newUserCard, type UserCard } from '../../engine';
 
 /**
  * 학습 대상 카드(user_card 상태 포함). 순서 = 입력 cards 순서(덱 → note → 카드).
@@ -106,6 +106,12 @@ export const addRatingStats = (s: StudyStats, knew: boolean): StudyStats =>
 /** addRatingStats 의 역. */
 export const undoRatingStats = (s: StudyStats, knew: boolean): StudyStats =>
   ({ logged: s.logged - 1, knew: s.knew - (knew ? 1 : 0), again: s.again - (knew ? 0 : 1) });
+
+/**
+ * 기록·평가 규칙에 넘기는 힌트 수(F-4): 연 덮인 칸 수 + 본 힌트 사다리 단계를 MAX_HINTS(2)로 자른 값. 스피커는 세지 않는다.
+ */
+export const hintsUsedOf = (openedCovers: number, ladderSteps: number): 0 | 1 | 2 =>
+  Math.min(MAX_HINTS, openedCovers + ladderSteps) as 0 | 1 | 2;
 
 /**
  * 되돌린 카드의 재평가: 되돌리기 전에 정답을 봤을 수 있으므로 Easy 를 막고(firstSeen 취급),
