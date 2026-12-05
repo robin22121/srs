@@ -7,6 +7,7 @@ import { contentRepo, type Deck, type Hook } from '../../db/content';
 import { installE2eDebug } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
 import { userRepo } from '../../db/user';
+import { isDueOn } from '../../engine';
 import type { WordFields } from '../../subjects/english/templates';
 import { boxColors, colors, fonts, radii } from '../../theme';
 import { LoadError } from '../LoadError';
@@ -32,7 +33,7 @@ function load(dbs: AppDbs): Zone[] {
       const hooks: Hook[] = cr.listActiveHooksByNote(n.id);
       const chosen = hooks.find((h) => h.id === mu?.chosen_hook_id) ?? hooks[0];
       return {
-        item: { noteId: n.id, word: f.word, box: noteBox(n.id, byCard), due: !!mu?.due && Date.parse(mu.due) <= nowMs },
+        item: { noteId: n.id, word: f.word, box: noteBox(n.id, byCard), due: !!mu?.due && isDueOn(mu.due, nowMs) },
         meaning: f.meanings.join(', '), pos: f.pos, hook: chosen?.text ?? null,
       };
     }),

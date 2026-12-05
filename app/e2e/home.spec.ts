@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('웹 빌드 홈에 제목이 보인다', async ({ page }) => {
   await page.goto('/');

@@ -124,13 +124,6 @@ export function responseMs(shownAt: number, revealedAt: number | null, ratedAt: 
   return Math.max(0, Math.round((revealedAt ?? ratedAt) - shownAt));
 }
 
-/** 로컬 자정(오늘 시작) ISO — 오늘 도입한 새 카드 수 집계용. */
-export function startOfLocalDayIso(now: Date): string {
-  const d = new Date(now);
-  d.setHours(0, 0, 0, 0);
-  return d.toISOString();
-}
-
 /** engine UserCard → user.db 행(updated_at 필수). */
 export function toDbUserCard(c: UserCard, nowIso: string): DbUserCard {
   return { ...c, updated_at: c.updated_at ?? nowIso };

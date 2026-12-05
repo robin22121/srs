@@ -1,18 +1,16 @@
 // 홈 화면의 순수 계산: 연속 학습일, 오늘 할 양 분해.
-import type { UserCard } from '../engine';
-
-const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+import { studyDay, studyDayOfIso, type UserCard } from '../engine';
 
 /**
- * 연속 학습일(로컬 날짜 기준). 오늘 기록이 있으면 오늘부터, 없으면 어제부터 거꾸로 센다
+ * 연속 학습일(학습일 기준 — 한국 새벽 4시 경계). 오늘 기록이 있으면 오늘부터, 없으면 어제부터 거꾸로 센다
  * (아직 오늘 안 했다고 연속이 끊긴 것은 아님).
  */
 export function streakDays(reviewedAtIso: readonly string[], now: Date): number {
-  const days = new Set(reviewedAtIso.map((s) => dayKey(new Date(s))));
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  const days = new Set(reviewedAtIso.map(studyDayOfIso));
+  let d = studyDay(now.getTime());
+  if (!days.has(d)) d--;
   let n = 0;
-  while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  while (days.has(d)) { n++; d--; }
   return n;
 }
 

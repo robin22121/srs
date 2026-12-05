@@ -15,6 +15,7 @@ export function useLoadFailure(setError: (m: string) => void, setRetry: (f: (n: 
     const message = String(e instanceof Error ? e.message : e);
     if (shouldAutoRetry(message, retried.current)) {
       retried.current = true;
+      console.warn('[srs] auto-retry: Sync operation timeout'); // e2e 가 실행마다 횟수를 센다(e2e/fixtures.ts)
       setTimeout(() => setRetry((n) => n + 1), AUTO_RETRY_DELAY_MS);
     } else setError(message);
   };

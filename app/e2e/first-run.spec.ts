@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // 3차 G-1~G-3: 처음 켜면 수준 고르기 → 건너뛰고 바로 시작 → 학습 첫 카드가 뜬다. (?e2e=1 없이 연다 — 평가까지는 하지 않는다)
 test('처음 실행 → 수준 고르기 → 건너뛰기 → 학습 첫 카드', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // W11: 개발자 메뉴(/dev)가 열리고 표·CSV 내보내기 버튼이 동작한다.
 test('개발자 메뉴: 유지율 표와 CSV 내보내기', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // 같은 어근 칸(roots) 화면 확인: 실제 카드 데이터에는 아직 roots 가 없으므로
 // ?e2e=1 일 때만 window.__srsFieldsPatch 로 en:w:participate 에 roots 를 덮어써 뒷면을 캡처한다.

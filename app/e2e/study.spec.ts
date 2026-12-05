@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // W8 완료 확인: 학습 시작 → 10장 평가 → review_log 10행, hints_used·rating 매핑 정확.
 // 이어서 '몰랐다' 카드가 회차 끝 연습으로 다시 나오고, 연습은 review_log 를 쓰지 않는지 확인한다.
@@ -274,7 +275,7 @@ test('완료 화면: 마지막 카드 평가 → 완료 화면 → 되돌리기 
   for (const id of ['done-count', 'done-missed', 'done-tomorrow', 'done-forest', 'done-home', 'done-grown']) await expect(page.getByTestId(id)).toBeVisible();
   await expect(page.getByTestId('done-count')).toHaveText('5장');
   await expect(page.getByTestId('done-missed')).toHaveText('모두 기억하고 있어요');
-  await expect(page.getByTestId('done-tomorrow')).toHaveText('내일 또 만나요');
+  await expect(page.getByTestId('done-tomorrow')).toHaveText(/^내일 [1-9]\d*장쯤 만나요$/);
   await expect(page.getByTestId('undo-rate')).toBeVisible();
   await page.screenshot({ path: 'test-results/study-done.png' });
   await page.getByTestId('undo-rate').click();
@@ -304,6 +305,65 @@ test('완료 화면: 상자가 올라간 단어가 있으면 내 숲 보러 가�
   await expect(page.getByTestId('palace-sheet')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('palace-sheet')).toContainText('evolve');
   expect(word).toBeTruthy();
+});
+
+// 7차 N3: 완료 화면의 '내일 N장쯤' = 시계를 다음 학습일(한국 새벽 4시 경계)로 돌린 홈의 장수.
+// setFixedTime 은 Date 만 고정하고 타이머는 그대로 돌린다(DB 작업 스레드 대기와 충돌하지 않게).
+test('완료 화면: 내일 N장쯤 = 다음 학습일 아침·저녁의 홈 장수', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date('2026-12-07T22:00:00+09:00'));
+  await toLastCard(page);
+  await page.getByTestId('rate-dunno').click(); // 마지막 카드 몰랐다 → 연습 카드
+  await expect(page.getByTestId('practice-badge')).toBeVisible();
+  await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-done')).toBeVisible();
+  await expect(page.getByTestId('done-missed')).toHaveText('1장은 곧 다시 만나요');
+  const m = /^내일 (\d+)장쯤 만나요$/.exec((await page.getByTestId('done-tomorrow').innerText()).trim());
+  expect(m).not.toBeNull();
+  const n = Number(m![1]);
+  expect(n).toBe(1 + 5); // 몰랐던 1장 + 새 카드 5장
+  await page.getByTestId('done-home').click();
+  await expect(page.getByTestId('home-hero')).toContainText('오늘 할 일 끝', { timeout: 30_000 });
+  for (const t of ['2026-12-08T08:00:00+09:00', '2026-12-08T23:00:00+09:00', '2026-12-09T03:30:00+09:00']) {
+    await page.clock.setFixedTime(new Date(t));
+    await page.goto('/?e2e=1');
+    await expect(page.getByTestId('home-hero')).toContainText(`오늘 ${n}장만`, { timeout: 30_000 });
+  }
+});
+
+// 7차 F5: 새벽 1시의 '오늘'은 전날 저녁과 같은 학습일 — 홈의 오늘 할 양·연속 일수, 완료 화면의 오늘 N장.
+test('새벽 1시: 어제 저녁 22시 학습을 같은 날로 센다(홈·완료 화면)', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date('2026-12-07T22:00:00+09:00'));
+  await toLastCard(page); // 하루 새 카드 5장
+  await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-done')).toBeVisible();
+  await expect(page.getByTestId('done-count')).toHaveText('5장');
+  await page.getByTestId('done-home').click();
+  await expect(page.getByTestId('home-hero')).toContainText('오늘 할 일 끝', { timeout: 30_000 });
+
+  await page.clock.setFixedTime(new Date('2026-12-08T01:00:00+09:00'));
+  await page.goto('/?e2e=1');
+  // 22시에 새 카드 5장을 이미 들였으므로(같은 학습일) 오늘 새 카드는 0
+  await expect(page.getByTestId('home-hero')).toContainText('오늘 할 일 끝', { timeout: 30_000 });
+  await expect(page.getByTestId('home-streak')).toContainText('1일째');
+  // 한도를 10장으로 올리면 남은 5장만 → 다 하면 완료 화면 '오늘 10장'
+  await page.goto('/settings?e2e=1');
+  await expect(page.getByTestId('perday-value')).toHaveText('5장', { timeout: 30_000 });
+  await page.getByTestId('perday-plus').click();
+  await expect(page.getByTestId('perday-value')).toHaveText('10장');
+  await page.goto('/?e2e=1');
+  await expect(page.getByTestId('home-breakdown')).toHaveText('복습 0장 · 새 카드 5장', { timeout: 30_000 });
+  await page.goto('/study?e2e=1');
+  await expect(page.getByTestId('study-progress')).toHaveText(/^1 \/ 5$/, { timeout: 30_000 });
+  for (let i = 1; i <= 5; i++) {
+    await expect(page.getByTestId('study-progress')).toHaveText(new RegExp(`^${i} / 5$`));
+    await page.getByTestId('rate-know').click();
+  }
+  await expect(page.getByTestId('study-done')).toBeVisible();
+  await expect(page.getByTestId('done-count')).toHaveText('10장');
 });
 
 test('완료 화면: 작은 화면(320×568)에서도 두 버튼이 보인다', async ({ page }) => {

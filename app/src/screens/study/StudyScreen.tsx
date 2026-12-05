@@ -9,7 +9,7 @@ import { contentRepo, type Hook } from '../../db/content';
 import { e2eFieldsPatch, installE2eDebug, isE2e } from '../../db/debug';
 import { getAppDbs, type AppDbs } from '../../db/open';
 import { userRepo, type ReviewLog } from '../../db/user';
-import { applyReview, mapRating, MAX_HINTS, type Layer, type UserCard } from '../../engine';
+import { applyReview, mapRating, MAX_HINTS, startOfStudyDayIso, type Layer, type UserCard } from '../../engine';
 import { BackFace, FrontFace, type CardModel } from '../../subjects/english/CardFaces';
 import {
   buildExampleCloze, buildNuanceChoice, defaultHookId, isCorrectChoice, type Template, type WordFields,
@@ -17,11 +17,11 @@ import {
 import { boxColors, colors, fonts, radii } from '../../theme';
 import { STAGE_KO } from '../palace/stage';
 import {
-  addRatingStats, afterRating, doneCounts, grownInSession, initialQueue, noteUndone, reratePolicy, responseMs, startOfLocalDayIso, toDbUserCard,
+  addRatingStats, afterRating, doneCounts, grownInSession, initialQueue, noteUndone, reratePolicy, responseMs, toDbUserCard,
   undoAfterRating, undoChange, undoRatingStats, uuidV4, writesLog,
   type BoxChange, type StudyItem, type StudyStats,
 } from './session';
-import { buildTodayPlan } from '../../home/today';
+import { buildTodayPlan, countNextStudyDay } from '../../home/today';
 import { LoadError } from '../LoadError';
 import { useLoadFailure } from '../../db/autoRetry';
 import { SwipeCard, type SwipeCardHandle } from './SwipeCard';
@@ -78,8 +78,10 @@ export function StudyScreen() {
   const undone = useRef<Map<string, number>>(new Map());
   // 이번 회차 평가마다의 상자 변화(완료 화면의 '숲에 새로 자란 것'). 되돌리면 마지막 항목을 뺀다.
   const changes = useRef<BoxChange[]>([]);
-  const [doneInfo, setDoneInfo] = useState<{ done: number; missed: number } | null>(null);
+  const [doneInfo, setDoneInfo] = useState<{ done: number; missed: number; tomorrow: number } | null>(null);
   const [coach, setCoach] = useState(false);
+  // 스와이프 코치 횟수는 화면이 떠 있는 동안 한 번만 올린다(자동 재시도·'다시 시도'로 불러오기가 다시 돌아도)
+  const coachCounted = useRef(false);
   const shownAt = useRef(0);
   const revealedAt = useRef<number | null>(null);
   const cardRef = useRef<SwipeCardHandle>(null);
@@ -93,10 +95,13 @@ export function StudyScreen() {
       installE2eDebug(dbs.user);
       // 스와이프 코치: 처음 3회차 진입에만(진입마다 +1). e2e(?e2e=1)에서는 끈다.
       const ur = userRepo(dbs.user);
-      const shown = Number(ur.getSetting('coach_shown') ?? 0) || 0;
-      if (shown < COACH_SESSIONS && !isE2e()) {
-        ur.setSetting('coach_shown', String(shown + 1));
-        if (alive) setCoach(true);
+      if (!coachCounted.current) {
+        const shown = Number(ur.getSetting('coach_shown') ?? 0) || 0;
+        if (shown < COACH_SESSIONS && !isE2e()) {
+          ur.setSetting('coach_shown', String(shown + 1));
+          coachCounted.current = true;
+          if (alive) setCoach(true);
+        }
       }
       const cr = contentRepo(dbs.content);
       const { cards, ids } = buildTodayPlan(dbs, new Date());
@@ -231,13 +236,16 @@ export function StudyScreen() {
     setIdx(p.idx);
   }, [loaded]);
 
-  // 완료 화면이 뜰 때 한 번: 오늘 전체 학습 기록 + 쥐고 있는 마지막 평가로 '외웠어요/다시 만나요' 수를 센다
+  // 완료 화면이 뜰 때 한 번: 오늘 전체 학습 기록 + 쥐고 있는 마지막 평가로 '외웠어요/다시 만나요' 수를 세고,
+  // 같은 평가를 반영해 다음 학습일에 할 양을 센다
   const finished = !!loaded && queue.length > 0 && !item;
   useEffect(() => {
     if (!finished || !loaded) { setDoneInfo(null); return; }
-    const today = userRepo(loaded.dbs.user).listStudyRatingsSince(startOfLocalDayIso(new Date()));
+    const now = new Date();
+    const today = userRepo(loaded.dbs.user).listStudyRatingsSince(startOfStudyDayIso(now));
     const p = pending.current;
-    setDoneInfo(doneCounts(today, p ? { card_id: p.cardId, rating: p.log.rating } : null));
+    const tomorrow = countNextStudyDay(loaded.dbs, now, p?.state ?? null);
+    setDoneInfo({ ...doneCounts(today, p ? { card_id: p.cardId, rating: p.log.rating } : null), tomorrow });
   }, [finished, loaded]);
 
   if (saveError) {
@@ -297,7 +305,9 @@ export function StudyScreen() {
               {grown.length === 0 && planted === 0 ? <Text style={s.grownMore}>숲이 조금 더 짙어졌어요</Text> : null}
             </View>
           </View>
-          <Text testID="done-tomorrow" style={s.doneSub}>내일 또 만나요</Text>
+          <Text testID="done-tomorrow" style={s.doneSub}>
+            {!doneInfo ? ' ' : doneInfo.tomorrow > 0 ? `내일 ${doneInfo.tomorrow}장쯤 만나요` : '내일은 쉬어도 돼요'}
+          </Text>
         </ScrollView>
         <View style={s.doneFoot}>
           <Pressable testID="done-forest" accessibilityRole="link" style={s.cta}

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { classifyNotes, type DiagPoolItem } from '../src/engine/diagnosis';

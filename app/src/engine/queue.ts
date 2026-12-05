@@ -4,6 +4,7 @@
  */
 import { clampNewCards } from './clampNewCards';
 import type { UserCard } from './review';
+import { isDueOn } from './studyDay';
 
 /** 이 간격마다 1장을 easy_pool에서 꺼낸다 (10장 중 1장). */
 export const EASY_POOL_EVERY = 10;
@@ -36,8 +37,8 @@ export function easyPoolOrder(cards: readonly UserCard[]): UserCard[] {
 export function buildSession(input: SessionInput): string[] {
   const nowMs = input.now.getTime();
   const due = input.cards
-    .filter((c) => (c.state === 'review' || c.state === 'learning') && c.due !== null && Date.parse(c.due) <= nowMs)
-    .sort((a, b) => Date.parse(a.due!) - Date.parse(b.due!));
+    .filter((c) => (c.state === 'review' || c.state === 'learning') && c.due !== null && isDueOn(c.due, nowMs))
+    .sort((a, b) => Date.parse(a.due!) - Date.parse(b.due!) || (a.card_id < b.card_id ? -1 : a.card_id > b.card_id ? 1 : 0));
   const newLimit = clampNewCards(
     (input.newPerDay ?? DEFAULT_NEW_PER_DAY) - (input.newIntroducedToday ?? 0),
     Number.MAX_SAFE_INTEGER,

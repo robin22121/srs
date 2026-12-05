@@ -7,6 +7,7 @@
  */
 import { fsrs, generatorParameters, State, type Card, type Grade } from 'ts-fsrs';
 import { boxFromStability, Rating, type Layer, type RatingValue } from './rules';
+import { studyDay, studyDayStartMs } from './studyDay';
 
 export type UserCardState = 'new' | 'learning' | 'review' | 'easy_pool' | 'suspended';
 export type ReviewSource = 'study' | 'diagnosis' | 'boss';
@@ -76,8 +77,18 @@ export function newUserCard(card_id: string): UserCard {
   };
 }
 
-function toFsrsCard(c: UserCard, now: Date): Card {
+/**
+ * ts-fsrs는 지난 날 수를 UTC 날짜 차이로 센다(한국에서는 오전 9시가 경계).
+ * 학습일을 UTC 날짜(정오)로 옮긴 가짜 시각을 넘겨, 라이브러리가 세는 날짜 차이 = 학습일 차이가 되게 한다(7차 M-2).
+ */
+function studyDayAsUtcNoon(day: number): Date {
+  return new Date(day * DAY_MS + DAY_MS / 2);
+}
+
+/** today = 평가 시각의 학습일. last_review는 학습일로 옮기되 오늘보다 뒤로 넘기지 않는다(시계가 거꾸로 → 지난 날 0, M-11). */
+function toFsrsCard(c: UserCard, today: number): Card {
   const isNew = c.reps === 0 || c.state === 'easy_pool' || c.state === 'new';
+  const now = studyDayAsUtcNoon(today);
   return {
     due: c.due ? new Date(c.due) : now,
     stability: isNew ? 0 : c.stability,
@@ -88,7 +99,7 @@ function toFsrsCard(c: UserCard, now: Date): Card {
     reps: c.reps,
     lapses: c.lapses,
     state: isNew ? State.New : State.Review,
-    last_review: !isNew && c.last_review ? new Date(c.last_review) : undefined,
+    last_review: !isNew && c.last_review ? studyDayAsUtcNoon(Math.min(studyDay(Date.parse(c.last_review)), today)) : undefined,
   };
 }
 
@@ -114,15 +125,16 @@ export function applyLog(c: UserCard, log: ReviewLogRow): UserCard {
     return { ...c, chosen_hook_id: hook, last_review: at, updated_at: at };
   }
 
-  const now = new Date(at);
-  const { card } = scheduler.next(toFsrsCard(c, now), now, log.rating as Grade);
+  const today = studyDay(Date.parse(at));
+  const { card } = scheduler.next(toFsrsCard(c, today), studyDayAsUtcNoon(today), log.rating as Grade);
   return {
     card_id: c.card_id,
     state: 'review',
     chosen_hook_id: hook,
     stability: card.stability,
     difficulty: card.difficulty,
-    due: card.due.toISOString(),
+    // 라이브러리의 due는 가짜 축의 값 → 간격 일수만 받아 '그 학습일이 시작하는 시각'으로 저장(M-3).
+    due: new Date(studyDayStartMs(today + card.scheduled_days)).toISOString(),
     reps: card.reps,
     lapses: card.lapses,
     last_review: at,
@@ -146,7 +158,7 @@ export function applyReview(
     rating: e.rating,
     hints_used: e.hints_used,
     response_ms: e.response_ms,
-    elapsed_days: c.last_review ? Math.floor((now.getTime() - Date.parse(c.last_review)) / DAY_MS) : 0,
+    elapsed_days: c.last_review ? Math.max(0, studyDay(now.getTime()) - studyDay(Date.parse(c.last_review))) : 0,
     source: e.source,
     reviewed_at: now.toISOString(),
   };
