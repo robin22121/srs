@@ -1,6 +1,8 @@
 import type { Card } from '../../db/content';
 import type { UserCard } from '../../db/user';
-import { afterRating, eligibleCards, initialQueue, orderCardsByStartLevel, responseMs, uuidV4, writesLog } from './session';
+import {
+  addRatingStats, afterRating, eligibleCards, initialQueue, orderCardsByStartLevel, responseMs, noteUndone, reratePolicy, undoAfterRating, undoRatingStats, uuidV4, writesLog,
+} from './session';
 
 const card = (note: string, template: string, unlock_box: number): Card => ({
   id: `${note}:${template}`, note_id: note, template, layer: template.split('_')[0], unlock_box,
@@ -37,6 +39,54 @@ describe('대기열', () => {
     ]);
     expect(q.map(writesLog)).toEqual([true, true, false]);
     expect(afterRating(q, 2, false)).toHaveLength(3);
+  });
+});
+
+describe('평가 되돌리기', () => {
+  test('알았다 되돌리기 → 대기열 그대로', () => {
+    const q0 = initialQueue(['x', 'y']);
+    const q1 = afterRating(q0, 0, true);
+    expect(undoAfterRating(q1, 0, true)).toEqual(q0);
+  });
+  test('몰랐다 되돌리기 → 끝의 연습 항목 제거', () => {
+    const q0 = initialQueue(['x', 'y']);
+    const q1 = afterRating(q0, 0, false);
+    expect(q1).toHaveLength(3);
+    expect(undoAfterRating(q1, 0, false)).toEqual(q0);
+  });
+  test('연습 카드 항목은 건드리지 않는다', () => {
+    const q = [{ cardId: 'x', practice: false }, { cardId: 'x', practice: true }];
+    expect(undoAfterRating(q, 1, false)).toEqual(q);
+  });
+  test('되돌린 뒤 다시 평가 → 정상', () => {
+    const q0 = initialQueue(['x', 'y']);
+    const back = undoAfterRating(afterRating(q0, 0, false), 0, false);
+    expect(afterRating(back, 0, true)).toEqual(q0);
+    expect(afterRating(back, 0, false)).toEqual([...q0, { cardId: 'x', practice: true }]);
+  });
+  test('통계 되돌리기', () => {
+    const s0 = { logged: 2, knew: 1, again: 1 };
+    expect(undoRatingStats(addRatingStats(s0, true), true)).toEqual(s0);
+    expect(undoRatingStats(addRatingStats(s0, false), false)).toEqual(s0);
+  });
+});
+
+describe('되돌린 카드 재평가', () => {
+  test('되돌린 적 없으면 그대로', () => {
+    expect(reratePolicy(undefined, 1, false)).toEqual({ hintsUsed: 1, firstSeen: false });
+  });
+  test('되돌린 카드는 Easy 막기(firstSeen) + 힌트 수는 되돌리기 전보다 적지 않게', () => {
+    expect(reratePolicy(0, 0, false)).toEqual({ hintsUsed: 0, firstSeen: true });
+    expect(reratePolicy(2, 0, false)).toEqual({ hintsUsed: 2, firstSeen: true });
+    expect(reratePolicy(1, 2, false)).toEqual({ hintsUsed: 2, firstSeen: true });
+  });
+  test('되돌림 → 재평가 → 또 되돌림에서도 최대 힌트 수 유지', () => {
+    let u = noteUndone(new Map(), 'x', 2);
+    const second = reratePolicy(u.get('x'), 0, false);
+    expect(second.hintsUsed).toBe(2);
+    u = noteUndone(u, 'x', second.hintsUsed);
+    expect(reratePolicy(u.get('x'), 1, false)).toEqual({ hintsUsed: 2, firstSeen: true });
+    expect(u.size).toBe(1);
   });
 });
 

@@ -1,8 +1,8 @@
 // 학습 화면: engine.buildSession 회차 → 카드(앞 → 힌트1 → 힌트2 → 정답) → 스와이프/버튼 평가 → review_log.
 // '몰랐다' 카드는 회차 끝에 연습으로 한 번 더(기록 안 함, W5 결정).
-import { Link } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AUTO_SPEAK_EXAMPLE_KEY, makeAutoSpeaker, stop as stopAudio } from '../../audio/player';
 import { contentRepo, type Hook } from '../../db/content';
@@ -16,13 +16,19 @@ import {
 } from '../../subjects/english/templates';
 import { colors, fonts, radii } from '../../theme';
 import {
-  afterRating, initialQueue, responseMs, toDbUserCard, uuidV4, writesLog, type StudyItem,
+  addRatingStats, afterRating, initialQueue, noteUndone, reratePolicy, responseMs, toDbUserCard, undoAfterRating, undoRatingStats, uuidV4, writesLog,
+  type StudyItem, type StudyStats,
 } from './session';
 import { buildTodayPlan } from '../../home/today';
 import { LoadError } from '../LoadError';
 import { SwipeCard, type SwipeCardHandle } from './SwipeCard';
 
 const COACH_SESSIONS = 3;
+
+/** 방금 한 평가: 다음 평가·회차 끝·화면 떠남·앱 뒤로 가기 때 저장하고, 되돌리면 버린다(review_log 는 지울 수 없게 보호돼 있다). */
+interface Pending {
+  db: AppDbs['user']; state: UserCard; log: ReviewLog; prev: UserCard; cardId: string; idx: number; knew: boolean;
+}
 
 interface Loaded { dbs: AppDbs; userCards: Map<string, UserCard>; techniques: Map<string, string>; speakExample: boolean }
 
@@ -55,7 +61,15 @@ export function StudyScreen() {
   const [flipped, setFlipped] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [hookId, setHookId] = useState<string | null>(null);
-  const [stats, setStats] = useState({ logged: 0, knew: 0, again: 0 });
+  const [stats, setStats] = useState<StudyStats>({ logged: 0, knew: 0, again: 0 });
+  const [hasPending, setHasPending] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const pending = useRef<Pending | null>(null);
+  // 되돌린 카드 → 되돌리기 전 평가의 힌트 수. 그 카드가 저장될 때까지 유지(재평가 상한용)
+  // 이전 평가 저장이 실패해 멈춘 평가: '다시 시도'가 저장에 성공하면 이어서 처리
+  const resumeRate = useRef<(() => void) | null>(null);
+  const rateRef = useRef<((knewIn: boolean, ratedAt: number) => void) | null>(null);
+  const undone = useRef<Map<string, number>>(new Map());
   const [coach, setCoach] = useState(false);
   const shownAt = useRef(0);
   const revealedAt = useRef<number | null>(null);
@@ -87,6 +101,45 @@ export function StudyScreen() {
   }, [retry]);
 
   const item = queue[idx];
+
+  // 쥐고 있는 평가를 한 트랜잭션으로 저장. 실패하면 pending 을 유지하고 false.
+  // report=true(화면에서 누른 경우)면 오류 화면을 띄우고, 아니면(화면을 떠나거나 앱이 뒤로 갈 때) 콘솔 경고만 남긴다.
+  const flush = useCallback((report: boolean): boolean => {
+    const p = pending.current;
+    if (!p) return true;
+    const ur = userRepo(p.db);
+    p.db.exec('BEGIN');
+    try {
+      ur.upsertUserCard(toDbUserCard(p.state, p.log.reviewed_at));
+      ur.appendReviewLog(p.log);
+      p.db.exec('COMMIT');
+    } catch (e) {
+      try { p.db.exec('ROLLBACK'); } catch { /* BEGIN 자체가 실패한 경우 */ }
+      if (report) setSaveError(String(e));
+      else console.warn('방금 평가를 저장하지 못했어요', e);
+      return false;
+    }
+    pending.current = null;
+    undone.current.delete(p.cardId);
+    setHasPending(false);
+    setSaveError(null);
+    return true;
+  }, []);
+
+  // 학습 화면이 사라질 때·다른 화면이 위에 올라올 때, 앱이 뒤로 갈 때 저장.
+  // 웹: AppState 는 visibilitychange 만 전달하므로 탭 닫기·페이지 떠남(pagehide)을 더한다.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => { if (st !== 'active') flush(false); });
+    const onHide = () => { flush(false); };
+    const web = Platform.OS === 'web' && typeof window !== 'undefined';
+    if (web) window.addEventListener('pagehide', onHide);
+    return () => {
+      sub?.remove();
+      if (web) window.removeEventListener('pagehide', onHide);
+      flush(false);
+    };
+  }, [flush]);
+  useFocusEffect(useCallback(() => () => { flush(false); }, [flush]));
 
   // 음성 자동 재생(e2e 에서는 끔): 앞면이 뜨면 단어 1회(단어가 보이는 meaning_recall 만 — 빈칸 카드는 정답이 들린다),
   // 설정이 켜져 있으면 뒤집힐 때 예문 1. 실패는 player 가 삼키고 스피커 버튼이 남는다.
@@ -132,33 +185,48 @@ export function StudyScreen() {
     if (!loaded || !item || !model) return;
     const knew = knewIn && canKnow;
     setCoach(false);
+    if (!flush(true)) { resumeRate.current = () => rateRef.current?.(knewIn, ratedAt); return; }
     if (writesLog(item)) {
       const hintsUsed = Math.min(hints, MAX_HINTS) as 0 | 1 | 2;
       const ms = responseMs(shownAt.current, revealedAt.current, ratedAt);
       const prev = loaded.userCards.get(item.cardId)!;
+      // 되돌린 카드는 Easy 없이, 힌트 수는 되돌리기 전보다 적지 않게
+      const re = reratePolicy(undone.current.get(item.cardId), hintsUsed, prev.state === 'new');
       const { state, log } = applyReview(prev, {
         card_id: item.cardId, hook_id: hookId, layer: model.layer,
-        rating: mapRating({ knew, hintsUsed, responseMs: ms, firstSeen: prev.state === 'new' }), hints_used: hintsUsed, response_ms: ms, source: 'study',
+        rating: mapRating({ knew, hintsUsed: re.hintsUsed, responseMs: ms, firstSeen: re.firstSeen }), hints_used: re.hintsUsed, response_ms: ms, source: 'study',
       }, { now: () => new Date(ratedAt), uuid: () => uuidV4() });
-      const db = loaded.dbs.user;
-      const ur = userRepo(db);
-      db.exec('BEGIN');
-      try {
-        ur.upsertUserCard(toDbUserCard(state, log.reviewed_at));
-        ur.appendReviewLog(log as ReviewLog);
-        db.exec('COMMIT');
-      } catch (e) {
-        db.exec('ROLLBACK');
-        setError(String(e));
-        return;
-      }
+      pending.current = { db: loaded.dbs.user, state, log: log as ReviewLog, prev, cardId: item.cardId, idx, knew };
+      setHasPending(true);
       loaded.userCards.set(item.cardId, state);
-      setStats((s) => ({ logged: s.logged + 1, knew: s.knew + (knew ? 1 : 0), again: s.again + (knew ? 0 : 1) }));
+      setStats((st) => addRatingStats(st, knew));
     }
     setQueue((q) => afterRating(q, idx, knew));
     setIdx((i) => i + 1);
-  }, [loaded, item, model, canKnow, hints, hookId, idx]);
+  }, [loaded, item, model, canKnow, hints, hookId, idx, flush]);
 
+  rateRef.current = rate;
+
+  // 방금 평가 되돌리기: 쥐고 있던 평가를 버리고 카드 상태·대기열·통계·위치를 평가 전으로
+  const undo = useCallback(() => {
+    const p = pending.current;
+    if (!p || !loaded) return;
+    pending.current = null;
+    undone.current = noteUndone(undone.current, p.cardId, p.log.hints_used);
+    setHasPending(false);
+    loaded.userCards.set(p.cardId, p.prev);
+    setQueue((q) => undoAfterRating(q, p.idx, p.knew));
+    setStats((st) => undoRatingStats(st, p.knew));
+    setIdx(p.idx);
+  }, [loaded]);
+
+  if (saveError) {
+    return (
+      <View style={[s.root, pad]}>
+        <LoadError title="방금 평가를 저장하지 못했어요" message={saveError} onRetry={() => { if (flush(true)) { const r = resumeRate.current; resumeRate.current = null; r?.(); } }} />
+      </View>
+    );
+  }
   if (error) return <View style={[s.root, pad]}><LoadError message={error} onRetry={() => { setError(null); setRetry((n) => n + 1); }} /></View>;
   if (!loaded) return <View style={[s.root, pad, s.center]}><ActivityIndicator color={colors.accent} /></View>;
 
@@ -170,6 +238,11 @@ export function StudyScreen() {
         </Text>
         {queue.length > 0 ? (
           <Text style={s.doneSub}>{stats.logged}장 · 알았다 {stats.knew} · 몰랐다 {stats.again}</Text>
+        ) : null}
+        {hasPending ? (
+          <Pressable testID="undo-rate" accessibilityRole="button" onPress={undo} hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }} style={s.undoBtn}>
+            <Text style={s.undoText}>방금 평가 되돌리기</Text>
+          </Pressable>
         ) : null}
         <Link href="/" style={s.homeBtn}>홈으로</Link>
       </View>
@@ -217,18 +290,21 @@ export function StudyScreen() {
           />
         ) : null}
       </View>
-      {/* 스와이프 코치: 카드 밖(카드와 화살표 행 사이) 얇은 알약. 자리는 회차 내내 유지해 뒤집을 때 카드가 출렁이지 않게. */}
-      {coach ? (
-        <View style={s.coachSlot} pointerEvents="none">
-          {!flipped ? (
-            <View testID="swipe-coach" pointerEvents="none" style={s.coach}>
-              <Text style={s.coachArrow}>←</Text>
-              <Text style={s.coachText}>밀어서 평가</Text>
-              <Text style={s.coachArrow}>→</Text>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+      {/* 코치(첫 평가 전)와 '방금 평가 되돌리기'(평가 뒤)는 같은 자리를 쓴다. 자리는 항상 유지해 카드가 출렁이지 않게. */}
+      <View style={s.coachSlot} pointerEvents={hasPending ? 'auto' : 'none'}>
+        {coach && !flipped ? (
+          <View testID="swipe-coach" pointerEvents="none" style={s.coach}>
+            <Text style={s.coachArrow}>←</Text>
+            <Text style={s.coachText}>밀어서 평가</Text>
+            <Text style={s.coachArrow}>→</Text>
+          </View>
+        ) : null}
+        {hasPending ? (
+          <Pressable testID="undo-rate" accessibilityRole="button" onPress={undo} hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }} style={s.undoBtn}>
+            <Text style={s.undoText}>방금 평가 되돌리기</Text>
+          </Pressable>
+        ) : null}
+      </View>
       <View style={s.rateRow}>
         <Pressable testID="rate-dunno" accessibilityRole="button" accessibilityLabel="몰랐다"
           hitSlop={{ top: 10, bottom: 10 }} onPress={() => cardRef.current?.fly(false)} style={[s.rateBtn, s.rateLeft]}>
@@ -274,6 +350,8 @@ const s = StyleSheet.create({
     paddingVertical: 3, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10,
     borderRadius: radii.pill, backgroundColor: 'rgba(30,35,32,.55)',
   },
+  undoBtn: { paddingVertical: 3, paddingHorizontal: 14, borderRadius: radii.pill, backgroundColor: colors.chip },
+  undoText: { fontSize: 12, fontWeight: '800', color: colors.mute },
   coachArrow: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
   coachText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
   doneTitle: { fontSize: fonts.title, fontWeight: '800', color: colors.ink },

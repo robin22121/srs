@@ -51,7 +51,8 @@ test('백업: 내보내기 → 사용자 데이터 삭제 → 가져오기 후 �
   await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
   for (let i = 0; i < 4; i++) {
     await page.getByTestId(i % 2 ? 'rate-know' : 'rate-dunno').click();
-    await expect.poll(() => dbg(page, (d) => d.reviewLog().length)).toBe(i + 1);
+    await expect(page.getByTestId('study-progress')).toHaveText(new RegExp(`^${i + 2} / `));
+    await expect.poll(() => dbg(page, (d) => d.reviewLog().length)).toBe(i); // 방금 평가는 다음 평가·화면 떠남 때 저장
   }
 
   await page.goto('/settings?e2e=1');

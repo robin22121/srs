@@ -37,6 +37,44 @@ export function afterRating(queue: readonly StudyItem[], idx: number, knew: bool
   return [...queue, { cardId: item.cardId, practice: true }];
 }
 
+/**
+ * afterRating 의 역: 평가를 되돌릴 때 대기열. 본 회차 '몰랐다'였다면 그때 끝에 붙은 연습 항목을 뗀다.
+ * (평가 한 번만 되돌리므로 끝의 항목이 방금 붙은 것이다.)
+ */
+export function undoAfterRating(queue: readonly StudyItem[], idx: number, knew: boolean): StudyItem[] {
+  const item = queue[idx];
+  if (!item || item.practice || knew) return [...queue];
+  return queue.slice(0, -1);
+}
+
+export interface StudyStats { logged: number; knew: number; again: number }
+
+/** 기록을 쓴 평가 한 번을 통계에 더한다. */
+export const addRatingStats = (s: StudyStats, knew: boolean): StudyStats =>
+  ({ logged: s.logged + 1, knew: s.knew + (knew ? 1 : 0), again: s.again + (knew ? 0 : 1) });
+
+/** addRatingStats 의 역. */
+export const undoRatingStats = (s: StudyStats, knew: boolean): StudyStats =>
+  ({ logged: s.logged - 1, knew: s.knew - (knew ? 1 : 0), again: s.again - (knew ? 0 : 1) });
+
+/**
+ * 되돌린 카드의 재평가: 되돌리기 전에 정답을 봤을 수 있으므로 Easy 를 막고(firstSeen 취급),
+ * 힌트 수는 되돌리기 전 평가의 수보다 적게 남기지 않는다. undoneHints 가 undefined 면 되돌린 적 없는 카드.
+ */
+export function reratePolicy(
+  undoneHints: number | undefined, hints: 0 | 1 | 2, firstSeen: boolean,
+): { hintsUsed: 0 | 1 | 2; firstSeen: boolean } {
+  if (undoneHints === undefined) return { hintsUsed: hints, firstSeen };
+  return { hintsUsed: Math.min(2, Math.max(hints, undoneHints)) as 0 | 1 | 2, firstSeen: true };
+}
+
+/** 카드를 되돌렸다고 적는다(되돌린 평가의 힌트 수와 이미 적힌 수 중 큰 값). 새 Map 을 돌려준다. */
+export function noteUndone(undone: ReadonlyMap<string, number>, cardId: string, hintsUsed: number): Map<string, number> {
+  const m = new Map(undone);
+  m.set(cardId, Math.max(m.get(cardId) ?? 0, hintsUsed));
+  return m;
+}
+
 /** review_log 를 쓰는 항목인가(연습은 쓰지 않는다). */
 export const writesLog = (item: StudyItem) => !item.practice;
 

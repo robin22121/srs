@@ -52,3 +52,15 @@ test("읽어서 거른 목록: 목록의 표제어는 scene null, 나머지는 �
   }
   assert.equal(manifest.front_stats.scene_null_read, read);
 });
+
+test("고리 순서: 번들에서 sort 순으로 읽은 순서 = 원본 hooks 배열 순서(700장 전부)", () => {
+  const cards = inputFiles().flatMap((f) => readJsonl(f).map((r) => JSON.parse(r.text)));
+  const { dbPath } = buildBundle(tmp());
+  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const q = db.prepare("SELECT id FROM hook WHERE note_id = ? ORDER BY sort, id");
+  assert.equal(cards.length, 700);
+  for (const c of cards) {
+    assert.deepEqual((q.all(c.id) as any[]).map((r) => r.id), c.hooks.map((h: any) => h.id), c.id);
+  }
+  assert.equal((q.all("en:w:adjust") as any[])[0].id, "en:w:adjust#h3");
+});

@@ -15,7 +15,7 @@ import { ROOT, loadStages, loadTechniques, loadFrontBlock, stageKey, readJsonl }
 import { validateFiles } from "./validate.ts";
 import { assembleFront } from "./front.ts";
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 const DECKS = [
   { id: "en:s0", name: "기초 점검" }, { id: "en:s1", name: "고1 필수" },
   { id: "en:s2", name: "고2 핵심" }, { id: "en:s3", name: "고3·수능 실전" },
@@ -35,7 +35,7 @@ CREATE TABLE technique (id TEXT PRIMARY KEY, name_ko TEXT NOT NULL, description 
 CREATE TABLE note (id TEXT PRIMARY KEY, subject_id TEXT NOT NULL REFERENCES subject(id), deck_id TEXT NOT NULL REFERENCES deck(id),
   type TEXT NOT NULL, sort_key INTEGER NOT NULL, freq_star INTEGER NOT NULL, difficulty_b REAL NOT NULL, family_head TEXT, fields_json TEXT NOT NULL);
 CREATE TABLE hook (id TEXT PRIMARY KEY, note_id TEXT NOT NULL REFERENCES note(id), technique_id TEXT NOT NULL REFERENCES technique(id),
-  text TEXT NOT NULL, etymology TEXT NOT NULL, status TEXT NOT NULL);
+  text TEXT NOT NULL, etymology TEXT NOT NULL, status TEXT NOT NULL, sort INTEGER NOT NULL);
 CREATE TABLE card (id TEXT PRIMARY KEY, note_id TEXT NOT NULL REFERENCES note(id), template TEXT NOT NULL, layer TEXT NOT NULL, unlock_box INTEGER NOT NULL);
 CREATE TABLE diag_item (note_id TEXT PRIMARY KEY REFERENCES note(id), choices_json TEXT NOT NULL);
 CREATE TABLE palace (id TEXT PRIMARY KEY, subject_id TEXT NOT NULL REFERENCES subject(id), loci_json TEXT NOT NULL);
@@ -106,7 +106,7 @@ export function buildBundle(outDir: string, files = inputFiles()) {
   for (const t of techniques) insTech.run(t.id, t.name_ko, t.principle);
 
   const insNote = db.prepare("INSERT INTO note VALUES (?,?,?,?,?,?,?,?,?)");
-  const insHook = db.prepare("INSERT INTO hook VALUES (?,?,?,?,?,?)");
+  const insHook = db.prepare("INSERT INTO hook VALUES (?,?,?,?,?,?,?)");
   const insCard = db.prepare("INSERT INTO card VALUES (?,?,?,?,?)");
   const frontStats = { scene_null: 0, scene_null_read: 0, hint1_blank_read: 0, hints_len: [0, 0, 0, 0], hints_dropped: 0, hints_dropped_cards: 0, hint1_blank: 0, hints_empty: 0 };
   for (const n of notes) {
@@ -132,7 +132,7 @@ export function buildBundle(outDir: string, files = inputFiles()) {
     };
     insNote.run(c.id, "en", `en:s${n.stage}`, "word", n.sortKey, n.stars, difficultyB(n.stage, n.stars),
       n.head === "" ? null : n.head, JSON.stringify(fields));
-    for (const h of c.hooks) { insHook.run(h.id, c.id, h.technique, h.text, h.etymology, "active"); counts.hooks++; }
+    c.hooks.forEach((h, i) => { insHook.run(h.id, c.id, h.technique, h.text, h.etymology, "active", i); counts.hooks++; });
     for (const t of TEMPLATES) {
       if (t.name === "nuance_choice" && !c.nuance) continue;
       insCard.run(`${c.id}:${t.name}`, c.id, t.name, t.layer, t.unlock); counts.cards++;
@@ -215,7 +215,7 @@ function printSample(dbPath: string, notes: N[], n: number, seed: number) {
     console.log(`\n===== ${c.id} =====`);
     console.log("--- jsonl 원본 ---\n" + JSON.stringify(c, null, 1));
     console.log("--- note ---", db.prepare("SELECT * FROM note WHERE id=?").get(c.id));
-    console.log("--- hook ---", db.prepare("SELECT * FROM hook WHERE note_id=? ORDER BY id").all(c.id));
+    console.log("--- hook ---", db.prepare("SELECT * FROM hook WHERE note_id=? ORDER BY sort, id").all(c.id));
     console.log("--- card ---", db.prepare("SELECT * FROM card WHERE note_id=? ORDER BY id").all(c.id));
     console.log("--- diag_item ---", db.prepare("SELECT * FROM diag_item WHERE note_id=?").get(c.id));
   }

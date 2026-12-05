@@ -26,8 +26,8 @@ const f: WordFields = {
   antonyms: [],
 };
 const hooks = [
-  { id: 'en:w:accomplish#h1', note_id: 'en:w:accomplish', technique_id: 'root_affix', text: '고리1', etymology: 'fact', status: 'active', techniqueName: '어근' },
-  { id: 'en:w:accomplish#h2', note_id: 'en:w:accomplish', technique_id: 'visualization', text: '고리2', etymology: 'none', status: 'active', techniqueName: '시각화' },
+  { id: 'en:w:accomplish#h1', note_id: 'en:w:accomplish', technique_id: 'root_affix', text: '고리1', etymology: 'fact', status: 'active', sort: 0, techniqueName: '어근' },
+  { id: 'en:w:accomplish#h2', note_id: 'en:w:accomplish', technique_id: 'visualization', text: '고리2', etymology: 'none', status: 'active', sort: 1, techniqueName: '시각화' },
 ];
 const H1 = 'en:w:accomplish#h1';
 const H2 = 'en:w:accomplish#h2';

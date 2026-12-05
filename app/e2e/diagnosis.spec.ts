@@ -65,6 +65,8 @@ test('수준 선택 → 10문항 → 학습 대상 생성·진단 저장 → 학
   await page.getByTestId('diag-start-study').click();
   await expect(page.getByTestId('study-card')).toBeVisible({ timeout: 30_000 });
   await page.getByTestId('rate-know').click();
+  await expect(page.getByTestId('study-progress')).toHaveText(/^2 \/ /);
+  await page.getByTestId('rate-know').click(); // 첫 평가는 다음 평가 때 저장된다
   await expect.poll(async () => (await reviewLog(page)).filter((l) => l.source === 'study').length).toBe(1);
   const first = (await reviewLog(page)).find((l) => l.source === 'study')!;
   expect(first.card_id).toBe(`${cls.targets[0].noteId}:meaning_recall`);

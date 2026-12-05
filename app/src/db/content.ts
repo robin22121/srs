@@ -7,7 +7,7 @@ export interface Note {
   freq_star: number; difficulty_b: number; family_head: string | null; fields_json: string;
 }
 export interface Card { id: string; note_id: string; template: string; layer: string; unlock_box: number }
-export interface Hook { id: string; note_id: string; technique_id: string; text: string; etymology: string; status: string }
+export interface Hook { id: string; note_id: string; technique_id: string; text: string; etymology: string; status: string; sort: number }
 export interface DiagItem { note_id: string; choices_json: string }
 export interface Technique { id: string; name_ko: string; description: string }
 
@@ -41,7 +41,7 @@ export function contentRepo(db: Driver) {
       db.get<{ n: number }>(
         `SELECT COUNT(*) AS n FROM card c JOIN note n ON n.id = c.note_id WHERE n.deck_id = ?`, [deckId])!.n,
     listActiveHooksByNote: (noteId: string) =>
-      db.all<Hook>("SELECT * FROM hook WHERE note_id = ? AND status = 'active' ORDER BY id", [noteId]),
+      db.all<Hook>("SELECT * FROM hook WHERE note_id = ? AND status = 'active' ORDER BY sort, id", [noteId]),
     getDiagItem: (noteId: string) =>
       db.get<DiagItem>("SELECT * FROM diag_item WHERE note_id = ?", [noteId]),
     listDiagItems: () => db.all<DiagItem>("SELECT * FROM diag_item ORDER BY note_id"),

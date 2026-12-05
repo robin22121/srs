@@ -2,10 +2,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radii } from '../theme';
 
-export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+export function LoadError({ message, onRetry, title = '앱 데이터를 여는 데 실패했어요' }: { message: string; onRetry: () => void; title?: string }) {
   return (
     <View testID="load-error" style={s.box}>
-      <Text accessibilityRole="header" style={s.title}>앱 데이터를 여는 데 실패했어요</Text>
+      <Text accessibilityRole="header" style={s.title}>{title}</Text>
       <Pressable testID="load-retry" accessibilityRole="button" onPress={onRetry} style={s.btn}>
         <Text style={s.btnText}>다시 시도</Text>
       </Pressable>
