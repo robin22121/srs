@@ -77,7 +77,7 @@ export default function Home() {
           <Text testID="home-breakdown" style={s.heroSub}>
             {left
               ? `복습 ${c!.due}장 · 새 카드 ${c!.fresh}장${c!.pool ? ` · 다시 확인 ${c!.pool}장` : ''}`
-              : '숲에 들러 자란 나무를 봐요'}
+              : '정원에 들러 자란 나무를 봐요'}
           </Text>
         </>
       )}

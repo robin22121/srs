@@ -356,7 +356,7 @@ export function StudyScreen() {
             </Pressable>
           ) : null}
           <View style={s.doneCard}>
-            <Text style={s.doneHead}>숲에 새로 자란 것</Text>
+            <Text style={s.doneHead}>정원에 새로 자란 것</Text>
             <View testID="done-grown" style={s.grownList}>
               {shown.map((g) => (
                 <View key={g.noteId} style={s.grownRow}>
@@ -367,7 +367,7 @@ export function StudyScreen() {
               ))}
               {planted > 0 ? <Text style={s.grownMore}>새로 심은 씨앗 {planted}개</Text> : null}
               {grown.length > GROWN_SHOWN ? <Text style={s.grownMore}>외 {grown.length - GROWN_SHOWN}개</Text> : null}
-              {grown.length === 0 && planted === 0 ? <Text style={s.grownMore}>숲이 조금 더 짙어졌어요</Text> : null}
+              {grown.length === 0 && planted === 0 ? <Text style={s.grownMore}>정원이 조금 더 푸르러졌어요</Text> : null}
             </View>
           </View>
           <Text testID="done-tomorrow" style={s.doneSub}>
