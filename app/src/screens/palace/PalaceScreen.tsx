@@ -177,9 +177,9 @@ export function PalaceScreen({ Renderer = IsoPalace }: { Renderer?: PalaceRender
   return (
     <View style={s.root}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.scroll, { paddingBottom: 220 + insets.bottom, paddingLeft: 12 + insets.left, paddingRight: 12 + insets.right }]}>
-        <Text style={s.title}>영어 숲</Text>
+        <Text style={s.title}>궁전 정원</Text>
         <Text style={s.sub}>
-          {dueCount ? `반짝이는 나무 ${dueCount}그루가 기다려요` : '오늘 숲 돌보기 끝'}
+          {dueCount ? `반짝이는 나무 ${dueCount}그루가 기다려요` : '오늘 정원 돌보기 끝'}
         </Text>
         <Link href="/boss" style={withFont(s.bossLink)} testID="boss-link">이번 주 보스전<Ionicons name="chevron-forward" size={14} color={colors.warmInk} /></Link>
         <TextInput
